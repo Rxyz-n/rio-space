@@ -10,13 +10,19 @@ import type {
   SearchPart,
   Style,
   SystemPart,
+  WeatherPart,
   WidgetPart,
 } from "./types";
 
 /** Parts of a widget that can be changed apart from the rest of their card. */
-export type PartId = ClockPart | CountdownPart | SearchPart | SystemPart;
+export type PartId =
+  ClockPart | CountdownPart | SearchPart | SystemPart | WeatherPart;
 export type CardWithParts =
-  CardOf<"clock"> | CardOf<"countdown"> | CardOf<"search"> | CardOf<"system">;
+  | CardOf<"clock">
+  | CardOf<"countdown">
+  | CardOf<"search">
+  | CardOf<"system">
+  | CardOf<"weather">;
 type PartsOf<C extends CardWithParts> = C["data"]["parts"];
 
 export const PART_NAMES: Record<PartId, string> = {
@@ -29,17 +35,20 @@ export const PART_NAMES: Record<PartId, string> = {
   number: "Number",
   unit: "Unit",
   graph: "Graph",
+  temperature: "Temperature",
 };
 
 export const hasParts = (card: Card): card is CardWithParts =>
   card.type === "clock" ||
   card.type === "countdown" ||
   card.type === "search" ||
-  card.type === "system";
+  card.type === "system" ||
+  card.type === "weather";
 
-/** Whether the parts are repeated on every row, of a list or of processor and memory: a change to one shows on all the rows, and their places are fixed. */
+/** Whether the parts are repeated: on every row of a list or of processor and memory, or in the weather now and later. A change to one shows everywhere, and their places are fixed. */
 export const isList = (card: Card) =>
   card.type === "system" ||
+  card.type === "weather" ||
   (card.type === "countdown" && card.data.look === "list");
 
 /** The parts that share a place on the card with this one, itself included: they are moved and aligned together. */
@@ -109,6 +118,9 @@ function rowColors({ style, data }: CardOf<"system">): string[] {
   return data.look === "graph" || main === color ? [main] : [main, color];
 }
 
+/** The sun and the rain, for the color field: weather icons have a color for each thing until one is chosen. The same as in components/cards/sky-icon.tsx. */
+const SKY_COLORS = ["#ffb429", "#3b93e6"];
+
 /** How a part looks as long as nothing is changed on it. Its color is "" when it has several: see partColors. */
 export function cardLook(card: CardWithParts, id: PartId): PartLook {
   const { accent, ...text } = card.style.text;
@@ -120,6 +132,13 @@ export function cardLook(card: CardWithParts, id: PartId): PartLook {
       return { ...look, opacity: card.data.look === "graph" ? 100 : 70 };
     const [color, other] = rowColors(card);
     return { ...look, color: other ? "" : color };
+  }
+  if (card.type === "weather") {
+    if (id === "label") return look;
+    if (id === "icon") return { ...look, color: accent };
+    // Only the temperature now has the accent color.
+    const varied = accent && accent !== text.color;
+    return { ...look, color: varied ? "" : text.color };
   }
   if (card.type === "countdown") {
     const first = placedWith(card, id).includes(card.data.parts[0].id);
@@ -140,6 +159,11 @@ export function cardLook(card: CardWithParts, id: PartId): PartLook {
 export function partColors(card: CardWithParts, part: WidgetPart<PartId>) {
   if (!hasColor(card, part.id)) return [];
   if (part.own.color) return [part.own.color];
+  const { accent, color } = card.style.text;
+  if (card.type === "weather" && part.id === "icon")
+    return accent ? [accent] : SKY_COLORS;
+  if (card.type === "weather" && part.id === "temperature")
+    return accent && accent !== color ? [accent, color] : [color];
   return card.type === "system" && part.id !== "label"
     ? rowColors(card)
     : [cardLook(card, part.id).color];
@@ -261,7 +285,13 @@ export function textValues(card: Card) {
   return {
     font: unique(withFont.map((p) => p.own.font ?? text.font)),
     weight: unique(withFont.map((p) => p.own.weight ?? text.weight)),
-    color: unique(parts.flatMap((p) => partColors(card, p))),
+    color: unique(
+      parts
+        .map((p) => partColors(card, p))
+        // Colors that are not from the text.
+        .filter((colors) => colors !== SKY_COLORS)
+        .flat(),
+    ),
     size: unique(
       parts.filter((p) => hasSize(p.id)).map((p) => p.own.size ?? text.size),
     ),

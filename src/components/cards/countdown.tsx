@@ -11,6 +11,7 @@ import { clsx, two } from "@/utils";
 import { FLEX, partCss } from "@/utils/style";
 import { ScrollList } from "./list-parts";
 import { Part } from "./part";
+import { LED_TRIM, ONE_LINE } from "./styles";
 
 const dateFormat = new Intl.DateTimeFormat("en-GB", {
   weekday: "short",
@@ -19,13 +20,6 @@ const dateFormat = new Intl.DateTimeFormat("en-GB", {
   year: "numeric",
 });
 const dateText = (day: string) => dateFormat.format(toDate(day));
-
-/** Cut short with "…" at the sides only, so that a trimmed line keeps its accents and tails. */
-const ONE_LINE = "overflow-x-clip text-ellipsis whitespace-nowrap";
-
-/** For a trimmed part in LED_FONT: its digits are 1em tall, more than the capitals that the box is cut to. */
-const LED_TRIM =
-  "supports-[text-box:trim-both_cap_alphabetic]:pt-[calc(1em-1cap)]";
 
 interface Shown {
   visible: boolean;

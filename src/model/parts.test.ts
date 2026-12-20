@@ -28,6 +28,7 @@ import type {
   CountdownLook,
   PartLook,
   SystemLook,
+  WeatherPart,
 } from "./types";
 
 function clock(face: ClockFace, accent = "") {
@@ -516,4 +517,84 @@ it("countdown: a gap is for what is shown, in a list also between its rows", () 
   expect(only("number", "title", "date")).toBe(false);
   expect(only("list", "title")).toBe(true);
   expect(only("list")).toBe(false);
+});
+
+const weather = (
+  accent = "",
+  own: Partial<Record<WeatherPart, Partial<PartLook>>> = {},
+) => {
+  const card = createCard("weather", {
+    x: 0,
+    y: 0,
+    w: 240,
+    h: 156,
+  }) as CardOf<"weather">;
+  const parts = card.data.parts.map((p) => ({ ...p, own: own[p.id] ?? {} }));
+  return {
+    ...card,
+    style: { ...card.style, text: { ...card.style.text, accent } },
+    data: { ...card.data, parts },
+  };
+};
+const weatherColors = (card: CardOf<"weather">) =>
+  card.data.parts.map((p) => partColors(card, p));
+
+it("weather: icons have several colors until one is chosen, which are not those of the text", () => {
+  const card = weather();
+  const { color } = card.style.text;
+  const [label, temperature, icon] = weatherColors(card);
+  expect([label, temperature]).toEqual([[color], [color]]);
+  expect(icon.length).toBeGreaterThan(1);
+  expect(textValues(card).color).toEqual([color]);
+  const red = weather("", { icon: { color: "#ff0000" } });
+  expect(weatherColors(red)[2]).toEqual(["#ff0000"]);
+  expect(textValues(red).color).toEqual([color, "#ff0000"]);
+});
+
+it("weather: the accent color is for the temperature now and the icons", () => {
+  const card = weather("#ffc857");
+  const { color } = card.style.text;
+  expect(weatherColors(card)).toEqual([
+    [color],
+    ["#ffc857", color],
+    ["#ffc857"],
+  ]);
+  // Either color can be chosen for all the temperatures.
+  const look = cardLook(card, "temperature");
+  for (const chosen of ["#ffc857", color])
+    expect(
+      changeLook(card.data.parts[1], { color: chosen }, look).own.color,
+    ).toBe(chosen);
+});
+
+it("weather: a text color chosen for the card reaches the text, and gives the icons their own back", () => {
+  const card = weather("#ffc857", {
+    temperature: { color: "#ff0000", size: 120 },
+    icon: { color: "#ff0000", opacity: 50 },
+  });
+  const green = changeText(card, { color: "#00ff00" }) as CardOf<"weather">;
+  const [label, temperature, icon] = weatherColors(green);
+  expect([label, temperature]).toEqual([["#00ff00"], ["#00ff00"]]);
+  expect(icon.length).toBeGreaterThan(1);
+  expect(textValues(green).color).toEqual(["#00ff00"]);
+  expect(green.data.parts.map((p) => p.own)).toEqual([
+    {},
+    { size: 120 },
+    { opacity: 50 },
+  ]);
+});
+
+it("weather: the parts have fixed places, and only icons have no text", () => {
+  const card = weather();
+  expect([isList(card), hasValign(card), hasAlign(card, "label")]).toEqual([
+    true,
+    false,
+    false,
+  ]);
+  expect(card.data.parts.map((p) => hasFont(card, p.id))).toEqual([
+    true,
+    true,
+    false,
+  ]);
+  expect(hasGap(card)).toBe(true);
 });

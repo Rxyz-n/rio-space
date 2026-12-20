@@ -411,6 +411,11 @@ function cleanData(raw: unknown, type: CardType): object {
       dates: cleanDates(src.dates),
       parts: cleanCountdownParts(src.parts),
     };
+  if (type === "weather")
+    return {
+      ...data,
+      parts: cleanParts(src.parts, DEFAULT_DATA.weather.parts),
+    };
   // Greetings saved before there were scenes stay as text.
   if (type === "greeting")
     return { ...data, look: oneOf(src.look, GREETING_LOOKS, "text") };

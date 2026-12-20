@@ -16,6 +16,8 @@ interface Props {
   opacity: number;
   /** "start", "end": only above the first line, or below the last one. */
   trim: boolean | "start" | "end";
+  /** In a line of text with other parts. */
+  inline?: boolean;
   class?: string;
   style: Record<string, string | number>;
   children: ComponentChildren;
@@ -26,13 +28,15 @@ export function Part({
   id,
   opacity,
   trim,
+  inline,
   class: look,
   style,
   children,
 }: Props) {
   const { picked, hovered } = useContext(PartMarks);
+  const Tag = inline ? "span" : "div";
   return (
-    <div
+    <Tag
       data-part={id}
       class={clsx(
         look,
@@ -47,7 +51,7 @@ export function Part({
       style={style}
     >
       {/* Apart from the outline, which has to stay visible on a faint part. */}
-      <div style={{ opacity: opacity / 100 }}>{children}</div>
-    </div>
+      <Tag style={{ opacity: opacity / 100 }}>{children}</Tag>
+    </Tag>
   );
 }

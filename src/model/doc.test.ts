@@ -310,6 +310,22 @@ describe("parseDoc", () => {
     ]);
   });
 
+  it("weather: cards saved before they had parts get all of them, changed ones are kept", () => {
+    const icon = { id: "icon", visible: false, own: { size: 150 } };
+    const doc = parseDoc({
+      version: 3,
+      cards: [
+        { type: "weather", data: { city: "Hanoi" } },
+        { type: "weather", data: { city: "Hanoi", parts: [icon, 5] } },
+      ],
+    })!;
+    const [label, temperature] = DEFAULT_DATA.weather.parts;
+    expect(doc.cards.map((c) => c.data)).toEqual([
+      { ...DEFAULT_DATA.weather, city: "Hanoi" },
+      { city: "Hanoi", parts: [icon, label, temperature] },
+    ]);
+  });
+
   it("replaces the digital font of earlier versions", () => {
     const doc = parseDoc({
       version: 3,

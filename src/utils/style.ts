@@ -100,6 +100,9 @@ export function isDark(hex: string) {
   return 0.299 * r + 0.587 * g + 0.114 * b < 128;
 }
 
+/** For what is around the main part of a drawing, like the rays of a sun. */
+const soft = (color: string) => `color-mix(in srgb, ${color} 55%, transparent)`;
+
 const fontCss = (font: string) =>
   `${JSON.stringify(font)}, "Segoe UI", system-ui, sans-serif`;
 
@@ -114,7 +117,11 @@ export const partCss = ({
 }: Partial<PartLook>): Record<string, string | number> => ({
   ...(font && { fontFamily: fontCss(font) }),
   ...(weight && { fontWeight: weight }),
-  ...(color && { color, "--card-accent": color }),
+  ...(color && {
+    color,
+    "--card-accent": color,
+    "--card-accent-soft": soft(color),
+  }),
   ...(size && { "--ts": size / 100 }),
   ...(lineHeight && { "--lh": lineHeight / 100 }),
   ...(align && { textAlign: align, alignSelf: FLEX[align] }),
@@ -150,7 +157,7 @@ export function cardCss(s: Style): Record<string, string | number> {
     // Missing until an accent color is chosen: widgets then use their own colors.
     ...(text.accent && {
       "--card-accent": text.accent,
-      "--card-accent-soft": `color-mix(in srgb, ${text.accent} 55%, transparent)`,
+      "--card-accent-soft": soft(text.accent),
       "--on-card-accent": isDark(text.accent) ? LIGHT : DARK,
     }),
     "--lh": text.lineHeight / 100,

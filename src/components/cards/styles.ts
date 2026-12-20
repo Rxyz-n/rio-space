@@ -4,6 +4,13 @@
 export const WHOLE_CARD =
   "absolute inset-[calc(-1*var(--pt))_calc(-1*var(--pr))_calc(-1*var(--pb))_calc(-1*var(--pl))] overflow-clip";
 
+/** Cut short with "…" at the sides only, so that a trimmed line keeps its accents and tails. */
+export const ONE_LINE = "overflow-x-clip text-ellipsis whitespace-nowrap";
+
+/** For a trimmed part in LED_FONT: its digits are 1em tall, more than the capitals that the box is cut to. */
+export const LED_TRIM =
+  "supports-[text-box:trim-both_cap_alphabetic]:pt-[calc(1em-1cap)]";
+
 // Colors mixed with the card's text color, to stay readable on light and dark cards.
 export const RED =
   "text-[color-mix(in_oklab,#ff5a52_var(--tint),currentcolor)]";

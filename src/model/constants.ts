@@ -202,7 +202,14 @@ export const DEFAULT_DATA: CardData = {
       { id: "unit", visible: true, own: {} },
     ],
   },
-  weather: { city: "" },
+  weather: {
+    city: "",
+    parts: [
+      { id: "label", visible: true, own: {} },
+      { id: "temperature", visible: true, own: {} },
+      { id: "icon", visible: true, own: {} },
+    ],
+  },
   greeting: { look: "scene", name: "" },
   link: { title: "", url: "", icon: "", showTitle: true },
   note: { html: "" },

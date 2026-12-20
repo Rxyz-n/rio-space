@@ -19,7 +19,7 @@ import type { Align, CardOf, SystemLook, SystemRow } from "@/model/types";
 import { clamp, clsx } from "@/utils";
 import { FLEX, partCss } from "@/utils/style";
 import { Part } from "./part";
-import { ACCENT_OR_BLUE } from "./styles";
+import { ACCENT_OR_BLUE, LED_TRIM } from "./styles";
 
 /** Percent from which numbers and drawings turn red. */
 const HIGH = 90;
@@ -484,10 +484,6 @@ function Words({
     </div>
   );
 }
-
-/** For trimmed digits of an LED display: they are 1em tall, more than the capitals that the box is cut to. */
-const LED_TRIM =
-  "supports-[text-box:trim-both_cap_alphabetic]:pt-[calc(1em-1cap)]";
 
 interface GraphProps {
   lines: ReturnType<typeof graphLines>;
