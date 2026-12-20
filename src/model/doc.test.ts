@@ -194,28 +194,6 @@ describe("parseDoc", () => {
     ]);
   });
 
-  it("drops the looks that the parts of a widget once had", () => {
-    const part = (id: string) => ({
-      id,
-      visible: false,
-      own: { color: "#ffc857" },
-    });
-    const saved = [
-      { type: "countdown", data: { look: "list", dates: [] } },
-      { type: "weather", data: { look: "scene", city: "Hanoi" } },
-      { type: "system", data: { look: "led" } },
-      { type: "search", data: { icon: "bing", placeholder: "Hi" } },
-    ];
-    const doc = parseDoc({
-      version: 3,
-      cards: saved.map(({ type, data }) => ({
-        type,
-        data: { ...data, parts: [part("number"), part("icon"), 5] },
-      })),
-    })!;
-    expect(doc.cards.map((c) => c.data)).toEqual(saved.map((c) => c.data));
-  });
-
   it("search box: keeps a known icon and the placeholder, repairs the rest", () => {
     const doc = parseDoc({
       version: 3,
@@ -488,29 +466,6 @@ describe("parseDoc", () => {
         showDate: true,
       })),
     );
-  });
-
-  it("clock: keeps its date hidden, also when that was saved as a part", () => {
-    const time = { id: "time", visible: true, own: {} };
-    const date = { id: "date", visible: true, own: { size: 120 } };
-    const doc = parseDoc({
-      version: 3,
-      cards: [
-        {},
-        { showDate: true },
-        { showDate: false },
-        { parts: [time, date] },
-        { parts: [5, { ...date, visible: false }, time] },
-      ].map((data) => ({ type: "clock", data })),
-    })!;
-    expect(doc.cards.map((c) => (c as CardOf<"clock">).data.showDate)).toEqual([
-      true,
-      true,
-      false,
-      true,
-      false,
-    ]);
-    expect(doc.cards[4].data).not.toHaveProperty("parts");
   });
 
   it("greeting: keeps a known look, and stays as text without one", () => {

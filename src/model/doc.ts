@@ -269,16 +269,7 @@ function cleanData(raw: unknown, type: CardType): object {
     ]),
   );
   if (type === "clock")
-    return {
-      ...data,
-      face: oneOf(src.face, CLOCK_FACES, "text"),
-      // For a while, what a clock shows was saved as `parts`, each with its own look.
-      ...(Array.isArray(src.parts) && {
-        showDate: !src.parts
-          .map(obj)
-          .some((p) => p.id === "date" && p.visible === false),
-      }),
-    };
+    return { ...data, face: oneOf(src.face, CLOCK_FACES, "text") };
   if (type === "countdown")
     return {
       look: oneOf(src.look, COUNTDOWN_LOOKS, "number"),
