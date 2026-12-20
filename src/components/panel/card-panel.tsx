@@ -1,4 +1,4 @@
-import { linkImage } from "@/components/cards/link";
+import { siteBrand, siteImage } from "@/components/cards/site-icon";
 import { FieldGrid } from "@/components/ui/field-grid";
 import { NumberField } from "@/components/ui/number-field";
 import { Section } from "@/components/ui/section";
@@ -27,9 +27,16 @@ function showsTextColor(card: Card) {
       // Only the message shown instead of pictures has text.
       return !card.data.images.some((p) => p.visible);
     case "link": {
+      const { look, color, showTitle, sites } = card.data;
+      const many = sites.length > 1;
+      if (many && look === "list") return true;
+      if (showTitle && !(many && look === "dock")) return true;
       const emoji = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u;
-      const letter = !linkImage(card.data) && !emoji.test(card.data.icon);
-      return card.data.showTitle || letter;
+      return sites.some((site) =>
+        siteBrand(site)
+          ? color === "mono"
+          : !siteImage(site) && !emoji.test(site.icon),
+      );
     }
     default:
       return true;

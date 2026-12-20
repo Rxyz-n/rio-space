@@ -1,0 +1,7 @@
+src/assets/brand-marks/
+
+Logos from Simple Icons, https://simpleicons.org, except coccoc.svg (see coccoc.txt), and bing.svg and google.svg, which are from gilbarbara/logos, https://github.com/gilbarbara/logos, under the same license.
+License: CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/
+Changes: black is now near black, some colors differ, and each file lists the sites of its brand.
+
+All logos are trademarks of their owners, who can have rules of their own for using them.

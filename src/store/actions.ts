@@ -12,6 +12,7 @@ import type {
   Doc,
   Frame,
   Rect,
+  Site,
   Style,
 } from "@/model/types";
 import { resetRun } from "@/services/focus";
@@ -168,6 +169,22 @@ export function setFocus(
   setData(id, patch, key);
   resetRun(id);
 }
+
+/** Changes one site of a shortcut. */
+export const setSite = (id: string, site: string, patch: Partial<Site>) =>
+  editCard(id, (c) =>
+    c.type === "link"
+      ? {
+          ...c,
+          data: {
+            ...c.data,
+            sites: c.data.sites.map((s) =>
+              s.id === site ? { ...s, ...patch } : s,
+            ),
+          },
+        }
+      : c,
+  );
 
 /** Adds pictures to a card, after those it has by now: storing them takes a while. */
 export const addPictures = (id: string, images: string[]) =>

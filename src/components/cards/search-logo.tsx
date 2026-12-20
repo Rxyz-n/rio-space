@@ -1,24 +1,29 @@
 import { Icon } from "@/components/ui/icon";
-import { logoUrl } from "@/model/search";
+import { newSite } from "@/model/constants";
+import type { IconChoice } from "@/model/types";
 import { clsx } from "@/utils";
+import { SiteIcon } from "./site-icon";
 
 interface Props {
-  icon: string;
-  /** Its size and color. */
+  choice: IconChoice;
+  /** Its size, as the size of text, and its color. */
   class: string;
 }
 
-/** The icon of a search box. The magnifier takes the text color. */
-export const SearchLogo = ({ icon, class: size }: Props) =>
-  icon === "magnifier" ? (
-    <span class={clsx("block [&>svg]:size-full", size)}>
-      <Icon name="search" />
-    </span>
-  ) : (
-    <img
-      class={clsx("block object-contain", size)}
-      src={logoUrl(icon)}
-      alt=""
-      draggable={false}
-    />
-  );
+/** The icon of a search box: the magnifier, in the text color, until another one is chosen. */
+export const SearchLogo = ({ choice, class: size }: Props) => (
+  <span class={clsx("block flex-none leading-none", size)}>
+    {choice.icon || choice.logo || choice.image ? (
+      <SiteIcon
+        site={{ ...newSite(""), ...choice, title: "Search" }}
+        // An emoji or a letter goes without a tile.
+        color={choice.icon ? "mono" : "tiles"}
+        among
+      />
+    ) : (
+      <span class="block size-[1em] [&>svg]:size-full">
+        <Icon name="search" />
+      </span>
+    )}
+  </span>
+);

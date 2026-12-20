@@ -131,6 +131,28 @@ export interface Component {
 /** How the clock shows the time: plain text, digits of a digital display, or a dial with hands. */
 export type ClockFace = "text" | "led" | "analog";
 
+/** A white logo on a tile in the brand's color, or every logo in the card's accent color. */
+export type LogoColor = "tiles" | "mono";
+
+/** An icon the user chose: at most one of these isn't "". Without any, a site shows its brand's logo or the website's icon, and a search box the magnifier. */
+export interface IconChoice {
+  /** An emoji, letters or an image address. */
+  icon: string;
+  /** A key of LOGO_NAMES. */
+  logo: string;
+  /** Id of an image from the computer. */
+  image: string;
+}
+
+/** Several sites in one card: icons with their names, one line of icons, or a list of names. */
+export type LinkLook = "grid" | "dock" | "list";
+export interface Site extends IconChoice {
+  id: string;
+  /** "" shows the brand or the address. */
+  title: string;
+  url: string;
+}
+
 /** Just the words, or over a landscape that follows the time of day. */
 export type GreetingLook = "text" | "scene";
 
@@ -204,7 +226,13 @@ export interface CardData {
   weather: { look: WeatherLook; city: string };
   /** name: "" greets without a name. */
   greeting: { look: GreetingLook; name: string };
-  link: { title: string; url: string; icon: string; showTitle: boolean };
+  /** look: only for several sites. color: of the logos, for sites in model/brands.ts. showTitle: not used by the "dock" and "list" looks. sites: at least one, in the order they show. */
+  link: {
+    look: LinkLook;
+    color: LogoColor;
+    showTitle: boolean;
+    sites: Site[];
+  };
   /** html: formatted text. Not trusted: goes through cleanHtml before it is shown. */
   note: { html: string };
   /** tasks: in the order they were added. */
@@ -229,8 +257,8 @@ export interface CardData {
     shuffle: boolean;
   };
   system: { look: SystemLook };
-  /** icon: a key of SEARCH_ICONS. placeholder: "" shows the default, SEARCH_PLACEHOLDER. */
-  search: { icon: string; placeholder: string };
+  /** placeholder: "" shows the default, SEARCH_PLACEHOLDER. */
+  search: IconChoice & { placeholder: string };
 }
 export type CardType = keyof CardData;
 

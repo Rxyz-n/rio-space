@@ -194,18 +194,27 @@ describe("parseDoc", () => {
     ]);
   });
 
-  it("search box: keeps a known icon and the placeholder, repairs the rest", () => {
+  it("search box: keeps the icon and the placeholder, reads the logo of older ones, repairs the rest", () => {
     const doc = parseDoc({
       version: 3,
       cards: [
         { icon: "bing", placeholder: "Hi" },
+        { icon: "magnifier", placeholder: "" },
         { icon: "https://evil.example/", placeholder: 5 },
+        { icon: "bing", logo: "", image: "", placeholder: "" },
+        { icon: "", logo: "", image: "i-1", placeholder: "" },
+        { icon: "", logo: "nobody", image: "../x", placeholder: "" },
       ].map((data) => ({ type: "search", data })),
     })!;
     expect(doc.cards.map((c) => c.data)).toEqual([
-      { icon: "bing", placeholder: "Hi" },
+      { ...DEFAULT_DATA.search, logo: "bing", placeholder: "Hi" },
+      DEFAULT_DATA.search,
+      DEFAULT_DATA.search,
+      { ...DEFAULT_DATA.search, icon: "bing" },
+      { ...DEFAULT_DATA.search, image: "i-1" },
       DEFAULT_DATA.search,
     ]);
+    expect(imageIds(doc)).toEqual(["i-1"]);
   });
 
   it("replaces the digital font of earlier versions", () => {
@@ -480,6 +489,46 @@ describe("parseDoc", () => {
     expect(doc.cards.map((c) => c.data)).toEqual(
       ["scene", "text", "text", "text"].map((look) => ({ look, name: "An" })),
     );
+  });
+
+  it("link: keeps its looks, and repairs the sites", () => {
+    const blank = { title: "", url: "", icon: "", logo: "", image: "" };
+    const site = { ...blank, id: "s", title: "A", url: "a.com", icon: "🎬" };
+    const logo = { ...blank, id: "l", logo: "telegram" };
+    const image = { ...blank, id: "i", image: "i-1" };
+    const doc = parseDoc({
+      version: 3,
+      cards: [
+        { look: "dock", color: "mono", showTitle: false, sites: [site, site] },
+        { look: "pile", color: "rainbow", sites: [{ ...site, url: 5 }, null] },
+        { sites: [] },
+        { sites: [logo, image, { ...logo, logo: "nobody", image: "../x" }] },
+      ].map((data, i) => ({ type: "link", id: `l${i}`, data })),
+    })!;
+    const id = expect.any(String);
+    const empty = { ...blank, id };
+    const other = { look: "grid", color: "tiles", showTitle: true };
+    expect(doc.cards.map((c) => c.data)).toEqual([
+      { look: "dock", color: "mono", showTitle: false, sites: [site, site] },
+      { ...other, sites: [{ ...site, url: "" }, empty] },
+      { ...other, sites: [empty] },
+      { ...other, sites: [logo, image, { ...logo, logo: "" }] },
+    ]);
+    expect(imageIds(doc)).toEqual(["i-1"]);
+  });
+
+  it("link: reads the one site of older shortcuts", () => {
+    const old = { title: "A", url: "https://a.com/", icon: "B" };
+    const doc = parseDoc({
+      version: 3,
+      cards: [{ type: "link", id: "l", data: { ...old, showTitle: false } }],
+    })!;
+    expect(doc.cards[0].data).toEqual({
+      look: "grid",
+      color: "tiles",
+      showTitle: false,
+      sites: [{ id: expect.any(String), ...old, logo: "", image: "" }],
+    });
   });
 
   it("note: keeps formatted text, and converts the plain text of older notes", () => {

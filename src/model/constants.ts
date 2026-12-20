@@ -13,13 +13,17 @@ import type {
   GamesLook,
   Gradient,
   GreetingLook,
+  IconChoice,
   ImageFill,
   ImageFit,
+  LinkLook,
+  LogoColor,
   Overflow,
   PicturesEvery,
   PicturesLook,
   ProgressLook,
   Rect,
+  Site,
   Style,
   SystemLook,
   SystemRow,
@@ -109,6 +113,17 @@ export const GREETING_LOOKS: Record<GreetingLook, string> = {
   scene: "Scene",
 };
 
+export const LOGO_COLORS: Record<LogoColor, string> = {
+  tiles: "Tiles",
+  mono: "One color",
+};
+
+export const LINK_LOOKS: Record<LinkLook, string> = {
+  grid: "Grid",
+  dock: "Dock",
+  list: "List",
+};
+
 export const COUNTDOWN_LOOKS: Record<CountdownLook, string> = {
   number: "Number",
   timer: "Timer",
@@ -173,6 +188,15 @@ export const ROW_NAMES: Record<SystemRow, string> = {
 /** Shown in an empty search box when the user hasn't set their own text. */
 export const SEARCH_PLACEHOLDER = "What are you looking for?";
 
+export const NO_ICON: IconChoice = { icon: "", logo: "", image: "" };
+
+export const newSite = (id: string): Site => ({
+  id,
+  title: "",
+  url: "",
+  ...NO_ICON,
+});
+
 export const DEFAULT_DATA: CardData = {
   empty: {},
   clock: {
@@ -198,7 +222,12 @@ export const DEFAULT_DATA: CardData = {
     city: "",
   },
   greeting: { look: "scene", name: "" },
-  link: { title: "", url: "", icon: "", showTitle: true },
+  link: {
+    look: "grid",
+    color: "tiles",
+    showTitle: true,
+    sites: [newSite("site")],
+  },
   note: { html: "" },
   todo: { tasks: [], filter: "all" },
   progress: { look: "bars", items: [], current: "" },
@@ -209,7 +238,7 @@ export const DEFAULT_DATA: CardData = {
     look: "graph",
   },
   search: {
-    icon: "magnifier",
+    ...NO_ICON,
     placeholder: "",
   },
 };

@@ -57,3 +57,14 @@ export const textToHtml = (text: string) =>
     .split(/\r?\n/)
     .map((line) => `<div>${line || "<br>"}</div>`)
     .join("");
+
+/** Without accents, capitals and spaces: "coccoc" finds "Cốc Cốc". */
+const plain = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/[\p{M}\s]/gu, "")
+    .toLowerCase();
+
+/** The keys whose name has this text in it; all of them for "". */
+export const findNames = (names: Record<string, string>, text: string) =>
+  Object.keys(names).filter((key) => plain(names[key]).includes(plain(text)));

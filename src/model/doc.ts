@@ -2,6 +2,7 @@ import { COLS, cellsToPx, MIN_CELLS } from "@/layout/cells";
 import { reachable } from "@/layout/place";
 import type { Obj } from "@/utils";
 import { clamp, newId, obj, textToHtml } from "@/utils";
+import { LOGO_NAMES } from "./brands";
 import { ownParts, PARTS, takeParts } from "./component";
 import {
   BORDER_EDGES,
@@ -24,6 +25,8 @@ import {
   isBuiltIn,
   LED_FONT,
   LIGHT,
+  LINK_LOOKS,
+  LOGO_COLORS,
   MAX_FILLS,
   MAX_NAME,
   MAX_STOPS,
@@ -39,7 +42,6 @@ import {
 } from "./constants";
 import { MAX_MINUTES, MAX_ROUNDS } from "./focus";
 import { MAX_COUNT } from "./progress";
-import { SEARCH_ICONS } from "./search";
 import { isDay } from "./todo";
 import type {
   Align,
@@ -51,9 +53,11 @@ import type {
   Fill,
   Four,
   Frame,
+  IconChoice,
   ImageFill,
   ProgressItem,
   Rect,
+  Site,
   Size,
   Stop,
   Style,
@@ -248,6 +252,26 @@ const cleanItems = (raw: unknown): ProgressItem[] =>
     };
   });
 
+const cleanIcon = ({ icon, logo, image }: Obj): IconChoice => ({
+  icon: typeof icon === "string" ? icon : "",
+  logo: oneOf(logo, LOGO_NAMES, ""),
+  image: isId(image) ? image : "",
+});
+
+/** Shortcuts used to have only one site, saved right in the data. */
+const cleanSites = (data: Obj): Site[] =>
+  (Array.isArray(data.sites) && data.sites.length ? data.sites : [data]).map(
+    (item) => {
+      const r = obj(item);
+      return {
+        id: isId(r.id) ? r.id : newId(),
+        title: typeof r.title === "string" ? r.title : "",
+        url: typeof r.url === "string" ? r.url : "",
+        ...cleanIcon(r),
+      };
+    },
+  );
+
 /** Pictures used to be saved as only their image ids. */
 function cleanPictures(raw: unknown): ImageFill[] {
   const pictures = new Map<string, ImageFill>();
@@ -280,6 +304,13 @@ function cleanData(raw: unknown, type: CardType): object {
   // Greetings saved before there were scenes stay as text.
   if (type === "greeting")
     return { ...data, look: oneOf(src.look, GREETING_LOOKS, "text") };
+  if (type === "link")
+    return {
+      ...data,
+      look: oneOf(src.look, LINK_LOOKS, "grid"),
+      color: oneOf(src.color, LOGO_COLORS, "tiles"),
+      sites: cleanSites(src),
+    };
   // Notes used to be plain text, saved as `text`.
   if (type === "note" && typeof src.html !== "string")
     return { html: typeof src.text === "string" ? textToHtml(src.text) : "" };
@@ -316,7 +347,11 @@ function cleanData(raw: unknown, type: CardType): object {
   if (type === "system")
     return { look: oneOf(src.look, SYSTEM_LOOKS, "graph") };
   if (type === "search")
-    return { ...data, icon: oneOf(src.icon, SEARCH_ICONS, "magnifier") };
+    return {
+      ...data,
+      // Search boxes used to have only logos, saved as `icon`.
+      ...cleanIcon(typeof src.logo === "string" ? src : { logo: src.icon }),
+    };
   return data;
 }
 
@@ -389,7 +424,7 @@ function cleanCard(
   } as Card;
 }
 
-/** Ids of the images used as fills and borders, which the page waits for before it shows. */
+/** Ids of the images used as fills, borders and icons, which the page waits for before it shows. */
 export const lookImageIds = (doc: Doc): string[] => {
   // The built-in components only have images that come with the app.
   const own = doc.components.filter((c) => !BUILT_IN.includes(c));
@@ -399,6 +434,13 @@ export const lookImageIds = (doc: Doc): string[] => {
       .flatMap((s) => s.fills)
       .map((f) => (f.type === "image" ? f.image : "")),
     ...styles.map((s) => s.border.image),
+    ...doc.cards.flatMap((c) =>
+      c.type === "link"
+        ? c.data.sites.map((s) => s.image)
+        : c.type === "search"
+          ? [c.data.image]
+          : [],
+    ),
   ].filter(Boolean);
 };
 

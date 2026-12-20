@@ -26,7 +26,7 @@ export function Search({ card }: Props) {
       style={{ columnGap: gapX === null ? undefined : `${gapX}px` }}
       onSubmit={onSubmit}
     >
-      <SearchLogo icon={data.icon} class="card-accent size-[1.2em] flex-none" />
+      <SearchLogo choice={data} class="card-accent text-[1.2em]" />
       <div
         class={clsx(
           "min-w-0 flex-1",

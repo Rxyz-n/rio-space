@@ -20,9 +20,9 @@ import {
 import { MAX_MINUTES, MAX_ROUNDS } from "@/model/focus";
 import type { Card, CardData, CardType } from "@/model/types";
 import { setData, setFocus, setWidget } from "@/store/actions";
-import { safeUrl } from "@/utils";
 import { AddDelete } from "./add-delete";
 import { CountdownFields } from "./countdown-fields";
+import { LinkFields } from "./link-fields";
 import { PicturesFields } from "./pictures-fields";
 import { SearchIconField } from "./search-icon-field";
 
@@ -98,7 +98,10 @@ export function ContentSection({ card }: Props) {
           />
         </FieldGroup>
       )}
-      {card.type === "link" && <LinkFields id={card.id} data={card.data} />}
+      {card.type === "link" && (
+        // Keyed so the site being edited is the first one again on another card.
+        <LinkFields key={card.id} id={card.id} data={card.data} />
+      )}
       {card.type === "progress" && (
         <Select
           label="Look"
@@ -137,8 +140,8 @@ export function ContentSection({ card }: Props) {
       {card.type === "search" && (
         <div class="flex gap-2">
           <SearchIconField
-            icon={card.data.icon}
-            onChange={(icon) => setData(card.id, { icon })}
+            choice={card.data}
+            onChange={(choice) => setData(card.id, choice)}
           />
           <TextField
             tag="Text"
@@ -249,43 +252,6 @@ function FocusFields({ id, data }: FieldsProps<"focus">) {
           MAX_ROUNDS,
         )}
       </FieldGrid>
-    </>
-  );
-}
-
-function LinkFields({ id, data }: FieldsProps<"link">) {
-  const set = (patch: Partial<CardData["link"]>) => setData(id, patch);
-  return (
-    <>
-      <div class="grid gap-2">
-        <TextField
-          tag="URL"
-          label="Address"
-          value={data.url}
-          placeholder="example.com"
-          read={(text) => (text.trim() ? safeUrl(text) || null : "")}
-          onChange={(url) => set({ url })}
-        />
-        <TextField
-          tag="Title"
-          label="Title"
-          value={data.title}
-          placeholder="Website name"
-          onChange={(title) => set({ title })}
-        />
-        <TextField
-          tag="Icon"
-          label="Icon: an emoji, a letter or an image address"
-          value={data.icon}
-          placeholder="Website icon"
-          onChange={(icon) => set({ icon })}
-        />
-      </div>
-      <Checkbox
-        label="Show title"
-        checked={data.showTitle}
-        onChange={(showTitle) => set({ showTitle })}
-      />
     </>
   );
 }

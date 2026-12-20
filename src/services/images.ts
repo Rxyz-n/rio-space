@@ -8,6 +8,8 @@ const STORE = "images";
 const MAX_SIDE = 3840;
 /** The same for a picture in a card, where many can show at once. */
 export const CARD_SIDE = 1920;
+/** The same for an icon. */
+export const ICON_SIDE = 512;
 /** Images lighter than this and not too large are kept as is. */
 const KEEP_BYTES = 2_000_000;
 /** Heaviest animated image: these can't be made smaller without losing their motion. */

@@ -33,7 +33,7 @@ export function CardContent({ card }: Props) {
     case "greeting":
       return <Greeting data={card.data} text={card.style.text} />;
     case "link":
-      return <Link data={card.data} style={card.style} />;
+      return <Link card={card} />;
     case "note":
       return <Note card={card} />;
     case "todo":
