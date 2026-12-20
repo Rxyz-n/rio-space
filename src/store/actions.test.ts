@@ -53,3 +53,12 @@ it("the text color and the accent color change apart", async () => {
   setText(card.id, { accent: "" });
   expect(colors()).toEqual(["#00ff00", ""]);
 });
+
+it("a place typed for a card that undo has just removed is dropped", async () => {
+  const { duplicate, setRect, undo, getDoc, canRedo } = await open();
+  const copy = duplicate(card);
+  undo();
+  setRect(copy, { x: 50 }, "x");
+  expect(getDoc().cards).toEqual([card]);
+  expect(canRedo()).toBe(true);
+});

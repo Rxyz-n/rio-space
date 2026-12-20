@@ -50,7 +50,9 @@ export const remove = (id: string) =>
 /** Puts a card at a place, px. */
 export const setRect = (id: string, patch: Partial<Rect>, key = "") =>
   commit((d) => {
-    const card = d.cards.find((c) => c.id === id)!;
+    const card = d.cards.find((c) => c.id === id);
+    // Undo took it away while its place was being typed: the field still saves as it goes.
+    if (!card) return d;
     const to = reachable({ ...rectOf(card), ...patch });
     if (sameRect(to, card)) return d;
     return {

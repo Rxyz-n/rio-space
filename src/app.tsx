@@ -38,14 +38,15 @@ export function App() {
     if (editing) setEditing(false);
   }, [page]);
 
+  const card = doc.cards.find((c) => c.id === selected);
+
   const nudging = useShortcuts({
     editing,
-    selected,
+    // Undo can take away the selected card.
+    selected: card ? selected : null,
     onSelect: select,
     onEditing: setEditing,
   });
-
-  const card = doc.cards.find((c) => c.id === selected);
 
   return (
     <>

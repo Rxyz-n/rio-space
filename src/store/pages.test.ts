@@ -268,6 +268,28 @@ describe("pages", () => {
     expect(b.getDoc().frame.gapX).toBe(42);
   });
 
+  it("takes in what another tab saved during an editing session that changed nothing", async () => {
+    const a = await openTab();
+    const b = await openTab();
+    a.setEditing(true);
+    b.write(setGap(50));
+    await settle();
+    expect(a.getDoc().frame.gapX).toBe(12);
+    a.setEditing(false);
+    expect(a.getDoc().frame.gapX).toBe(50);
+
+    // Changed here afterwards: this tab's own layout stays.
+    a.setEditing(true);
+    b.write(setGap(60));
+    await settle();
+    a.commit(setGap(70));
+    a.setEditing(false);
+    await settle();
+    expect(a.getDoc().frame.gapX).toBe(70);
+    expect(gapOf("canvas")).toBe(70);
+    expect(b.getDoc().frame.gapX).toBe(70);
+  });
+
   it("opens the page used last in a new tab, and a tab's own page when it reloads", async () => {
     const a = await openTab();
     const first = a.getPage();

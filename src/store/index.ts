@@ -50,6 +50,8 @@ let future: Doc[] = [];
 let gesture: { key: string; at: number; base: Doc } | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
 let locked = false;
+/** What another tab saved while this one was being edited, until this one saves over it. */
+let missed: Doc | null = null;
 /** A field is being dragged: its changes become one undo step, saved on release. */
 let held = false;
 let onSaveError = () => {};
@@ -77,10 +79,14 @@ export async function init() {
   platform.onChange((key, value) => {
     if ((value as { rev?: string }).rev === rev) return;
     if (key === PAGES_KEY) return showPages(parsePages(value) ?? pages);
-    // While this tab is being edited, it takes priority.
-    if (locked || key !== keyOf(page)) return;
+    if (key !== keyOf(page)) return;
     const next = parse(value);
     if (!next) return;
+    // While this tab is being edited, it takes priority.
+    if (locked) {
+      missed = next;
+      return;
+    }
     clearTimeout(timer);
     timer = undefined;
     doc = next;
@@ -140,6 +146,7 @@ function flush() {
   if (held || timer === undefined) return;
   clearTimeout(timer);
   timer = undefined;
+  missed = null;
   // Deleted, maybe in another tab: saving would bring its layout back.
   if (!pages.some((p) => p.id === page)) return;
   platform.save(keyOf(page), { ...toSaved(doc), rev }).catch((err) => {
@@ -211,7 +218,12 @@ export function redo() {
 export function setEditing(on: boolean) {
   locked = on;
   clearHistory();
-  if (!on) flush();
+  if (!on) {
+    flush();
+    // Unless a change of this tab is still waiting to be saved. Without this, its next one would undo the other tab's.
+    if (missed && timer === undefined) doc = missed;
+    missed = null;
+  }
   emit();
 }
 
@@ -233,6 +245,7 @@ export async function openPage(id: string) {
     // Only now, since this page could still change while the other one was loading.
     flush();
     locked = false;
+    missed = null;
     clearHistory();
     page = id;
     doc = next;
