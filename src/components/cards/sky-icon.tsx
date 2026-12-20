@@ -75,9 +75,9 @@ function tinted(colors: Colors, color: string): Colors {
   };
 }
 
-const CLOUD =
+export const CLOUD =
   "M16 47a11.2 11.2 0 0 1-.8-22.4A15.6 15.6 0 0 1 45 22.2 12.5 12.5 0 0 1 47.5 47Z";
-const BOLT = "M38 36 23.5 53.5H32L28.5 67 45 48.5H36L41.5 36Z";
+export const BOLT = "M38 36 23.5 53.5H32L28.5 67 45 48.5H36L41.5 36Z";
 // Around their own middle.
 const DISC = "M-12.8 0a12.8 12.8 0 1 0 25.6 0 12.8 12.8 0 1 0-25.6 0Z";
 const MOON = "M5-17A17.5 17.5 0 1 0 17 6 14 14 0 0 1 5-17Z";

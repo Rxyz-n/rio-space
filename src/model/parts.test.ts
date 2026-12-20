@@ -10,6 +10,7 @@ import {
   hasColor,
   hasFont,
   hasGap,
+  hasPart,
   hasParts,
   hasValign,
   isList,
@@ -536,25 +537,25 @@ const weather = (
     data: { ...card.data, parts },
   };
 };
-const weatherColors = (card: CardOf<"weather">) =>
+const colorsOfWeather = (card: CardOf<"weather">) =>
   card.data.parts.map((p) => partColors(card, p));
 
 it("weather: icons have several colors until one is chosen, which are not those of the text", () => {
   const card = weather();
   const { color } = card.style.text;
-  const [label, temperature, icon] = weatherColors(card);
+  const [label, temperature, icon] = colorsOfWeather(card);
   expect([label, temperature]).toEqual([[color], [color]]);
   expect(icon.length).toBeGreaterThan(1);
   expect(textValues(card).color).toEqual([color]);
   const red = weather("", { icon: { color: "#ff0000" } });
-  expect(weatherColors(red)[2]).toEqual(["#ff0000"]);
+  expect(colorsOfWeather(red)[2]).toEqual(["#ff0000"]);
   expect(textValues(red).color).toEqual([color, "#ff0000"]);
 });
 
 it("weather: the accent color is for the temperature now and the icons", () => {
   const card = weather("#ffc857");
   const { color } = card.style.text;
-  expect(weatherColors(card)).toEqual([
+  expect(colorsOfWeather(card)).toEqual([
     [color],
     ["#ffc857", color],
     ["#ffc857"],
@@ -573,7 +574,7 @@ it("weather: a text color chosen for the card reaches the text, and gives the ic
     icon: { color: "#ff0000", opacity: 50 },
   });
   const green = changeText(card, { color: "#00ff00" }) as CardOf<"weather">;
-  const [label, temperature, icon] = weatherColors(green);
+  const [label, temperature, icon] = colorsOfWeather(green);
   expect([label, temperature]).toEqual([["#00ff00"], ["#00ff00"]]);
   expect(icon.length).toBeGreaterThan(1);
   expect(textValues(green).color).toEqual(["#00ff00"]);
@@ -597,4 +598,33 @@ it("weather: the parts have fixed places, and only icons have no text", () => {
     false,
   ]);
   expect(hasGap(card)).toBe(true);
+});
+
+it("weather: a scene has light text, no icons and no gap", () => {
+  const scene = (color: string, accent = "") => {
+    const card = weather(accent);
+    const text = { ...card.style.text, color };
+    return {
+      ...card,
+      style: { ...card.style, text },
+      data: { ...card.data, look: "scene" as const },
+    };
+  };
+  const colors = (card: CardOf<"weather">) => colorsOfWeather(card).slice(0, 2);
+  expect(colors(scene("#ffffaa", "#ffc857"))).toEqual([
+    ["#ffffaa"],
+    ["#ffc857", "#ffffaa"],
+  ]);
+  // Made for a light card: hard to read here.
+  expect(colors(scene("#222222", "#0b6b4f"))).toEqual([
+    ["#eceef2"],
+    ["#eceef2"],
+  ]);
+  const card = scene("#ffffaa");
+  expect(card.data.parts.map((p) => hasPart(card, p.id))).toEqual([
+    true,
+    true,
+    false,
+  ]);
+  expect([hasPart(weather(), "icon"), hasGap(card)]).toEqual([true, false]);
 });

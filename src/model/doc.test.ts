@@ -316,13 +316,16 @@ describe("parseDoc", () => {
       version: 3,
       cards: [
         { type: "weather", data: { city: "Hanoi" } },
-        { type: "weather", data: { city: "Hanoi", parts: [icon, 5] } },
+        {
+          type: "weather",
+          data: { look: "scene", city: "Hanoi", parts: [icon, 5] },
+        },
       ],
     })!;
     const [label, temperature] = DEFAULT_DATA.weather.parts;
     expect(doc.cards.map((c) => c.data)).toEqual([
       { ...DEFAULT_DATA.weather, city: "Hanoi" },
-      { city: "Hanoi", parts: [icon, label, temperature] },
+      { look: "scene", city: "Hanoi", parts: [icon, label, temperature] },
     ]);
   });
 

@@ -157,6 +157,22 @@ export function upcoming(hours: Hour[], days: Day[], now: number): Moment[] {
     .sort((a, b) => a.time - b.time);
 }
 
+/** How long the sky has the colors of a sunrise or a sunset: while the sun is low, and a bit before it rises or after it sets. */
+const LOW_SUN = 0.75 * HOUR;
+const TWILIGHT = HOUR / 3;
+
+/** The sky of a landscape: the one now, or a sunrise or sunset when the clouds don't hide it. */
+export function sceneryAt(sky: Sky, days: Day[], now: number): Moment["sky"] {
+  if (sky !== "clear" && sky !== "partly") return sky;
+  for (const { sunrise, sunset } of days) {
+    // Equal when the sun doesn't rise or set that day.
+    if (sunrise === sunset) continue;
+    if (now > sunrise - TWILIGHT && now < sunrise + LOW_SUN) return "sunrise";
+    if (now > sunset - LOW_SUN && now < sunset + TWILIGHT) return "sunset";
+  }
+  return sky;
+}
+
 /** Name of a wind on the Beaufort scale, from its speed in km/h. */
 export function describeWind(speed: number): string {
   if (speed < 1) return "Calm";

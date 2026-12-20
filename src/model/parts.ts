@@ -1,5 +1,5 @@
 import { isDark } from "@/utils/style";
-import { COUNTDOWN_PAIRS } from "./constants";
+import { COUNTDOWN_PAIRS, LIGHT } from "./constants";
 import type {
   Align,
   Card,
@@ -50,6 +50,10 @@ export const isList = (card: Card) =>
   card.type === "system" ||
   card.type === "weather" ||
   (card.type === "countdown" && card.data.look === "list");
+
+/** Whether a part is on the card in the look it has now. */
+export const hasPart = (card: CardWithParts, id: PartId) =>
+  card.type !== "weather" || card.data.look !== "scene" || id !== "icon";
 
 /** The parts that share a place on the card with this one, itself included: they are moved and aligned together. */
 export const placedWith = (card: CardWithParts, id: PartId): PartId[] =>
@@ -104,8 +108,10 @@ export const shownParts = <C extends CardWithParts>(card: C) =>
 /** Whether there is anything to keep apart: parts, or the rows they are on. */
 export const hasGap = (card: CardWithParts) =>
   card.type === "system" ||
-  new Set(shownParts(card).map((p) => placedWith(card, p.id)[0])).size >
-    (isList(card) ? 0 : 1);
+  // Its lines are one block.
+  (!(card.type === "weather" && card.data.look === "scene") &&
+    new Set(shownParts(card).map((p) => placedWith(card, p.id)[0])).size >
+      (isList(card) ? 0 : 1));
 
 /** The blue of ACCENT_OR_BLUE in components/cards/styles.ts, for the color field: mixed with the default text color of dark and of light cards. */
 const BLUE = { onDark: "#80b7fd", onLight: "#273e5d" };
@@ -121,6 +127,14 @@ function rowColors({ style, data }: CardOf<"system">): string[] {
 /** The sun and the rain, for the color field: weather icons have a color for each thing until one is chosen. The same as in components/cards/sky-icon.tsx. */
 const SKY_COLORS = ["#ffb429", "#3b93e6"];
 
+/** The colors of the text and of the temperature now. A scene is dark, also on a card made for dark text. */
+export function weatherColors({ style, data }: CardOf<"weather">) {
+  const { accent, color } = style.text;
+  const readable = (c: string) =>
+    data.look === "scene" && isDark(c) ? LIGHT : c;
+  return { color: readable(color), main: readable(accent || color) };
+}
+
 /** How a part looks as long as nothing is changed on it. Its color is "" when it has several: see partColors. */
 export function cardLook(card: CardWithParts, id: PartId): PartLook {
   const { accent, ...text } = card.style.text;
@@ -134,11 +148,11 @@ export function cardLook(card: CardWithParts, id: PartId): PartLook {
     return { ...look, color: other ? "" : color };
   }
   if (card.type === "weather") {
-    if (id === "label") return look;
     if (id === "icon") return { ...look, color: accent };
+    const { color, main } = weatherColors(card);
     // Only the temperature now has the accent color.
-    const varied = accent && accent !== text.color;
-    return { ...look, color: varied ? "" : text.color };
+    const varied = id === "temperature" && main !== color;
+    return { ...look, color: varied ? "" : color };
   }
   if (card.type === "countdown") {
     const first = placedWith(card, id).includes(card.data.parts[0].id);
@@ -159,11 +173,12 @@ export function cardLook(card: CardWithParts, id: PartId): PartLook {
 export function partColors(card: CardWithParts, part: WidgetPart<PartId>) {
   if (!hasColor(card, part.id)) return [];
   if (part.own.color) return [part.own.color];
-  const { accent, color } = card.style.text;
-  if (card.type === "weather" && part.id === "icon")
-    return accent ? [accent] : SKY_COLORS;
-  if (card.type === "weather" && part.id === "temperature")
-    return accent && accent !== color ? [accent, color] : [color];
+  if (card.type === "weather") {
+    const { accent } = card.style.text;
+    if (part.id === "icon") return accent ? [accent] : SKY_COLORS;
+    const { color, main } = weatherColors(card);
+    return part.id === "label" || main === color ? [color] : [main, color];
+  }
   return card.type === "system" && part.id !== "label"
     ? rowColors(card)
     : [cardLook(card, part.id).color];

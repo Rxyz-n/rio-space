@@ -2,7 +2,7 @@ import type { Align } from "@/model/types";
 import { clsx } from "@/utils";
 import { WHOLE_CARD } from "./styles";
 
-interface Scene {
+export interface Scene {
   /** From top to bottom. Dark enough for light text to reach a contrast of 4.5:1 without a shadow; so are the hills. */
   sky: [string, string, string];
   /** Far, near. */
@@ -14,24 +14,24 @@ interface Scene {
   night?: boolean;
 }
 
-const DAWN: Scene = {
+export const DAWN: Scene = {
   sky: ["#2f3f7d", "#85507f", "#a2554f"],
   hills: ["#6b3f63", "#3d2a4c"],
   orb: "#ffd9a0",
   low: true,
 };
-const DAY: Scene = {
+export const DAY: Scene = {
   sky: ["#0d4c80", "#125f94", "#176c99"],
   hills: ["#2f6b3c", "#1d4a2c"],
   orb: "#ffc94d",
 };
-const DUSK: Scene = {
+export const DUSK: Scene = {
   sky: ["#2b2f6e", "#8f3a63", "#ad4b2c"],
   hills: ["#63304f", "#371f3d"],
   orb: "#ffb86b",
   low: true,
 };
-const NIGHT: Scene = {
+export const NIGHT: Scene = {
   sky: ["#0a0f2a", "#161f4a", "#2a3468"],
   hills: ["#1a2347", "#0f1530"],
   orb: "#e9e4d4",
@@ -62,6 +62,59 @@ const STARS = [
   [376, 18, 1],
 ];
 
+interface ColorProps {
+  color: string;
+}
+
+export const Stars = ({ color }: ColorProps) => (
+  <svg
+    aria-hidden="true"
+    class="absolute inset-0 size-full"
+    viewBox="0 0 400 100"
+    preserveAspectRatio="xMidYMin slice"
+    fill={color}
+  >
+    {STARS.map(([x, y, r]) => (
+      <circle key={x} cx={x} cy={y} r={r} />
+    ))}
+  </svg>
+);
+
+interface OrbProps extends ColorProps {
+  night?: boolean;
+}
+
+/** The sun or the moon in its glow, around 0, with a radius of 50. */
+export const Orb = ({ color, night }: OrbProps) => (
+  <g fill={color}>
+    <circle r="50" opacity="0.2" />
+    <circle r="34" />
+    {night && (
+      <g class="fill-shade/15">
+        <circle cx="-10" cy="-12" r="8" />
+        <circle cx="13" cy="4" r="6" />
+        <circle cx="-7" cy="15" r="5" />
+      </g>
+    )}
+  </g>
+);
+
+interface HillsProps {
+  colors: Scene["hills"];
+}
+
+export const Hills = ({ colors }: HillsProps) => (
+  <svg
+    aria-hidden="true"
+    class="absolute inset-x-0 bottom-0 h-[45%] w-full"
+    viewBox="0 0 100 100"
+    preserveAspectRatio="none"
+  >
+    <path d="M0 50C18 5 34 15 52 45S82 55 100 20V100H0Z" fill={colors[0]} />
+    <path d="M0 75C25 35 45 60 62 78S88 80 100 62V100H0Z" fill={colors[1]} />
+  </svg>
+);
+
 interface Props {
   hour: number;
   /** Alignment of the text: the sun or moon goes on the other side. */
@@ -76,19 +129,7 @@ export function SkyScene({ hour, align }: Props) {
       class={clsx("pointer-events-none", WHOLE_CARD)}
       style={{ background: `linear-gradient(${sky.join(", ")})` }}
     >
-      {night && (
-        <svg
-          aria-hidden="true"
-          class="absolute inset-0 size-full"
-          viewBox="0 0 400 100"
-          preserveAspectRatio="xMidYMin slice"
-          fill={orb}
-        >
-          {STARS.map(([x, y, r]) => (
-            <circle key={x} cx={x} cy={y} r={r} />
-          ))}
-        </svg>
-      )}
+      {night && <Stars color={orb} />}
       <svg
         aria-hidden="true"
         class={clsx(
@@ -97,27 +138,10 @@ export function SkyScene({ hour, align }: Props) {
           align === "end" ? "left-[4%]" : "right-[4%]",
         )}
         viewBox="-50 -50 100 100"
-        fill={orb}
       >
-        <circle r="50" opacity="0.2" />
-        <circle r="34" />
-        {night && (
-          <g class="fill-shade/15">
-            <circle cx="-10" cy="-12" r="8" />
-            <circle cx="13" cy="4" r="6" />
-            <circle cx="-7" cy="15" r="5" />
-          </g>
-        )}
+        <Orb color={orb} night={night} />
       </svg>
-      <svg
-        aria-hidden="true"
-        class="absolute inset-x-0 bottom-0 h-[45%] w-full"
-        viewBox="0 0 100 100"
-        preserveAspectRatio="none"
-      >
-        <path d="M0 50C18 5 34 15 52 45S82 55 100 20V100H0Z" fill={hills[0]} />
-        <path d="M0 75C25 35 45 60 62 78S88 80 100 62V100H0Z" fill={hills[1]} />
-      </svg>
+      <Hills colors={hills} />
     </div>
   );
 }

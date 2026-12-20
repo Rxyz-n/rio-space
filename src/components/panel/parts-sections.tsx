@@ -16,6 +16,7 @@ import {
   hasAlign,
   hasFont,
   hasLines,
+  hasPart,
   hasSize,
   hasValign,
   isList,
@@ -71,7 +72,7 @@ export function PartsSections({ card, picked }: Props) {
     if (!pressed.current) return;
     const { button, id } = pressed.current;
     pressed.current = null;
-    const section = root.current!.children[parts.findIndex((p) => p.id === id)];
+    const section = root.current!.querySelector(`[data-section="${id}"]`)!;
     const next =
       button.isConnected && !button.disabled
         ? button
@@ -81,42 +82,46 @@ export function PartsSections({ card, picked }: Props) {
 
   return (
     <div ref={root}>
-      {parts.map((part, i) => (
-        <div
-          key={part.id}
-          aria-current={picked === part.id || undefined}
-          class={clsx(
-            picked === part.id &&
-              "bg-field/60 shadow-[inset_3px_0] shadow-accent",
-          )}
-        >
-          {i > 0 && <Separator />}
-          <PartSection
-            part={part}
-            card={cardLook(card, part.id)}
-            row={isRow(card)}
-            showsFont={hasFont(card, part.id)}
-            colors={partColors(card, part)}
-            showsLines={hasLines(card, part.id)}
-            showsAlign={hasAlign(card, part.id)}
-            movable={!isList(card)}
-            together={placedWith(card, part.id)}
-            isFirst={placedWith(card, part.id).includes(parts[0].id)}
-            isLast={placedWith(card, part.id).includes(parts.at(-1)!.id)}
-            onChange={(next, key) =>
-              save(
-                parts.map((p) => (p.id === part.id ? next : p)),
-                key && `part.${part.id}.${key}`,
-              )
-            }
-            valign={hasValign(card) ? at[i] : undefined}
-            onAlign={(align) => save(alignPart(card, i, align))}
-            onPlace={(valign) => save(placePart(card, i, valign))}
-            onMove={(by) => press(part.id, movePart(card, i, by))}
-            onReset={() => press(part.id, resetPart(card, i))}
-          />
-        </div>
-      ))}
+      {parts.map(
+        (part, i) =>
+          hasPart(card, part.id) && (
+            <div
+              key={part.id}
+              data-section={part.id}
+              aria-current={picked === part.id || undefined}
+              class={clsx(
+                picked === part.id &&
+                  "bg-field/60 shadow-[inset_3px_0] shadow-accent",
+              )}
+            >
+              {i > 0 && <Separator />}
+              <PartSection
+                part={part}
+                card={cardLook(card, part.id)}
+                row={isRow(card)}
+                showsFont={hasFont(card, part.id)}
+                colors={partColors(card, part)}
+                showsLines={hasLines(card, part.id)}
+                showsAlign={hasAlign(card, part.id)}
+                movable={!isList(card)}
+                together={placedWith(card, part.id)}
+                isFirst={placedWith(card, part.id).includes(parts[0].id)}
+                isLast={placedWith(card, part.id).includes(parts.at(-1)!.id)}
+                onChange={(next, key) =>
+                  save(
+                    parts.map((p) => (p.id === part.id ? next : p)),
+                    key && `part.${part.id}.${key}`,
+                  )
+                }
+                valign={hasValign(card) ? at[i] : undefined}
+                onAlign={(align) => save(alignPart(card, i, align))}
+                onPlace={(valign) => save(placePart(card, i, valign))}
+                onMove={(by) => press(part.id, movePart(card, i, by))}
+                onReset={() => press(part.id, resetPart(card, i))}
+              />
+            </div>
+          ),
+      )}
     </div>
   );
 }

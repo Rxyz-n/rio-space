@@ -8,6 +8,7 @@ import {
   HOUR,
   parseForecast,
   pickPlace,
+  sceneryAt,
   splitCity,
   upcoming,
 } from "./weather";
@@ -125,6 +126,24 @@ describe("upcoming", () => {
     const days = [{ ...day, sunrise: 1.5 * HOUR, sunset: 1.5 * HOUR }];
     expect(upcoming(hours, days, 0)).toHaveLength(2);
   });
+});
+
+it("a landscape has the colors of a low sun, unless clouds hide it", () => {
+  const day = { time: 0, high: 0, low: 0 };
+  const days = [{ ...day, sunrise: 6 * HOUR, sunset: 18 * HOUR }];
+  const at = (hour: number) => sceneryAt("partly", days, hour * HOUR);
+  expect([5, 5.8, 6.5, 12, 17.5, 18.2, 19].map(at)).toEqual([
+    "partly",
+    "sunrise",
+    "sunrise",
+    "partly",
+    "sunset",
+    "sunset",
+    "partly",
+  ]);
+  expect(sceneryAt("rain", days, 18 * HOUR)).toBe("rain");
+  const polar = [{ ...day, sunrise: 0, sunset: 0 }];
+  expect(sceneryAt("clear", polar, 0)).toBe("clear");
 });
 
 it("names the wind and its direction", () => {

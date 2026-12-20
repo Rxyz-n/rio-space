@@ -36,6 +36,7 @@ import {
   PROGRESS_LOOKS,
   SYSTEM_LOOKS,
   TODO_FILTERS,
+  WEATHER_LOOKS,
 } from "./constants";
 import { MAX_MINUTES, MAX_ROUNDS } from "./focus";
 import { MAX_COUNT } from "./progress";
@@ -414,6 +415,7 @@ function cleanData(raw: unknown, type: CardType): object {
   if (type === "weather")
     return {
       ...data,
+      look: oneOf(src.look, WEATHER_LOOKS, "forecast"),
       parts: cleanParts(src.parts, DEFAULT_DATA.weather.parts),
     };
   // Greetings saved before there were scenes stay as text.

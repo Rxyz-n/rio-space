@@ -25,6 +25,7 @@ import type {
   SystemLook,
   SystemRow,
   TodoFilter,
+  WeatherLook,
 } from "./types";
 
 /** Smallest side of a card, in px. */
@@ -120,6 +121,11 @@ export const COUNTDOWN_LOOKS: Record<CountdownLook, string> = {
   list: "List",
 };
 
+export const WEATHER_LOOKS: Record<WeatherLook, string> = {
+  forecast: "Forecast",
+  scene: "Scene",
+};
+
 export const TODO_FILTERS: Record<TodoFilter, string> = {
   all: "All",
   open: "To do",
@@ -203,6 +209,7 @@ export const DEFAULT_DATA: CardData = {
     ],
   },
   weather: {
+    look: "forecast",
     city: "",
     parts: [
       { id: "label", visible: true, own: {} },

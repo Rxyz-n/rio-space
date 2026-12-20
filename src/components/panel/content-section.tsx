@@ -15,6 +15,7 @@ import {
   PROGRESS_LOOKS,
   SEARCH_PLACEHOLDER,
   SYSTEM_LOOKS,
+  WEATHER_LOOKS,
   WIDGET_NAMES,
 } from "@/model/constants";
 import { MAX_MINUTES, MAX_ROUNDS } from "@/model/focus";
@@ -58,13 +59,25 @@ export function ContentSection({ card }: Props) {
       )}
       {card.type === "weather" && (
         <div class="grid gap-2">
-          <TextField
-            tag="City"
-            label="City; add a region or country to tell apart places with the same name"
-            value={card.data.city}
-            placeholder="Hanoi"
-            onChange={(city) => setData(card.id, { city })}
-          />
+          <FieldGroup>
+            <Select
+              label="Look"
+              value={card.data.look}
+              options={WEATHER_LOOKS}
+              // As in SystemFields: nothing changed on the parts is kept.
+              onChange={(look) =>
+                setData(card.id, { look, parts: DEFAULT_DATA.weather.parts })
+              }
+            />
+            <Separator />
+            <TextField
+              tag="City"
+              label="City; add a region or country to tell apart places with the same name"
+              value={card.data.city}
+              placeholder="Hanoi"
+              onChange={(city) => setData(card.id, { city })}
+            />
+          </FieldGroup>
           {/* Required by the data's license, CC BY 4.0. */}
           <Credit href="https://open-meteo.com/">
             Weather data by Open-Meteo

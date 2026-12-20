@@ -205,7 +205,9 @@ export type SystemPart = "label" | "number" | "graph";
 /** The processor or the memory. */
 export type SystemRow = "cpu" | "ram";
 
-/** label: the city, the wind, "High" and "Low", and the hours. temperature: every one, now and later. icon: all of them. */
+/** The weather now above that of the next hours, or only now, over a landscape under the same sky. */
+export type WeatherLook = "forecast" | "scene";
+/** label: the city, the wind or the name of the sky, "High" and "Low", and the hours. temperature: every one, now and later. icon: all of them; a scene has none. */
 export type WeatherPart = "label" | "temperature" | "icon";
 
 /** One picture over the whole card, many at once, slanted panels like a page of manga, or one open beside thin strips. */
@@ -232,7 +234,11 @@ export interface CardData {
     parts: WidgetPart<CountdownPart>[];
   };
   /** city: as typed, e.g. "Hanoi" or "Paris, Texas"; "" until chosen. parts: every one once; each is in several fixed places. */
-  weather: { city: string; parts: WidgetPart<WeatherPart>[] };
+  weather: {
+    look: WeatherLook;
+    city: string;
+    parts: WidgetPart<WeatherPart>[];
+  };
   /** name: "" greets without a name. */
   greeting: { look: GreetingLook; name: string };
   link: { title: string; url: string; icon: string; showTitle: boolean };
