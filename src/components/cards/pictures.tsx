@@ -39,7 +39,7 @@ const PLATE = "h-7 rounded-lg bg-shade/72 font-ui text-xs text-ink";
 const PLATE_BUTTON =
   "cursor-pointer border-0 p-0 hover:bg-shade/90 active:bg-shade focus-visible:outline-2 focus-visible:outline-ink";
 const TILE =
-  "relative block cursor-pointer overflow-hidden rounded-[var(--r)] border-0 bg-current/10 p-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-current";
+  "relative block cursor-pointer overflow-hidden rounded-[var(--r)] border-0 bg-current/10 p-0 active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-current";
 const ZOOM =
   "[&_[data-picture]]:transition-[scale] [&_[data-picture]]:duration-250 [&_[data-picture]]:ease-out hover:[&_[data-picture]]:scale-105 motion-reduce:[&_[data-picture]]:transition-none";
 
@@ -430,7 +430,7 @@ function Panel({ points, onClick, children }: PanelProps) {
   return (
     <button
       type="button"
-      class={clsx(shape, ZOOM, "group cursor-pointer border-0 outline-none")}
+      class={clsx(shape, ZOOM, "group cursor-pointer border-0 outline-none active:opacity-80")}
       style={style}
       title="Another picture"
       aria-label="Another picture"

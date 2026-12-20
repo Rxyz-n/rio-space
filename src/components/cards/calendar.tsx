@@ -60,7 +60,7 @@ export function Calendar() {
             {WEEKDAYS.map((name) => (
               <th
                 key={name}
-                class="p-0 pb-[0.4em] text-[0.85em] font-normal opacity-70"
+                class="p-0 pb-[0.4em] text-[max(10px,0.85em)] font-normal opacity-70"
               >
                 {name}
               </th>

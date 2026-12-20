@@ -53,7 +53,7 @@ export function AddBox({
     >
       <Icon name="plus" />
       <input
-        class="min-w-0 flex-1 border-0 bg-transparent p-0 outline-none placeholder:text-inherit placeholder:opacity-60"
+        class="h-full min-w-0 flex-1 border-0 bg-transparent p-0 outline-none placeholder:text-inherit placeholder:opacity-60"
         name="text"
         aria-label={label}
         title={hint}
@@ -104,7 +104,7 @@ interface DeleteButtonProps {
 export const DeleteButton = ({ name, onClick }: DeleteButtonProps) => (
   <button
     type="button"
-    class="grid size-[1.35em] flex-none cursor-pointer place-items-center rounded-sm border-0 bg-transparent p-0 opacity-0 group-hover:opacity-60 hover:bg-current/15 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-current [&>svg]:size-[1em]"
+    class="grid size-[1.35em] flex-none cursor-pointer place-items-center rounded-sm border-0 bg-transparent p-0 opacity-0 group-hover:opacity-60 hover:bg-current/15 hover:opacity-100 active:bg-current/25 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-current [&>svg]:size-[1em]"
     title="Delete"
     aria-label={`Delete ${name}`}
     onClick={onClick}

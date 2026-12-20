@@ -170,7 +170,8 @@ const Check = ({ task, onChange }: CheckProps) => (
   <span class="relative mt-[0.1em] size-[1.15em] flex-none">
     <input
       type="checkbox"
-      class="peer m-0 block size-full cursor-pointer appearance-none rounded-[0.3em] border border-solid border-current/40 bg-transparent hover:border-current/80 checked:border-(--card-accent,var(--color-accent)) checked:bg-(--card-accent,var(--color-accent)) focus-visible:outline-2 focus-visible:outline-current"
+      // The box is drawn smaller than the area that can be clicked.
+      class="peer m-0 block size-full cursor-pointer appearance-none rounded-[0.3em] border border-solid border-current/40 bg-transparent after:absolute after:-inset-1 hover:border-current/80 not-checked:active:bg-current/25 checked:active:opacity-80 checked:border-(--card-accent,var(--color-accent)) checked:bg-(--card-accent,var(--color-accent)) focus-visible:outline-2 focus-visible:outline-current"
       aria-label={task.title}
       checked={task.done}
       onChange={(e) => onChange(e.currentTarget.checked)}
