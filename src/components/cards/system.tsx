@@ -420,7 +420,7 @@ function Words({
         // Wide enough for "100%", so the graph doesn't move. In low cards everything is on one line.
         graph &&
           (number.visible
-            ? "w-[2.7em] [@container(height<2.3em)]:w-auto [@container(height<2.3em)]:whitespace-nowrap"
+            ? "w-[2.7em] [@container(height<2.05em)]:w-auto [@container(height<2.05em)]:whitespace-nowrap"
             : "min-w-[2.4em] whitespace-nowrap"),
         (look === "cores" || led) && "whitespace-nowrap",
         // These digits stand on the line and fill it to the top: this puts them in its middle.
@@ -440,10 +440,13 @@ function Words({
           {...label.part}
           trim={false}
           class={clsx(
-            "inline-block leading-[calc(1.15*var(--lh))]",
+            "leading-[calc(1.15*var(--lh))]",
+            graph && number.visible
+              ? "block [@container(height<2.05em)]:inline-block"
+              : "inline-block",
             number.visible && small,
             graph
-              ? number.visible && "w-full [@container(height<2.3em)]:w-[2.6em]"
+              ? number.visible && "[@container(height<2.05em)]:w-[2.6em]"
               : number.visible && "mr-[0.4em]",
             // Above the number where there is no room beside it, also when this one would just fit.
             look === "hardware" && "[@container(width<4.6em)]:block",
@@ -460,7 +463,7 @@ function Words({
           trim={false}
           class={clsx(
             "inline-block leading-[calc(1.15*var(--lh))] whitespace-nowrap",
-            graph && "[@container(height<2.3em)]:w-[2.6em]",
+            graph && "[@container(height<2.05em)]:w-[2.6em]",
           )}
         >
           <span
