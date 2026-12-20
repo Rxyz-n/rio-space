@@ -1,10 +1,13 @@
+import type { ComponentChildren } from "preact";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 
 import { Button } from "@/components/ui/button";
+import type { IconName } from "@/components/ui/icon";
 import { Icon } from "@/components/ui/icon";
 import { Popover, PopoverItem } from "@/components/ui/popover";
 import { Section } from "@/components/ui/section";
 import { Select } from "@/components/ui/select";
+import { Separator } from "@/components/ui/separator";
 import { TextField } from "@/components/ui/text-field";
 import type { Part } from "@/model/component";
 import { isBuiltIn, MAX_NAME } from "@/model/constants";
@@ -37,35 +40,42 @@ export function ComponentSection({ doc, card, component, own }: Props) {
     if (renaming) name.current?.querySelector("input")?.focus();
   }, [renaming]);
 
-  const picker = (
-    <Select
-      class="min-w-0 flex-1"
-      label="Component used by this card"
-      value={component?.id ?? ""}
-      options={{
-        ...(!component && { "": "None" }),
-        ...Object.fromEntries(components.map((c) => [c.id, c.name])),
-      }}
-      onChange={(id) => {
-        const next = components.find((c) => c.id === id);
-        if (next) linkCard(card.id, next);
-      }}
-    />
-  );
-
   if (!component)
     return (
-      <Section title="Component">
-        {components.length > 0 && picker}
-        <Button
-          onClick={() => {
-            createComponent(card);
-            setRenaming(true);
-          }}
-        >
-          Create component
-        </Button>
-      </Section>
+      <Section
+        title="Component"
+        action={
+          <Actions icon="plus" label="Add component">
+            {(close) => (
+              <>
+                <PopoverItem
+                  onClick={() => {
+                    close();
+                    createComponent(card);
+                    setRenaming(true);
+                  }}
+                >
+                  Create component
+                </PopoverItem>
+                <div class="-mx-1 my-1">
+                  <Separator />
+                </div>
+                {components.map((c) => (
+                  <PopoverItem
+                    key={c.id}
+                    onClick={() => {
+                      close();
+                      linkCard(card.id, c);
+                    }}
+                  >
+                    {c.name}
+                  </PopoverItem>
+                ))}
+              </>
+            )}
+          </Actions>
+        }
+      />
     );
 
   const count = cards.filter((c) => c.component === component.id).length;
@@ -92,26 +102,19 @@ export function ComponentSection({ doc, card, component, own }: Props) {
             />
           </div>
         ) : (
-          picker
+          <Select
+            class="min-w-0 flex-1"
+            label="Component used by this card"
+            value={component.id}
+            options={Object.fromEntries(components.map((c) => [c.id, c.name]))}
+            onChange={(id) => {
+              const next = components.find((c) => c.id === id);
+              if (next) linkCard(card.id, next);
+            }}
+          />
         )}
-        {/* biome-ignore lint/a11y/noStaticElementInteractions: only keeps a key from going further */}
-        <div
-          class="-ml-1 flex-none"
-          onKeyDown={(e) => {
-            // Esc only closes the list, it doesn't deselect the card.
-            if (
-              e.key === "Escape" &&
-              e.currentTarget.querySelector(":popover-open")
-            )
-              e.stopPropagation();
-          }}
-        >
-          <Popover
-            label="More for this component"
-            trigger={<Icon name="more" />}
-            triggerClass="grid size-7 cursor-pointer place-items-center rounded-md border-0 bg-transparent p-0 text-dim transition-colors hover:bg-field hover:text-ink active:bg-line motion-reduce:transition-none focus-ring"
-            class="p-1"
-          >
+        <div class="-ml-1 flex-none">
+          <Actions icon="more" label="More for this component">
             {(close) => (
               <>
                 <PopoverItem
@@ -143,7 +146,7 @@ export function ComponentSection({ doc, card, component, own }: Props) {
                 )}
               </>
             )}
-          </Popover>
+          </Actions>
         </div>
       </div>
       <p class="m-0 text-dim">
@@ -172,3 +175,31 @@ export function ComponentSection({ doc, card, component, own }: Props) {
     </Section>
   );
 }
+
+interface ActionsProps {
+  icon: IconName;
+  label: string;
+  /** Receives a function that closes the list. */
+  children: (close: () => void) => ComponentChildren;
+}
+
+/** An icon button that opens a list of actions. */
+const Actions = ({ icon, label, children }: ActionsProps) => (
+  // biome-ignore lint/a11y/noStaticElementInteractions: only keeps a key from going further
+  <div
+    onKeyDown={(e) => {
+      // Esc only closes the list, it doesn't deselect the card.
+      if (e.key === "Escape" && e.currentTarget.querySelector(":popover-open"))
+        e.stopPropagation();
+    }}
+  >
+    <Popover
+      label={label}
+      trigger={<Icon name={icon} />}
+      triggerClass="grid size-7 cursor-pointer place-items-center rounded-md border-0 bg-transparent p-0 text-dim transition-colors hover:bg-field hover:text-ink active:bg-line motion-reduce:transition-none focus-ring"
+      class="max-h-[60vh] overflow-y-auto p-1 slim-scrollbar"
+    >
+      {children}
+    </Popover>
+  </div>
+);
