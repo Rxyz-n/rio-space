@@ -4,42 +4,61 @@ import type {
   CardOf,
   ClockPart,
   PartLook,
+  SearchPart,
   Style,
   WidgetPart,
 } from "./types";
 
 /** Parts of a widget that can be changed apart from the rest of their card. */
-export type PartId = ClockPart;
-export type CardWithParts = CardOf<"clock">;
+export type PartId = ClockPart | SearchPart;
+export type CardWithParts = CardOf<"clock"> | CardOf<"search">;
+type PartsOf<C extends CardWithParts> = C["data"]["parts"];
 
 export const PART_NAMES: Record<PartId, string> = {
   time: "Time",
   date: "Date",
+  icon: "Icon",
+  text: "Text",
 };
 
 export const hasParts = (card: Card): card is CardWithParts =>
-  card.type === "clock";
+  card.type === "clock" || card.type === "search";
 
-/** Dials have no letters, and digital displays have their own. */
-export const hasFont = ({ data }: CardWithParts, id: PartId) =>
-  id !== "time" || data.face === "text";
+/** Whether the parts are in one row, from left to right. They then go up and down together, with their card. */
+export const isRow = (card: CardWithParts) => card.type === "search";
 
-/** Whether a part is text, with a line height: all but a dial. */
-export const hasLines = ({ data }: CardWithParts, id: PartId) =>
-  id !== "time" || data.face !== "analog";
+/** Dials and icons have no letters, and digital displays have their own. */
+export const hasFont = (card: CardWithParts, id: PartId) =>
+  card.type === "clock"
+    ? id !== "time" || card.data.face === "text"
+    : id !== "icon";
+
+/** Whether a part is text whose line height shows: not a dial, nor what is typed beside an icon. */
+export const hasLines = (card: CardWithParts, id: PartId) =>
+  card.type === "clock" && (id !== "time" || card.data.face !== "analog");
+
+/** Logos keep their own colors. */
+export const hasColor = (card: CardWithParts, id: PartId) =>
+  id !== "icon" || card.type !== "search" || card.data.icon === "magnifier";
+
+/** Whether a part can go left or right: an icon is as wide as its place in the row. */
+export const hasAlign = (id: PartId) => id !== "icon";
+
+/** The parts that take room on the card. A search box without its placeholder can still be typed in. */
+export const shownParts = <C extends CardWithParts>(card: C) =>
+  card.data.parts.filter((p) => p.visible || p.id === "text") as PartsOf<C>;
 
 /** How a part looks as long as nothing is changed on it. */
-export function cardLook({ style, data }: CardWithParts, id: PartId): PartLook {
-  const { accent, ...text } = style.text;
+export function cardLook(card: CardWithParts, id: PartId): PartLook {
+  const { accent, ...text } = card.style.text;
   const look = { ...text, opacity: 100 };
+  const main = { ...look, color: accent || text.color };
+  if (card.type === "search") return id === "icon" ? main : look;
+  const { face } = card.data;
   if (id === "time")
-    return {
-      ...look,
-      color: accent || text.color,
-      align: data.face === "analog" ? "center" : text.align,
-    };
+    return { ...main, align: face === "analog" ? "center" : text.align };
   // Keeps the attention on the digits of a digital display.
-  return data.face === "led" ? { ...look, opacity: 70 } : look;
+  return face === "led" ? { ...look, opacity: 70 } : look;
 }
 
 /** A part with changes to its look. What is set back to the card's follows the card again. */
@@ -68,15 +87,21 @@ export function places({ style, data }: CardWithParts): Align[] {
   });
 }
 
-const withPlaces = (
-  card: CardWithParts,
+const withPlaces = <C extends CardWithParts>(
+  card: C,
   parts: WidgetPart<PartId>[],
   to: Align[],
 ) =>
-  parts.map((p, i) => changeLook(p, { valign: to[i] }, cardLook(card, p.id)));
+  parts.map((p, i) =>
+    changeLook(p, { valign: to[i] }, cardLook(card, p.id)),
+  ) as PartsOf<C>;
 
 /** Puts a part at the top, middle or bottom of its card. Others only come along when they would end up on its wrong side. */
-export function placePart(card: CardWithParts, index: number, valign: Align) {
+export function placePart<C extends CardWithParts>(
+  card: C,
+  index: number,
+  valign: Align,
+) {
   const at = PLACES.indexOf(valign);
   const to = places(card).map((place, i) => {
     const now = PLACES.indexOf(place);
@@ -87,14 +112,18 @@ export function placePart(card: CardWithParts, index: number, valign: Align) {
 }
 
 /** Makes a part look like its card again, also in its place. */
-export const resetPart = (card: CardWithParts, index: number) =>
+export const resetPart = <C extends CardWithParts>(card: C, index: number) =>
   placePart(card, index, card.style.text.valign).map((p, i) =>
     i === index ? { ...p, own: {} } : p,
-  );
+  ) as PartsOf<C>;
 
-/** Makes a part trade places with the one above (-1) or below (1) it. */
-export function movePart(card: CardWithParts, index: number, by: 1 | -1) {
-  const parts = [...card.data.parts];
+/** Makes a part trade places with the one before (-1) or after (1) it. */
+export function movePart<C extends CardWithParts>(
+  card: C,
+  index: number,
+  by: 1 | -1,
+) {
+  const parts: WidgetPart<PartId>[] = [...card.data.parts];
   [parts[index], parts[index + by]] = [parts[index + by], parts[index]];
   return withPlaces(card, parts, places(card));
 }
@@ -113,27 +142,28 @@ export function textValues(card: Card) {
       valign: [text.valign],
       trim: [],
     };
-  const { parts } = card.data;
+  const parts: WidgetPart<PartId>[] = card.data.parts;
   const withFont = parts.filter((p) => hasFont(card, p.id));
+  const withLines = parts.filter((p) => hasLines(card, p.id));
   const unique = <T>(values: T[]) => [...new Set(values)];
   return {
     font: unique(withFont.map((p) => p.own.font ?? text.font)),
     weight: unique(withFont.map((p) => p.own.weight ?? text.weight)),
-    color: unique(parts.map((p) => p.own.color ?? cardLook(card, p.id).color)),
+    color: unique(
+      parts
+        .filter((p) => hasColor(card, p.id))
+        .map((p) => p.own.color ?? cardLook(card, p.id).color),
+    ),
     size: unique(parts.map((p) => p.own.size ?? text.size)),
-    lineHeight: unique(
-      parts
-        .filter((p) => hasLines(card, p.id))
-        .map((p) => p.own.lineHeight ?? text.lineHeight),
-    ),
+    lineHeight: withLines.length
+      ? unique(withLines.map((p) => p.own.lineHeight ?? text.lineHeight))
+      : [text.lineHeight],
     // Not from cardLook: a dial in the middle isn't the user's doing.
-    align: unique(parts.map((p) => p.own.align ?? text.align)),
-    valign: unique(places(card)),
-    trim: unique(
-      parts
-        .filter((p) => hasLines(card, p.id))
-        .map((p) => p.own.trim ?? text.trim),
+    align: unique(
+      parts.filter((p) => hasAlign(p.id)).map((p) => p.own.align ?? text.align),
     ),
+    valign: unique(places(card)),
+    trim: unique(withLines.map((p) => p.own.trim ?? text.trim)),
   };
 }
 
@@ -159,7 +189,7 @@ export function followText(card: Card, changed: string[]): Card {
       Object.entries(p.own).filter(([key]) => !shared.includes(key)),
     ),
   }));
-  return { ...card, data: { ...card.data, parts } };
+  return { ...card, data: { ...card.data, parts } } as Card;
 }
 
 /** Changes the text of a whole card, its parts included. */

@@ -180,23 +180,30 @@ describe("parseDoc", () => {
     expect(doc.cards[0].data).toEqual({});
   });
 
-  it("search box: keeps a known icon and the placeholder, repairs the rest", () => {
+  it("search box: keeps a known icon, the placeholder and parts, repairs the rest", () => {
+    const icon = { id: "icon", visible: false, own: { size: 150 } };
+    const text = { id: "text", visible: true, own: {} };
     const doc = parseDoc({
       version: 3,
       cards: [
-        { type: "search", id: "a", data: { icon: "bing", placeholder: "Hi" } },
+        {
+          type: "search",
+          id: "a",
+          data: { icon: "bing", placeholder: "Hi", parts: [text, icon] },
+        },
         {
           type: "search",
           id: "b",
-          data: { icon: "https://evil.example/", placeholder: 5 },
+          data: { icon: "https://evil.example/", placeholder: 5, parts: [5] },
         },
-        { type: "search", id: "c" },
+        // Saved before it had parts.
+        { type: "search", id: "c", data: { icon: "google", placeholder: "" } },
       ],
     })!;
     expect(doc.cards.map((c) => c.data)).toEqual([
-      { icon: "bing", placeholder: "Hi" },
-      { icon: "magnifier", placeholder: "" },
-      { icon: "magnifier", placeholder: "" },
+      { icon: "bing", placeholder: "Hi", parts: [text, icon] },
+      DEFAULT_DATA.search,
+      { ...DEFAULT_DATA.search, icon: "google" },
     ]);
   });
 

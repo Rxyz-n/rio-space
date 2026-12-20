@@ -102,7 +102,7 @@ export interface Style {
   /** Frosted glass: blurs whatever is behind the card. */
   blur: number;
   padding: Four;
-  /** Between the parts of a widget, px. null: the widget's own, which grows with its text. gapX: for parts side by side, which no widget has yet. */
+  /** Between the parts of a widget, px. null: the widget's own, which grows with its text. gapX: for parts side by side. */
   gapX: number | null;
   gapY: number | null;
   /** size: percentage of the font size computed from the card. lineHeight: percentage of the widget's own line height. trim: no room above the capitals and below the baseline, as if the box were cut to the letters; only for widgets with parts. */
@@ -163,9 +163,40 @@ export interface CountdownDate {
   day: string;
 }
 
-/** The search box's icon: the magnifier, or a search engine's own icon. */
+/** The search box's icon: the magnifier, or a logo in assets/brand-logos. */
 export type SearchIcon =
-  "magnifier" | "google" | "bing" | "coccoc" | "yahoo" | "duckduckgo";
+  | "magnifier"
+  | "google"
+  | "bing"
+  | "coccoc"
+  | "yahoo"
+  | "duckduckgo"
+  | "brave"
+  | "ecosia"
+  | "startpage"
+  | "qwant"
+  | "kagi"
+  | "mojeek"
+  | "searxng"
+  | "baidu"
+  | "naver"
+  | "chatgpt"
+  | "claude"
+  | "gemini"
+  | "perplexity"
+  | "youtube"
+  | "wikipedia"
+  | "googlemaps"
+  | "github"
+  | "reddit"
+  | "facebook"
+  | "pinterest"
+  | "chrome"
+  | "edge"
+  | "firefox"
+  | "opera";
+/** text: what is typed, and the placeholder until then. */
+export type SearchPart = "icon" | "text";
 
 /** 1 is the most urgent, 0 is none. */
 export type Priority = 0 | 1 | 2 | 3;
@@ -245,8 +276,12 @@ export interface CardData {
     shuffle: boolean;
   };
   system: Record<string, never>;
-  /** placeholder: "" shows the default, SEARCH_PLACEHOLDER. */
-  search: { icon: SearchIcon; placeholder: string };
+  /** placeholder: "" shows the default, SEARCH_PLACEHOLDER. parts: every one once, from left to right; hiding the text only hides the placeholder. */
+  search: {
+    icon: SearchIcon;
+    placeholder: string;
+    parts: WidgetPart<SearchPart>[];
+  };
 }
 export type CardType = keyof CardData;
 

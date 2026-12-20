@@ -12,7 +12,6 @@ import {
   GAMES_LOOKS,
   GREETING_LOOKS,
   PROGRESS_LOOKS,
-  SEARCH_ICONS,
   SEARCH_PLACEHOLDER,
   WIDGET_NAMES,
 } from "@/model/constants";
@@ -23,6 +22,7 @@ import { safeUrl } from "@/utils";
 import { AddDelete } from "./add-delete";
 import { CountdownFields } from "./countdown-fields";
 import { PicturesFields } from "./pictures-fields";
+import { SearchIconField } from "./search-icon-field";
 
 interface Props {
   card: Card;
@@ -116,11 +116,9 @@ export function ContentSection({ card }: Props) {
         <PicturesFields key={card.id} id={card.id} data={card.data} />
       )}
       {card.type === "search" && (
-        <FieldGrid>
-          <Select
-            label="Icon"
-            value={card.data.icon}
-            options={SEARCH_ICONS}
+        <div class="flex gap-2">
+          <SearchIconField
+            icon={card.data.icon}
             onChange={(icon) => setData(card.id, { icon })}
           />
           <TextField
@@ -130,7 +128,7 @@ export function ContentSection({ card }: Props) {
             placeholder={SEARCH_PLACEHOLDER}
             onChange={(placeholder) => setData(card.id, { placeholder })}
           />
-        </FieldGrid>
+        </div>
       )}
     </Section>
   );

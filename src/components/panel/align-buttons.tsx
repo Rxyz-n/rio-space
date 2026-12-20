@@ -16,7 +16,8 @@ const VALIGNS: [Align, IconName, string][] = [
 interface Props {
   /** More than one when they are for several parts that differ: then no button is pressed. */
   aligns: Align[];
-  valigns: Align[];
+  /** Missing for a part that can't go up or down by itself. */
+  valigns?: Align[];
   onChange: (patch: { align: Align } | { valign: Align }) => void;
 }
 
@@ -34,16 +35,18 @@ export const AlignButtons = ({ aligns, valigns, onChange }: Props) => (
         />
       ))}
     </div>
-    <div class="flex">
-      {VALIGNS.map(([valign, icon, label]) => (
-        <IconButton
-          key={valign}
-          icon={icon}
-          label={label}
-          pressed={valigns.length === 1 && valigns[0] === valign}
-          onClick={() => onChange({ valign })}
-        />
-      ))}
-    </div>
+    {valigns && (
+      <div class="flex">
+        {VALIGNS.map(([valign, icon, label]) => (
+          <IconButton
+            key={valign}
+            icon={icon}
+            label={label}
+            pressed={valigns.length === 1 && valigns[0] === valign}
+            onClick={() => onChange({ valign })}
+          />
+        ))}
+      </div>
+    )}
   </div>
 );

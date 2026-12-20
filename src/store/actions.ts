@@ -15,6 +15,7 @@ import type {
   Frame,
   Rect,
   Style,
+  WidgetPart,
 } from "@/model/types";
 import { resetRun } from "@/services/focus";
 import { isEqual, newId } from "@/utils";
@@ -155,12 +156,18 @@ export const setData = <T extends CardType>(
 ) =>
   editCard(id, (c) => ({ ...c, data: { ...c.data, ...patch } }) as Card, key);
 
+/** `parts`: all those of the card's widget. */
+export const setParts = (
+  id: string,
+  parts: WidgetPart<PartId>[],
+  key?: string,
+) => editCard(id, (c) => ({ ...c, data: { ...c.data, parts } }) as Card, key);
+
 export const hidePart = ({ id, data }: CardWithParts, part: PartId) =>
-  setData<"clock">(id, {
-    parts: data.parts.map((p) =>
-      p.id === part ? { ...p, visible: false } : p,
-    ),
-  });
+  setParts(
+    id,
+    data.parts.map((p) => (p.id === part ? { ...p, visible: false } : p)),
+  );
 
 /** Changes a focus timer's settings, which starts it over, even while it runs. */
 export function setFocus(

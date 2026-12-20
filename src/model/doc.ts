@@ -43,7 +43,6 @@ import type {
   Align,
   Card,
   CardType,
-  ClockPart,
   Component,
   CountdownDate,
   Doc,
@@ -288,16 +287,18 @@ function cleanOwn(raw: unknown): Partial<PartLook> {
   return own;
 }
 
-/** Clocks used to have only a switch for their date, saved as `showDate`. */
-function cleanClockParts({ parts, showDate }: Obj): WidgetPart<ClockPart>[] {
-  const saved = (Array.isArray(parts) ? parts : []).map(obj);
-  const known = DEFAULT_DATA.clock.parts;
+/** Every known part once, in the order they were saved. `known`: used as they are when they weren't. */
+function cleanParts<Id extends string>(
+  raw: unknown,
+  known: WidgetPart<Id>[],
+): WidgetPart<Id>[] {
+  const saved = (Array.isArray(raw) ? raw : []).map(obj);
   const order = new Set([...saved, ...known].map((p) => p.id));
   return [...order].flatMap((id) => {
     const def = known.find((p) => p.id === id);
     const part = saved.find((p) => p.id === id);
     if (!def) return [];
-    if (!part) return { ...def, visible: id !== "date" || showDate !== false };
+    if (!part) return def;
     return {
       id: def.id,
       visible: part.visible !== false,
@@ -319,7 +320,13 @@ function cleanData(raw: unknown, type: CardType): object {
     return {
       ...data,
       face: oneOf(src.face, CLOCK_FACES, "text"),
-      parts: cleanClockParts(src),
+      // Clocks used to have only a switch for their date, saved as `showDate`.
+      parts: cleanParts(
+        src.parts,
+        DEFAULT_DATA.clock.parts.map((p) =>
+          p.id === "date" ? { ...p, visible: src.showDate !== false } : p,
+        ),
+      ),
     };
   if (type === "countdown")
     return {
@@ -362,7 +369,11 @@ function cleanData(raw: unknown, type: CardType): object {
       every: oneOf(src.every, PICTURES_EVERY, "tab"),
     };
   if (type === "search")
-    return { ...data, icon: oneOf(src.icon, SEARCH_ICONS, "magnifier") };
+    return {
+      ...data,
+      icon: oneOf(src.icon, SEARCH_ICONS, "magnifier"),
+      parts: cleanParts(src.parts, DEFAULT_DATA.search.parts),
+    };
   return data;
 }
 

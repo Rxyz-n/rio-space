@@ -51,6 +51,6 @@ export function CardContent({ card }: Props) {
     case "system":
       return <System />;
     case "search":
-      return <Search data={card.data} />;
+      return <Search card={card} />;
   }
 }

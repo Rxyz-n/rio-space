@@ -5,14 +5,16 @@ import {
   changeLook,
   changeText,
   followText,
+  hasColor,
   movePart,
   placePart,
   places,
   resetPart,
+  shownParts,
   textValues,
 } from "./parts";
 import { createCard } from "./templates";
-import type { CardOf, ClockFace, PartLook } from "./types";
+import type { CardOf, ClockFace, PartLook, SearchIcon } from "./types";
 
 function clock(face: ClockFace, accent = "") {
   const card = createCard("clock", { x: 0, y: 0, w: 300, h: 200 });
@@ -222,4 +224,49 @@ it("trim: set on the card for every part, unless a part differs", () => {
   // Other widgets can't be trimmed.
   const note = createCard("note", { x: 0, y: 0, w: 300, h: 200 });
   expect(textValues(note).trim).toEqual([]);
+});
+
+const searchCard = (icon: SearchIcon = "magnifier") => {
+  const card = createCard("search", { x: 0, y: 0, w: 492, h: 54 });
+  return { ...card, data: { ...card.data, icon } } as CardOf<"search">;
+};
+
+it("search: the icon has the card's main color, unless it is a logo", () => {
+  const card = searchCard();
+  card.style.text = { ...card.style.text, accent: "#ffc857" };
+  const { color } = card.style.text;
+  expect(cardLook(card, "icon").color).toBe("#ffc857");
+  expect(cardLook(card, "text").color).toBe(color);
+  expect(textValues(card).color).toEqual(["#ffc857", color]);
+  const own = searchCard("bing");
+  own.style.text = card.style.text;
+  expect(hasColor(own, "icon")).toBe(false);
+  expect(textValues(own).color).toEqual([color]);
+});
+
+it("search: only the text has a font and an alignment, and nothing has lines", () => {
+  const card = searchCard();
+  const { font, align, lineHeight } = card.style.text;
+  card.data.parts = card.data.parts.map((p) => ({
+    ...p,
+    own: p.id === "text" ? { font: "Arial", align: "end" } : {},
+  }));
+  expect([font, align]).not.toEqual(["Arial", "end"]);
+  expect(textValues(card)).toMatchObject({
+    font: ["Arial"],
+    align: ["end"],
+    lineHeight: [lineHeight],
+    trim: [],
+  });
+});
+
+it("search: the icon can go last, and the box stays without its placeholder", () => {
+  const card = searchCard();
+  card.data.parts = movePart(card, 0, 1);
+  expect(card.data.parts).toEqual([
+    { id: "text", visible: true, own: {} },
+    { id: "icon", visible: true, own: {} },
+  ]);
+  card.data.parts = card.data.parts.map((p) => ({ ...p, visible: false }));
+  expect(shownParts(card).map((p) => p.id)).toEqual(["text"]);
 });

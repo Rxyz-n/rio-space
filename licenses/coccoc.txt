@@ -1,0 +1,9 @@
+src/assets/brand-logos/coccoc.svg
+
+"Coc Coc logo 2023" by Coc Coc Company, uploaded by Nguyenvietan94
+https://commons.wikimedia.org/wiki/File:Coc_Coc_logo_2023.svg
+License: CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/
+Changes: removed the editor's metadata. The drawing is the same.
+
+The other logos in that folder come from gilbarbara/logos and Simple Icons (some of them on a tile in the brand's color), both CC0 1.0.
+All logos are trademarks of their owners.

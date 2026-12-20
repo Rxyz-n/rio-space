@@ -151,7 +151,7 @@ export const PICTURES_EVERY: Record<PicturesEvery, string> = {
   day: "Change every day",
 };
 
-/** The engines Chrome offers in Vietnam. */
+/** In the order they are offered. */
 export const SEARCH_ICONS: Record<SearchIcon, string> = {
   magnifier: "Magnifier",
   google: "Google",
@@ -159,17 +159,33 @@ export const SEARCH_ICONS: Record<SearchIcon, string> = {
   coccoc: "Cốc Cốc",
   yahoo: "Yahoo",
   duckduckgo: "DuckDuckGo",
+  brave: "Brave",
+  ecosia: "Ecosia",
+  startpage: "Startpage",
+  qwant: "Qwant",
+  kagi: "Kagi",
+  mojeek: "Mojeek",
+  searxng: "SearXNG",
+  baidu: "Baidu",
+  naver: "Naver",
+  chatgpt: "ChatGPT",
+  claude: "Claude",
+  gemini: "Gemini",
+  perplexity: "Perplexity",
+  youtube: "YouTube",
+  wikipedia: "Wikipedia",
+  googlemaps: "Google Maps",
+  github: "GitHub",
+  reddit: "Reddit",
+  facebook: "Facebook",
+  pinterest: "Pinterest",
+  chrome: "Chrome",
+  edge: "Edge",
+  firefox: "Firefox",
+  opera: "Opera",
 };
 /** Shown in an empty search box when the user hasn't set their own text. */
 export const SEARCH_PLACEHOLDER = "What are you looking for?";
-/** Website whose icon Chrome shows: having searched there once is enough. */
-export const SEARCH_SITES: Record<Exclude<SearchIcon, "magnifier">, string> = {
-  google: "https://www.google.com/",
-  bing: "https://www.bing.com/",
-  coccoc: "https://coccoc.com/",
-  yahoo: "https://search.yahoo.com/",
-  duckduckgo: "https://duckduckgo.com/",
-};
 
 export const DEFAULT_DATA: CardData = {
   empty: {},
@@ -204,7 +220,14 @@ export const DEFAULT_DATA: CardData = {
   focus: { look: "digits", work: 25, rest: 5, longRest: 15, rounds: 4 },
   pictures: { look: "full", images: [], every: "tab", shuffle: false },
   system: {},
-  search: { icon: "magnifier", placeholder: "" },
+  search: {
+    icon: "magnifier",
+    placeholder: "",
+    parts: [
+      { id: "icon", visible: true, own: {} },
+      { id: "text", visible: true, own: {} },
+    ],
+  },
 };
 
 /** Size of a new card, in px. Two cards and the default gap are as wide as the widest ones. */

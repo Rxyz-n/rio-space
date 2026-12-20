@@ -1,21 +1,23 @@
-import { useState } from "preact/hooks";
+import { SEARCH_PLACEHOLDER } from "@/model/constants";
+import { cardLook, shownParts } from "@/model/parts";
+import type { CardOf } from "@/model/types";
+import { search } from "@/services/platform";
+import { clsx } from "@/utils";
+import { partCss } from "@/utils/style";
+import { Part } from "./part";
+import { SearchLogo } from "./search-logo";
 
-import { Icon } from "@/components/ui/icon";
-import { SEARCH_PLACEHOLDER, SEARCH_SITES } from "@/model/constants";
-import type { CardData } from "@/model/types";
-import { faviconUrl, search } from "@/services/platform";
-
-/** Icon of the chosen search engine; "" for the magnifier. */
-const searchImage = ({ icon }: CardData["search"]) =>
-  icon === "magnifier" ? "" : faviconUrl(SEARCH_SITES[icon]);
+/** Set again on each part, since they can have a text size of their own. */
+const TEXT =
+  "text-[length:calc(clamp(13px,34cqh,32px)*var(--ts))] leading-[calc(1.3*var(--lh))]";
 
 interface Props {
-  data: CardData["search"];
+  card: CardOf<"search">;
 }
 
-export function Search({ data }: Props) {
-  const image = searchImage(data);
-  const [failed, setFailed] = useState("");
+export function Search({ card }: Props) {
+  const { data } = card;
+  const { gapX } = card.style;
   const onSubmit = (e: SubmitEvent) => {
     e.preventDefault();
     const text = new FormData(e.currentTarget as HTMLFormElement)
@@ -26,31 +28,39 @@ export function Search({ data }: Props) {
   };
   return (
     <form
-      class="flex w-full items-center gap-[0.5em] text-[length:calc(clamp(13px,34cqh,32px)*var(--ts))] leading-[calc(1.3*var(--lh))]"
+      class={clsx("flex w-full items-center gap-[0.5em]", TEXT)}
+      style={{ columnGap: gapX === null ? undefined : `${gapX}px` }}
       onSubmit={onSubmit}
     >
-      {image && image !== failed ? (
-        <img
-          class="size-[1.2em] flex-none object-contain"
-          src={image}
-          alt=""
-          draggable={false}
-          onError={() => setFailed(image)}
-        />
-      ) : (
-        <span class="card-accent grid flex-none [&>svg]:size-[1.2em]">
-          <Icon name="search" />
-        </span>
-      )}
-      <input
-        class="min-w-0 flex-1 border-0 bg-transparent p-0 outline-none [text-align:inherit] placeholder:text-inherit placeholder:opacity-70 [&::-webkit-search-cancel-button]:appearance-none"
-        type="search"
-        name="q"
-        aria-label="Search"
-        placeholder={data.placeholder || SEARCH_PLACEHOLDER}
-        autocomplete="off"
-        spellcheck={false}
-      />
+      {shownParts(card).map(({ id, visible, own }) => {
+        const shared = {
+          key: id,
+          id,
+          opacity: { ...cardLook(card, id), ...own }.opacity,
+          trim: false,
+          // In a row, the alignment is only for the text in its box.
+          style: { ...partCss(own), alignSelf: "center" },
+        };
+        return id === "icon" ? (
+          <Part {...shared} class={clsx("card-accent flex-none", TEXT)}>
+            <SearchLogo icon={data.icon} class="size-[1.2em]" />
+          </Part>
+        ) : (
+          <Part {...shared} class={clsx("min-w-0 flex-1", TEXT)}>
+            <input
+              class="block w-full border-0 bg-transparent p-0 outline-none [text-align:inherit] placeholder:text-inherit placeholder:opacity-70 [&::-webkit-search-cancel-button]:appearance-none"
+              type="search"
+              name="q"
+              aria-label="Search"
+              placeholder={
+                visible ? data.placeholder || SEARCH_PLACEHOLDER : undefined
+              }
+              autocomplete="off"
+              spellcheck={false}
+            />
+          </Part>
+        );
+      })}
     </form>
   );
 }

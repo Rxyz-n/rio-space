@@ -12,8 +12,11 @@ import type { CardWithParts, PartId } from "@/model/parts";
 import {
   cardLook,
   changeLook,
+  hasAlign,
+  hasColor,
   hasFont,
   hasLines,
+  isRow,
   movePart,
   PART_NAMES,
   placePart,
@@ -21,7 +24,7 @@ import {
   resetPart,
 } from "@/model/parts";
 import type { Align, PartLook, WidgetPart } from "@/model/types";
-import { setData } from "@/store/actions";
+import { setParts } from "@/store/actions";
 import { clsx } from "@/utils";
 import { AlignButtons } from "./align-buttons";
 import { FontFields } from "./font-fields";
@@ -33,7 +36,7 @@ interface Props {
 
 /** Every part of a card's widget, in the order they show, each with its own fields. */
 export function PartsSections({ card, picked }: Props) {
-  const { parts } = card.data;
+  const parts: WidgetPart<PartId>[] = card.data.parts;
   const at = places(card);
   const root = useRef<HTMLDivElement>(null);
   // Also when nothing is picked: the panel may have been scrolled down before these came in.
@@ -45,7 +48,7 @@ export function PartsSections({ card, picked }: Props) {
   }, [picked]);
 
   const save = (next: typeof parts, key?: string) =>
-    setData<"clock">(card.id, { parts: next }, key);
+    setParts(card.id, next, key);
 
   /** The button just pressed with the keyboard, and its part. */
   const pressed = useRef<{ button: HTMLButtonElement; id: PartId } | null>(
@@ -86,7 +89,9 @@ export function PartsSections({ card, picked }: Props) {
           <PartSection
             part={part}
             card={cardLook(card, part.id)}
+            row={isRow(card)}
             showsFont={hasFont(card, part.id)}
+            showsColor={hasColor(card, part.id)}
             showsLines={hasLines(card, part.id)}
             isFirst={i === 0}
             isLast={i === parts.length - 1}
@@ -111,7 +116,10 @@ interface PartProps {
   part: WidgetPart<PartId>;
   /** What it looks like without changes of its own. */
   card: PartLook;
+  /** The parts are side by side instead of stacked. */
+  row: boolean;
   showsFont: boolean;
+  showsColor: boolean;
   showsLines: boolean;
   isFirst: boolean;
   isLast: boolean;
@@ -127,7 +135,9 @@ interface PartProps {
 function PartSection({
   part,
   card,
+  row,
   showsFont,
+  showsColor,
   showsLines,
   isFirst,
   isLast,
@@ -138,6 +148,8 @@ function PartSection({
   onReset,
 }: PartProps) {
   const name = PART_NAMES[part.id];
+  // Only this goes away: the box can still be typed in.
+  const hides = part.id === "text" ? "placeholder" : name.toLowerCase();
   const look = { ...card, ...part.own };
   const set = (patch: Partial<PartLook>, key?: string) =>
     onChange(changeLook(part, patch, card), key);
@@ -149,20 +161,20 @@ function PartSection({
       action={
         <>
           <IconButton
-            icon="up"
-            label={`Move ${name.toLowerCase()} up`}
+            icon={row ? "left" : "up"}
+            label={`Move ${name.toLowerCase()} ${row ? "left" : "up"}`}
             disabled={isFirst}
             onClick={() => onMove(-1)}
           />
           <IconButton
-            icon="down"
-            label={`Move ${name.toLowerCase()} down`}
+            icon={row ? "right" : "down"}
+            label={`Move ${name.toLowerCase()} ${row ? "right" : "down"}`}
             disabled={isLast}
             onClick={() => onMove(1)}
           />
           <IconButton
             icon={part.visible ? "eye" : "eyeOff"}
-            label={`${part.visible ? "Hide" : "Show"} ${name.toLowerCase()}`}
+            label={`${part.visible ? "Hide" : "Show"} ${hides}`}
             onClick={() => onChange({ ...part, visible: !part.visible })}
           />
         </>
@@ -176,11 +188,13 @@ function PartSection({
             onChange={set}
           />
         )}
-        <ColorField
-          label={`${name} color`}
-          value={look.color}
-          onChange={(color) => set({ color }, "color")}
-        />
+        {showsColor && (
+          <ColorField
+            label={`${name} color`}
+            value={look.color}
+            onChange={(color) => set({ color }, "color")}
+          />
+        )}
         <NumberField
           tag="%"
           label={`${name} opacity`}
@@ -207,13 +221,15 @@ function PartSection({
           />
         )}
       </FieldGrid>
-      <AlignButtons
-        aligns={[look.align]}
-        valigns={[valign]}
-        onChange={(patch) =>
-          "valign" in patch ? onPlace(patch.valign) : set(patch)
-        }
-      />
+      {hasAlign(part.id) && (
+        <AlignButtons
+          aligns={[look.align]}
+          valigns={row ? undefined : [valign]}
+          onChange={(patch) =>
+            "valign" in patch ? onPlace(patch.valign) : set(patch)
+          }
+        />
+      )}
       {showsLines && (
         <Checkbox
           label="Vertical trim"
