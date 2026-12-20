@@ -5,6 +5,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { FieldBox } from "@/components/ui/field-box";
 import { Icon } from "@/components/ui/icon";
 import { Menu } from "@/components/ui/menu";
+import { MAX_NAME } from "@/model/constants";
 import { cleanName, freeName } from "@/model/pages";
 import { blankPage } from "@/model/templates";
 import type { Doc, Page } from "@/model/types";
@@ -103,7 +104,7 @@ export function PageMenu({ pages, page, doc, onError }: Props) {
           },
         ]}
       >
-        <span class="max-w-32 truncate">{name}</span>
+        <span class="max-w-22.5 truncate">{name}</span>
         <Icon name="down" />
       </Menu>
       <Dialog
@@ -122,11 +123,15 @@ export function PageMenu({ pages, page, doc, onError }: Props) {
               class="w-full min-w-0 border-0 bg-transparent px-2 py-0 outline-none selection:bg-accent selection:text-on-accent"
               aria-label="Page name"
               value={draft}
+              maxLength={MAX_NAME}
               spellcheck={false}
               onFocus={(e) => e.currentTarget.select()}
               onInput={(e) => setDraft(e.currentTarget.value)}
             />
           </FieldBox>
+          <p class="m-0 mt-1 text-right text-xs text-dim tabular-nums">
+            {draft.length}/{MAX_NAME}
+          </p>
         </form>
         <div class="mt-4 flex justify-end gap-2">
           <Button onClick={() => setRenaming(false)}>Cancel</Button>

@@ -36,7 +36,7 @@ export const MAX_FILLS = 5;
 /** Most colors a gradient can have. */
 export const MAX_STOPS = 5;
 
-/** Longest component name, so it fits the properties panel. */
+/** Longest component or page name. */
 export const MAX_NAME = 30;
 
 export const WIDGET_NAMES: Record<Exclude<CardType, "empty">, string> = {
