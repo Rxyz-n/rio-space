@@ -1,10 +1,9 @@
 import { follow } from "@/layout/follow";
 import { freeSpot, reachable, rectOf, sameRect } from "@/layout/place";
 import type { Part } from "@/model/component";
-import { ownParts, TEXT_PARTS, takeParts } from "@/model/component";
+import { ownParts, takeParts } from "@/model/component";
 import { DEFAULT_DATA, DEFAULT_SIZE, newPicture } from "@/model/constants";
-import type { CardWithParts, PartId } from "@/model/parts";
-import { changeText, followText } from "@/model/parts";
+import { hasTrim } from "@/model/spacing";
 import { createCard } from "@/model/templates";
 import type {
   Card,
@@ -15,7 +14,6 @@ import type {
   Frame,
   Rect,
   Style,
-  WidgetPart,
 } from "@/model/types";
 import { resetRun } from "@/services/focus";
 import { isEqual, newId } from "@/utils";
@@ -79,7 +77,18 @@ export const setText = (
   id: string,
   patch: Partial<Style["text"]>,
   key?: string,
-) => editCard(id, (c) => changeText(c, patch), key);
+) =>
+  editCard(
+    id,
+    (c) => {
+      const text = { ...c.style.text, ...patch };
+      // The accent has no field of its own, and would keep the time in another color. The numbers of processor and memory have a blue of their own without one.
+      if (patch.color && hasTrim(c))
+        text.accent = c.type === "system" ? patch.color : "";
+      return { ...c, style: { ...c.style, text } };
+    },
+    key,
+  );
 
 /** Turns a card's look into a new component, used by that card. Returns the component's id. */
 export function createComponent(card: Card): string {
@@ -127,9 +136,7 @@ export const updateComponent = ({ component: id, style }: Card) =>
 
 /** Makes some parts of a card follow its component again. */
 export const resetCard = (id: string, { style }: Component, parts: Part[]) =>
-  editCard(id, (c) =>
-    followText({ ...c, style: takeParts(c.style, style, parts) }, parts),
-  );
+  editCard(id, (c) => ({ ...c, style: takeParts(c.style, style, parts) }));
 
 /** The cards that use it keep their look. */
 export const deleteComponent = (id: string) =>
@@ -141,9 +148,9 @@ export const deleteComponent = (id: string) =>
     ),
   }));
 
-/** Gives a card a component's look, which it follows from now on, its parts included. */
+/** Gives a card a component's look, which it follows from now on. */
 export const linkCard = (id: string, { id: component, style }: Component) =>
-  editCard(id, (c) => followText({ ...c, component, style }, TEXT_PARTS));
+  editCard(id, (c) => ({ ...c, component, style }));
 
 /** The card keeps its look but stops following its component. */
 export const unlinkCard = (id: string) =>
@@ -155,19 +162,6 @@ export const setData = <T extends CardType>(
   key?: string,
 ) =>
   editCard(id, (c) => ({ ...c, data: { ...c.data, ...patch } }) as Card, key);
-
-/** `parts`: all those of the card's widget. */
-export const setParts = (
-  id: string,
-  parts: WidgetPart<PartId>[],
-  key?: string,
-) => editCard(id, (c) => ({ ...c, data: { ...c.data, parts } }) as Card, key);
-
-export const hidePart = ({ id, data }: CardWithParts, part: PartId) =>
-  setParts(
-    id,
-    data.parts.map((p) => (p.id === part ? { ...p, visible: false } : p)),
-  );
 
 /** Changes a focus timer's settings, which starts it over, even while it runs. */
 export function setFocus(

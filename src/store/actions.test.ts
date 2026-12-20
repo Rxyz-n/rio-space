@@ -1,7 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
 
 import { blankPage, createCard } from "@/model/templates";
-import type { CardOf } from "@/model/types";
 
 vi.mock("@/services/images", () => ({
   preload: async () => {},
@@ -20,8 +19,7 @@ async function open() {
   await store.init();
   store.commit(() => ({ ...blankPage(), cards: [card] }));
   store.setEditing(true);
-  const clock = () => store.getDoc().cards[0] as CardOf<"clock">;
-  return { ...store, ...actions, clock };
+  return { ...store, ...actions };
 }
 
 beforeEach(() => {
@@ -34,16 +32,6 @@ beforeEach(() => {
   vi.stubGlobal("document", { addEventListener() {}, hidden: false });
 });
 
-it("hiding a part twice is one undo step", async () => {
-  const { hidePart, clock, undo, canUndo } = await open();
-  hidePart(clock(), "date");
-  hidePart(clock(), "date");
-  expect(clock().data.parts[1].visible).toBe(false);
-  undo();
-  expect(clock().data.parts[1].visible).toBe(true);
-  expect(canUndo()).toBe(false);
-});
-
 it("choosing what a card already has keeps the redo history", async () => {
   const { setText, undo, canUndo, canRedo } = await open();
   setText(card.id, { align: "end" });
@@ -52,22 +40,22 @@ it("choosing what a card already has keeps the redo history", async () => {
   expect([canUndo(), canRedo()]).toEqual([false, true]);
 });
 
-it("a card's parts follow the component it is given", async () => {
-  const { linkCard, setData, undo, clock } = await open();
-  const own = { color: "#ffc857", size: 60, valign: "start", opacity: 50 };
-  const [time, date] = clock().data.parts;
-  setData<"clock">(card.id, {
-    parts: [{ ...time, own: own as typeof time.own }, date],
-  });
-  const text = { ...card.style.text, color: "#ff00ff", size: 120 };
-  linkCard(card.id, {
-    id: "pink",
-    name: "Pink",
-    style: { ...card.style, text },
-  });
-  expect(clock().style.text).toEqual(text);
-  // Its opacity comes on top of the card's, so it stays.
-  expect(clock().data.parts.map((p) => p.own)).toEqual([{ opacity: 50 }, {}]);
-  undo();
-  expect(clock().data.parts[0].own).toEqual(own);
+it("a text color also replaces the accent, which has no field of its own", async () => {
+  const { setText, setStyle, setWidget, getDoc } = await open();
+  const accented = () =>
+    setStyle(card.id, { text: { ...card.style.text, accent: "#ffc857" } });
+  const colors = () => {
+    const { color, accent } = getDoc().cards[0].style.text;
+    return [color, accent];
+  };
+  accented();
+  setText(card.id, { size: 120 });
+  expect(colors()).toEqual([card.style.text.color, "#ffc857"]);
+  setText(card.id, { color: "#00ff00" });
+  expect(colors()).toEqual(["#00ff00", ""]);
+  // Its numbers would be blue again without one.
+  setWidget(card.id, "system");
+  accented();
+  setText(card.id, { color: "#00ff00" });
+  expect(colors()).toEqual(["#00ff00", "#00ff00"]);
 });

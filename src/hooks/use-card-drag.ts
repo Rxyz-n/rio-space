@@ -35,26 +35,16 @@ interface Options {
   W: number;
   H: number;
   scroller: RefObject<HTMLDivElement | null>;
-  /** A card, or a handle on it, was pressed. */
-  onPress: (id: string, e: PointerEvent, handle: Handle | null) => void;
-  /** A card, or a handle on it, was pressed and released without moving it. */
-  onClick: (id: string, e: PointerEvent) => void;
+  onSelect: (id: string) => void;
 }
 
 /** Drags and resizes cards; written to the layout on release, as one undo step. */
-export function useCardDrag({
-  doc,
-  W,
-  H,
-  scroller,
-  onPress,
-  onClick,
-}: Options) {
+export function useCardDrag({ doc, W, H, scroller, onSelect }: Options) {
   const start = useDrag();
   const [drag, setDrag] = useState<Drag | null>(null);
 
   function begin(e: PointerEvent, card: Card, handle: Handle | null) {
-    onPress(card.id, e, handle);
+    onSelect(card.id);
 
     const box = scroller.current!;
     const from = { x: box.scrollLeft, y: box.scrollTop };
@@ -109,7 +99,6 @@ export function useCardDrag({
         update();
       },
       onDrop() {
-        if (!current) onClick(card.id, e);
         if (current && !sameRect(current.rect, origin))
           setRect(card.id, current.rect);
       },

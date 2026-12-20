@@ -15,7 +15,7 @@ interface Props extends Gaps {
   onReset?: () => void;
 }
 
-/** The room between the parts of a widget, with a lock to change both directions together. */
+/** The room between the things a widget shows, with a lock to change both directions together. */
 export function GapSection({ gapX, gapY, onChange, onReset }: Props) {
   const [locked, setLocked] = useUi("cardGapLocked", true);
   const set = (axis: keyof Gaps, n: number | null, key?: string) =>

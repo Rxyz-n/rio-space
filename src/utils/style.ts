@@ -1,7 +1,7 @@
 import { DARK, LIGHT } from "@/model/constants";
 import { shownImageIds } from "@/model/doc";
 import { sortStops } from "@/model/gradient";
-import type { Fill, PartLook, Rect, Stop, Style } from "@/model/types";
+import type { Fill, Rect, Stop, Style } from "@/model/types";
 
 export const FLEX = {
   start: "flex-start",
@@ -100,33 +100,6 @@ export function isDark(hex: string) {
   return 0.299 * r + 0.587 * g + 0.114 * b < 128;
 }
 
-/** For what is around the main part of a drawing, like the rays of a sun. */
-const soft = (color: string) => `color-mix(in srgb, ${color} 55%, transparent)`;
-
-const fontCss = (font: string) =>
-  `${JSON.stringify(font)}, "Segoe UI", system-ui, sans-serif`;
-
-/** What a part of a widget changes in the text of its card, except for its opacity, valign and trim. */
-export const partCss = ({
-  font,
-  weight,
-  color,
-  size,
-  lineHeight,
-  align,
-}: Partial<PartLook>): Record<string, string | number> => ({
-  ...(font && { fontFamily: fontCss(font) }),
-  ...(weight && { fontWeight: weight }),
-  ...(color && {
-    color,
-    "--card-accent": color,
-    "--card-accent-soft": soft(color),
-  }),
-  ...(size && { "--ts": size / 100 }),
-  ...(lineHeight && { "--lh": lineHeight / 100 }),
-  ...(align && { textAlign: align, alignSelf: FLEX[align] }),
-});
-
 export function cardCss(s: Style): Record<string, string | number> {
   const { shadow, text } = s;
   const [top, right, bottom, left] = s.padding;
@@ -144,7 +117,7 @@ export function cardCss(s: Style): Record<string, string | number> {
     // Blurring washes colors out; the extra saturation brings them back.
     backdropFilter: s.blur ? `blur(${s.blur}px) saturate(1.5)` : "none",
     color: text.color,
-    fontFamily: fontCss(text.font),
+    fontFamily: `${JSON.stringify(text.font)}, "Segoe UI", system-ui, sans-serif`,
     fontWeight: text.weight,
     textAlign: text.align,
     "--pt": `${top}px`,
@@ -157,7 +130,8 @@ export function cardCss(s: Style): Record<string, string | number> {
     // Missing until an accent color is chosen: widgets then use their own colors.
     ...(text.accent && {
       "--card-accent": text.accent,
-      "--card-accent-soft": soft(text.accent),
+      // For what is around the main part of a drawing, like the rays of a sun.
+      "--card-accent-soft": `color-mix(in srgb, ${text.accent} 55%, transparent)`,
       "--on-card-accent": isDark(text.accent) ? LIGHT : DARK,
     }),
     "--lh": text.lineHeight / 100,

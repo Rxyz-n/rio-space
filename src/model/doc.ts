@@ -10,7 +10,6 @@ import {
   BUILT_IN,
   CLOCK_FACES,
   COUNTDOWN_LOOKS,
-  COUNTDOWN_PAIRS,
   DARK,
   DEFAULT_DATA,
   DEFAULT_FRAME,
@@ -45,26 +44,20 @@ import { isDay } from "./todo";
 import type {
   Align,
   Card,
-  CardData,
   CardType,
   Component,
   CountdownDate,
-  CountdownPart,
   Doc,
   Fill,
   Four,
   Frame,
   ImageFill,
-  PartLook,
   ProgressItem,
   Rect,
   Size,
   Stop,
   Style,
-  SystemLook,
-  SystemPart,
   Task,
-  WidgetPart,
 } from "./types";
 
 // ---- Reading untrusted data (imported files, data saved by older versions) ----
@@ -88,8 +81,6 @@ const four = (v: unknown, def: Four): Four =>
   ) as Four;
 
 const ALIGNS: Record<Align, true> = { start: true, center: true, end: true };
-const isAlign = (v: unknown): v is Align =>
-  typeof v === "string" && Object.hasOwn(ALIGNS, v);
 export const isId = (v: unknown): v is string =>
   typeof v === "string" && /^[\w-]{1,40}$/.test(v);
 
@@ -268,123 +259,6 @@ function cleanPictures(raw: unknown): ImageFill[] {
   return [...pictures.values()];
 }
 
-function cleanOwn(raw: unknown): Partial<PartLook> {
-  const {
-    font,
-    weight,
-    color: hex,
-    opacity,
-    size,
-    lineHeight,
-    align,
-    valign,
-    trim,
-  } = obj(raw);
-  const own: Partial<PartLook> = {};
-  if (typeof font === "string") own.font = font;
-  if (typeof weight === "number") own.weight = num(weight, 400, 100, 900);
-  if (color(hex, "")) own.color = color(hex, "");
-  if (typeof opacity === "number") own.opacity = percent(opacity, 100);
-  if (typeof size === "number") own.size = num(size, 100, 10, 500);
-  if (typeof lineHeight === "number")
-    own.lineHeight = num(lineHeight, 100, 50, 300);
-  if (isAlign(align)) own.align = align;
-  if (isAlign(valign)) own.valign = valign;
-  if (typeof trim === "boolean") own.trim = trim;
-  return own;
-}
-
-/** Every known part once, in the order they were saved. `known`: used as they are when they weren't. */
-function cleanParts<Id extends string>(
-  raw: unknown,
-  known: WidgetPart<Id>[],
-): WidgetPart<Id>[] {
-  const saved = (Array.isArray(raw) ? raw : []).map(obj);
-  const order = new Set([...saved, ...known].map((p) => p.id));
-  return [...order].flatMap((id) => {
-    const def = known.find((p) => p.id === id);
-    const part = saved.find((p) => p.id === id);
-    if (!def) return [];
-    if (!part) return def;
-    return {
-      id: def.id,
-      visible: part.visible !== false,
-      own: cleanOwn(part.own),
-    };
-  });
-}
-
-/** Processor and memory used to be the parts, each with a look for everything in it. Now both share the look of each thing they show: this is what one of those becomes. */
-function splitLook(
-  { color, opacity = 100, align, valign, ...text }: Partial<PartLook>,
-  look: SystemLook,
-): WidgetPart<SystemPart>[] {
-  const card = look === "graph" ? 100 : 70;
-  return DEFAULT_DATA.system.parts.map((p) => ({
-    ...p,
-    own: {
-      ...(p.id !== "graph" && text),
-      ...(color && { color }),
-      ...(opacity !== 100 && {
-        opacity:
-          p.id === "label" ? Math.round((opacity * card) / 100) : opacity,
-      }),
-    },
-  }));
-}
-
-function cleanSystem(src: Obj): CardData["system"] {
-  // Saved without anything before there were several looks.
-  const look = oneOf(src.look, SYSTEM_LOOKS, "graph");
-  const { parts } = DEFAULT_DATA.system;
-  const old = (Array.isArray(src.parts) ? src.parts : [])
-    .map(obj)
-    .filter((p) => p.id === "cpu" || p.id === "ram");
-  if (!old.length) return { look, parts: cleanParts(src.parts, parts) };
-  // Where both had a change, the first one shown wins.
-  const own = Object.assign(
-    {},
-    ...old
-      .filter((p) => p.visible !== false)
-      .map((p) => cleanOwn(p.own))
-      .reverse(),
-  );
-  return { look, parts: splitLook(own, look) };
-}
-
-/** The title and date used to be one part, "event", and the number and unit another, "count". */
-function cleanCountdownParts(raw: unknown): WidgetPart<CountdownPart>[] {
-  const saved = (Array.isArray(raw) ? raw : []).map(obj).flatMap((part) => {
-    const old = ["event", "count"].indexOf(part.id as string);
-    if (old < 0) return [part];
-    const own = cleanOwn(part.own);
-    const { opacity = 100 } = own;
-    const [first, second] = COUNTDOWN_PAIRS[old];
-    // The date and the unit are fainter by themselves.
-    const fainter = { ...own, opacity: Math.round(opacity * 0.7) };
-    return [
-      { ...part, id: first, own },
-      { ...part, id: second, own: opacity === 100 ? own : fainter },
-    ];
-  });
-  const parts = cleanParts(saved, DEFAULT_DATA.countdown.parts);
-  const pairs = new Set(
-    parts.map((p) => COUNTDOWN_PAIRS.find((pair) => pair.includes(p.id))!),
-  );
-  return [...pairs].flatMap((pair) => {
-    const [first, second] = pair.map((id) => parts.find((p) => p.id === id)!);
-    const { align, valign } = first.own;
-    const { align: _, valign: __, ...own } = second.own;
-    return [
-      first,
-      {
-        ...second,
-        own: { ...own, ...(align && { align }), ...(valign && { valign }) },
-      },
-    ];
-  });
-}
-
 /** Picks from `raw` the keys a widget has, when they have the right type. */
 function cleanData(raw: unknown, type: CardType): object {
   const src = obj(raw);
@@ -398,26 +272,20 @@ function cleanData(raw: unknown, type: CardType): object {
     return {
       ...data,
       face: oneOf(src.face, CLOCK_FACES, "text"),
-      // Clocks used to have only a switch for their date, saved as `showDate`.
-      parts: cleanParts(
-        src.parts,
-        DEFAULT_DATA.clock.parts.map((p) =>
-          p.id === "date" ? { ...p, visible: src.showDate !== false } : p,
-        ),
-      ),
+      // For a while, what a clock shows was saved as `parts`, each with its own look.
+      ...(Array.isArray(src.parts) && {
+        showDate: !src.parts
+          .map(obj)
+          .some((p) => p.id === "date" && p.visible === false),
+      }),
     };
   if (type === "countdown")
     return {
       look: oneOf(src.look, COUNTDOWN_LOOKS, "number"),
       dates: cleanDates(src.dates),
-      parts: cleanCountdownParts(src.parts),
     };
   if (type === "weather")
-    return {
-      ...data,
-      look: oneOf(src.look, WEATHER_LOOKS, "forecast"),
-      parts: cleanParts(src.parts, DEFAULT_DATA.weather.parts),
-    };
+    return { ...data, look: oneOf(src.look, WEATHER_LOOKS, "forecast") };
   // Greetings saved before there were scenes stay as text.
   if (type === "greeting")
     return { ...data, look: oneOf(src.look, GREETING_LOOKS, "text") };
@@ -453,13 +321,11 @@ function cleanData(raw: unknown, type: CardType): object {
       images: cleanPictures(src.images),
       every: oneOf(src.every, PICTURES_EVERY, "tab"),
     };
-  if (type === "system") return cleanSystem(src);
+  // Saved without anything before there were several looks.
+  if (type === "system")
+    return { look: oneOf(src.look, SYSTEM_LOOKS, "graph") };
   if (type === "search")
-    return {
-      ...data,
-      icon: oneOf(src.icon, SEARCH_ICONS, "magnifier"),
-      parts: cleanParts(src.parts, DEFAULT_DATA.search.parts),
-    };
+    return { ...data, icon: oneOf(src.icon, SEARCH_ICONS, "magnifier") };
   return data;
 }
 

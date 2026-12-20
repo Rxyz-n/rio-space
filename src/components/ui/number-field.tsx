@@ -11,8 +11,6 @@ interface Props {
   /** Short text or icon inside the field; drag it sideways to change the number. */
   tag: ComponentChildren;
   value: number;
-  /** It stands for several things with different values: shows "Mixed" until one is set for all of them. Dragging and the arrow keys start from `value`. */
-  mixed?: boolean;
   /** Shows "Auto" instead of `value`, from which dragging and the arrow keys start. */
   auto?: boolean;
   /** Set for a number that can be automatic: called when the field is cleared. */
@@ -26,14 +24,13 @@ export function NumberField({
   label,
   tag,
   value,
-  mixed,
   auto,
   onAuto,
   min = 0,
   max = 1000,
   onChange,
 }: Props) {
-  const saved = mixed ? "Mixed" : auto ? "Auto" : String(Math.round(value));
+  const saved = auto ? "Auto" : String(Math.round(value));
   const toRange = (n: number) => clamp(Math.round(n), min, max);
   const scrub = (e: TargetedPointerEvent<HTMLElement>) => {
     if (e.button !== 0) return;
@@ -72,7 +69,7 @@ export function NumberField({
           if (!dir) return;
           e.preventDefault();
           const next = toRange(
-            (mixed || auto ? value : parseFloat(e.currentTarget.value) || 0) +
+            (auto ? value : parseFloat(e.currentTarget.value) || 0) +
               dir * (e.shiftKey ? 10 : 1),
           );
           e.currentTarget.value = String(next);

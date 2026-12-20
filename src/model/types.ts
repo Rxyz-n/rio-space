@@ -102,10 +102,10 @@ export interface Style {
   /** Frosted glass: blurs whatever is behind the card. */
   blur: number;
   padding: Four;
-  /** Between the parts of a widget, px. null: the widget's own, which grows with its text. gapX: for parts side by side. */
+  /** Between the things a widget shows, px. null: the widget's own, which grows with its text. gapX: for those side by side. See hasGap. */
   gapX: number | null;
   gapY: number | null;
-  /** size: percentage of the font size computed from the card. lineHeight: percentage of the widget's own line height. trim: no room above the capitals and below the baseline, as if the box were cut to the letters; only for widgets with parts. */
+  /** size: percentage of the font size computed from the card. lineHeight: percentage of the widget's own line height. trim: no room above the capitals and below the baseline, as if the box were cut to the letters; see hasTrim. */
   text: {
     font: string;
     size: number;
@@ -130,43 +130,18 @@ export interface Component {
 
 /** How the clock shows the time: plain text, digits of a digital display, or a dial with hands. */
 export type ClockFace = "text" | "led" | "analog";
-export type ClockPart = "time" | "date";
-
-/** How one part of a widget looks. All but the opacity is as in the card's text; parts with the same valign are stacked there. */
-export interface PartLook {
-  font: string;
-  weight: number;
-  color: string;
-  opacity: number;
-  size: number;
-  lineHeight: number;
-  align: Align;
-  valign: Align;
-  trim: boolean;
-}
-/** own: only what was changed on this part; the rest follows the card. */
-export interface WidgetPart<Id extends string> {
-  id: Id;
-  visible: boolean;
-  own: Partial<PartLook>;
-}
 
 /** Just the words, or over a landscape that follows the time of day. */
 export type GreetingLook = "text" | "scene";
 
 /** The next date as a number of days, or down to the second; or every date. */
 export type CountdownLook = "number" | "timer" | "list";
-/** number, unit: the time left, e.g. "12" and "days". */
-export type CountdownPart = "title" | "date" | "number" | "unit";
 export interface CountdownDate {
   id: string;
   title: string;
   /** YYYY-MM-DD, "" until chosen. */
   day: string;
 }
-
-/** text: what is typed, and the placeholder until then. */
-export type SearchPart = "icon" | "text";
 
 /** 1 is the most urgent, 0 is none. */
 export type Priority = 0 | 1 | 2 | 3;
@@ -200,15 +175,11 @@ export type FocusLook = "digits" | "minutes" | "water";
 
 /** Graphs of the last minute, a tile for each thread of the processor and for each GB of memory, an LED panel, or a fan and memory sticks. */
 export type SystemLook = "graph" | "cores" | "led" | "hardware";
-/** label: the names, and what is written beside the numbers. graph: the drawing. */
-export type SystemPart = "label" | "number" | "graph";
 /** The processor or the memory. */
 export type SystemRow = "cpu" | "ram";
 
 /** The weather now above that of the next hours, or only now, over a landscape under the same sky. */
 export type WeatherLook = "forecast" | "scene";
-/** label: the city, the wind or the name of the sky, "High" and "Low", and the hours. temperature: every one, now and later. icon: all of them; a scene has none. */
-export type WeatherPart = "label" | "temperature" | "icon";
 
 /** One picture over the whole card, many at once, slanted panels like a page of manga, or one open beside thin strips. */
 export type PicturesLook = "full" | "grid" | "panels" | "accordion";
@@ -219,26 +190,18 @@ export type PicturesEvery = "tab" | "hour" | "day";
 export interface CardData {
   /** No widget yet. */
   empty: Record<string, never>;
-  /** hour12: unused by the "analog" face. parts: every one once, from top to bottom. */
+  /** hour12: unused by the "analog" face. */
   clock: {
     face: ClockFace;
+    showDate: boolean;
     seconds: boolean;
     hour12: boolean;
-    parts: WidgetPart<ClockPart>[];
   };
   calendar: Record<string, never>;
-  /** dates: in the order they were added. parts: every one once, from top to bottom, with those of COUNTDOWN_PAIRS together; in the "list" look each is on every row, in a fixed place. */
-  countdown: {
-    look: CountdownLook;
-    dates: CountdownDate[];
-    parts: WidgetPart<CountdownPart>[];
-  };
-  /** city: as typed, e.g. "Hanoi" or "Paris, Texas"; "" until chosen. parts: every one once; each is in several fixed places. */
-  weather: {
-    look: WeatherLook;
-    city: string;
-    parts: WidgetPart<WeatherPart>[];
-  };
+  /** dates: in the order they were added. */
+  countdown: { look: CountdownLook; dates: CountdownDate[] };
+  /** city: as typed, e.g. "Hanoi" or "Paris, Texas"; "" until chosen. */
+  weather: { look: WeatherLook; city: string };
   /** name: "" greets without a name. */
   greeting: { look: GreetingLook; name: string };
   link: { title: string; url: string; icon: string; showTitle: boolean };
@@ -265,17 +228,9 @@ export interface CardData {
     every: PicturesEvery;
     shuffle: boolean;
   };
-  /** parts: every one once; each is on both rows, in a fixed place. */
-  system: {
-    look: SystemLook;
-    parts: WidgetPart<SystemPart>[];
-  };
-  /** icon: a key of SEARCH_ICONS. placeholder: "" shows the default, SEARCH_PLACEHOLDER. parts: every one once, from left to right; hiding the text only hides the placeholder. */
-  search: {
-    icon: string;
-    placeholder: string;
-    parts: WidgetPart<SearchPart>[];
-  };
+  system: { look: SystemLook };
+  /** icon: a key of SEARCH_ICONS. placeholder: "" shows the default, SEARCH_PLACEHOLDER. */
+  search: { icon: string; placeholder: string };
 }
 export type CardType = keyof CardData;
 

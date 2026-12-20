@@ -186,146 +186,47 @@ describe("parseDoc", () => {
       cards: data.map((d) => ({ type: "system", data: d })),
     })!.cards.map((c) => (c as CardOf<"system">).data);
 
-  it("system: keeps known parts, and stays a graph without a look", () => {
-    const saved = {
-      look: "cores",
-      parts: [
-        { id: "label", visible: false, own: { color: "#ffc857" } },
-        { id: "number", visible: true, own: { size: 120 } },
-        { id: "graph", visible: true, own: {} },
-      ],
-    };
-    expect(systems({}, saved, { look: "bars", parts: [5] })).toEqual([
-      DEFAULT_DATA.system,
-      saved,
-      DEFAULT_DATA.system,
-    ]);
-    // Processor or memory could once be hidden: now both always show.
-    const rows = [{ id: "ram", visible: false }];
-    expect(systems({ ...saved, rows })).toEqual([saved]);
-  });
-
-  it("system: the look that processor and memory each had goes to all they show", () => {
-    const cpu = { id: "cpu", visible: true, own: {} };
-    const ram = {
-      id: "ram",
-      visible: true,
-      own: { color: "#ffc857", size: 120, opacity: 50, align: "end" },
-    };
-    const own = (data: object) => systems(data)[0].parts.map((p) => p.own);
-    const text = { color: "#ffc857", size: 120 };
-    expect(own({ look: "graph", parts: [cpu, ram] })).toEqual([
-      { ...text, opacity: 50 },
-      { ...text, opacity: 50 },
-      { color: "#ffc857", opacity: 50 },
-    ]);
-    // Names are fainter by themselves in the other looks.
-    expect(own({ look: "led", parts: [cpu, ram] })[0].opacity).toBe(35);
-    // The first row shown wins.
-    const green = { ...cpu, own: { color: "#22e06a" } };
-    expect(own({ parts: [green, ram] })[1].color).toBe("#22e06a");
-    expect(own({ parts: [{ ...green, visible: false }, ram] })[1].color).toBe(
-      "#ffc857",
-    );
-    expect(systems({ parts: [{ ...ram, visible: false }, cpu] })).toEqual([
-      DEFAULT_DATA.system,
+  it("system: keeps a known look, and stays a graph without one", () => {
+    expect(systems({}, { look: "cores" }, { look: "bars" })).toEqual([
+      { look: "graph" },
+      { look: "cores" },
+      { look: "graph" },
     ]);
   });
 
-  const countdownParts = (parts?: unknown) =>
-    (
-      parseDoc({
-        version: 3,
-        cards: [{ type: "countdown", data: { parts } }],
-      })!.cards[0] as CardOf<"countdown">
-    ).data.parts;
-
-  it("countdown: cards saved before they had parts get all of them", () => {
-    expect(countdownParts()).toEqual(DEFAULT_DATA.countdown.parts);
-  });
-
-  it("countdown: the look that a title and date, or a number and unit, shared goes to both", () => {
-    const own = { color: "#ffc857", size: 120, align: "end" };
-    expect(
-      countdownParts([
-        { id: "count", visible: true, own: { ...own, opacity: 50 } },
-        { id: "event", visible: false, own },
-      ]),
-    ).toEqual([
-      { id: "number", visible: true, own: { ...own, opacity: 50 } },
-      // Fainter by itself.
-      { id: "unit", visible: true, own: { ...own, opacity: 35 } },
-      { id: "title", visible: false, own },
-      { id: "date", visible: false, own },
-    ]);
-  });
-
-  it("countdown: keeps the parts of a pair together, in one place", () => {
-    const part = (id: string, own = {}) => ({ id, visible: true, own });
+  it("drops the looks that the parts of a widget once had", () => {
+    const part = (id: string) => ({
+      id,
+      visible: false,
+      own: { color: "#ffc857" },
+    });
     const saved = [
-      part("number", { size: 120 }),
-      part("unit", { size: 80 }),
-      part("title"),
-      part("date", { color: "#ffc857" }),
+      { type: "countdown", data: { look: "list", dates: [] } },
+      { type: "weather", data: { look: "scene", city: "Hanoi" } },
+      { type: "system", data: { look: "led" } },
+      { type: "search", data: { icon: "bing", placeholder: "Hi" } },
     ];
-    expect(countdownParts(saved)).toEqual(saved);
-    expect(
-      countdownParts([
-        part("date", { align: "start", opacity: 90 }),
-        part("unit"),
-        part("title", { align: "end", valign: "center" }),
-      ]),
-    ).toEqual([
-      part("title", { align: "end", valign: "center" }),
-      part("date", { opacity: 90, align: "end", valign: "center" }),
-      part("number"),
-      part("unit"),
-    ]);
+    const doc = parseDoc({
+      version: 3,
+      cards: saved.map(({ type, data }) => ({
+        type,
+        data: { ...data, parts: [part("number"), part("icon"), 5] },
+      })),
+    })!;
+    expect(doc.cards.map((c) => c.data)).toEqual(saved.map((c) => c.data));
   });
 
-  it("search box: keeps a known icon, the placeholder and parts, repairs the rest", () => {
-    const icon = { id: "icon", visible: false, own: { size: 150 } };
-    const text = { id: "text", visible: true, own: {} };
+  it("search box: keeps a known icon and the placeholder, repairs the rest", () => {
     const doc = parseDoc({
       version: 3,
       cards: [
-        {
-          type: "search",
-          id: "a",
-          data: { icon: "bing", placeholder: "Hi", parts: [text, icon] },
-        },
-        {
-          type: "search",
-          id: "b",
-          data: { icon: "https://evil.example/", placeholder: 5, parts: [5] },
-        },
-        // Saved before it had parts.
-        { type: "search", id: "c", data: { icon: "google", placeholder: "" } },
-      ],
+        { icon: "bing", placeholder: "Hi" },
+        { icon: "https://evil.example/", placeholder: 5 },
+      ].map((data) => ({ type: "search", data })),
     })!;
     expect(doc.cards.map((c) => c.data)).toEqual([
-      { icon: "bing", placeholder: "Hi", parts: [text, icon] },
+      { icon: "bing", placeholder: "Hi" },
       DEFAULT_DATA.search,
-      { ...DEFAULT_DATA.search, icon: "google" },
-    ]);
-  });
-
-  it("weather: cards saved before they had parts get all of them, changed ones are kept", () => {
-    const icon = { id: "icon", visible: false, own: { size: 150 } };
-    const doc = parseDoc({
-      version: 3,
-      cards: [
-        { type: "weather", data: { city: "Hanoi" } },
-        {
-          type: "weather",
-          data: { look: "scene", city: "Hanoi", parts: [icon, 5] },
-        },
-      ],
-    })!;
-    const [label, temperature] = DEFAULT_DATA.weather.parts;
-    expect(doc.cards.map((c) => c.data)).toEqual([
-      { ...DEFAULT_DATA.weather, city: "Hanoi" },
-      { look: "scene", city: "Hanoi", parts: [icon, label, temperature] },
     ]);
   });
 
@@ -543,7 +444,6 @@ describe("parseDoc", () => {
     expect(doc.cards[0].data).toEqual({
       look: "list",
       dates: [good, { id: "d2", title: "", day: "" }],
-      parts: DEFAULT_DATA.countdown.parts,
     });
     expect(doc.cards[1].data).toEqual({
       ...DEFAULT_DATA.countdown,
@@ -585,84 +485,32 @@ describe("parseDoc", () => {
         face,
         seconds: true,
         hour12: false,
-        parts: DEFAULT_DATA.clock.parts,
+        showDate: true,
       })),
     );
   });
 
-  it("clock: turns the old switch for the date into a hidden part", () => {
-    const doc = parseDoc({
-      version: 3,
-      cards: [true, false].map((showDate) => ({
-        type: "clock",
-        data: { showDate },
-      })),
-    })!;
-    const visible = (i: number) =>
-      (doc.cards[i] as CardOf<"clock">).data.parts.map((p) => [
-        p.id,
-        p.visible,
-      ]);
-    expect(visible(0)).toEqual([
-      ["time", true],
-      ["date", true],
-    ]);
-    expect(visible(1)).toEqual([
-      ["time", true],
-      ["date", false],
-    ]);
-  });
-
-  it("clock: keeps the order and look of its parts, and repairs broken ones", () => {
-    const own = {
-      font: "Arial",
-      weight: 700,
-      color: "#ffc857",
-      opacity: 80,
-      size: 120,
-      lineHeight: 150,
-      align: "center",
-      valign: "start",
-      trim: true,
-    };
+  it("clock: keeps its date hidden, also when that was saved as a part", () => {
+    const time = { id: "time", visible: true, own: {} };
+    const date = { id: "date", visible: true, own: { size: 120 } };
     const doc = parseDoc({
       version: 3,
       cards: [
-        {
-          type: "clock",
-          data: {
-            parts: [
-              { id: "date", visible: false, own },
-              { id: "time", visible: true, own: {} },
-            ],
-          },
-        },
-        {
-          type: "clock",
-          data: {
-            parts: [
-              5,
-              { id: "moon" },
-              {
-                id: "date",
-                own: { color: "red", size: 9000, opacity: "x", align: "top" },
-              },
-              { id: "date", own },
-            ],
-          },
-        },
-      ],
+        {},
+        { showDate: true },
+        { showDate: false },
+        { parts: [time, date] },
+        { parts: [5, { ...date, visible: false }, time] },
+      ].map((data) => ({ type: "clock", data })),
     })!;
-    expect(doc.cards.map((c) => (c as CardOf<"clock">).data.parts)).toEqual([
-      [
-        { id: "date", visible: false, own },
-        { id: "time", visible: true, own: {} },
-      ],
-      [
-        { id: "date", visible: true, own: { size: 500 } },
-        { id: "time", visible: true, own: {} },
-      ],
+    expect(doc.cards.map((c) => (c as CardOf<"clock">).data.showDate)).toEqual([
+      true,
+      true,
+      false,
+      true,
+      false,
     ]);
+    expect(doc.cards[4].data).not.toHaveProperty("parts");
   });
 
   it("greeting: keeps a known look, and stays as text without one", () => {

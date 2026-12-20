@@ -1,11 +1,10 @@
-import type { ComponentChildren, ComponentProps } from "preact";
+import type { ComponentChildren } from "preact";
 import { Fragment } from "preact";
 import { useLayoutEffect, useRef } from "preact/hooks";
 
 import { useSize } from "@/hooks/use-size";
 import { useSystem } from "@/hooks/use-system";
 import { ROW_NAMES } from "@/model/constants";
-import { cardLook, hasFont } from "@/model/parts";
 import type { Sample } from "@/model/system";
 import {
   graphLines,
@@ -17,15 +16,14 @@ import {
 } from "@/model/system";
 import type { Align, CardOf, SystemLook, SystemRow } from "@/model/types";
 import { clamp, clsx } from "@/utils";
-import { FLEX, partCss } from "@/utils/style";
-import { Part } from "./part";
-import { ACCENT_OR_BLUE, LED_TRIM } from "./styles";
+import { FLEX } from "@/utils/style";
+import { ACCENT_OR_BLUE, LED_TRIM, ONE_LINE, TRIM } from "./styles";
 
 /** Percent from which numbers and drawings turn red. */
 const HIGH = 90;
 /** From top to bottom, or from left to right in the "hardware" look. */
 const ROWS = ["cpu", "ram"] as const;
-/** Mixed with the card's text color, not with one chosen for a part. */
+/** Mixed with the card's text color, also inside a drawing of another color. */
 const HOT = "text-[color-mix(in_oklab,#ff5a52_var(--tint),var(--text))]";
 
 /** How processor and memory share the card. Side by side in the "hardware" look, and in low cards with tiles. */
@@ -60,9 +58,8 @@ const DRAWINGS: Record<SystemLook, string> = {
 };
 /** Line height of the text. */
 const LINE = 1.15;
-/** Size of the names and what is beside the numbers, compared with the numbers. --k: their own size. */
-const SMALL = 0.6;
-const SMALL_TEXT = "text-[length:max(11px,calc(0.6em*var(--k)))]";
+/** Size of the names and what is beside the numbers. */
+const SMALL_TEXT = "text-[length:max(11px,0.6em)]";
 
 /** Where the lights go: next to their number, or under it. */
 type Place = "beside" | "below";
@@ -73,38 +70,11 @@ interface Props {
 
 /** Processor and memory usage. */
 export function System({ card }: Props) {
-  const { look, parts } = card.data;
+  const { look } = card.data;
   const { gapX, gapY, text } = card.style;
   const { reading, samples, threads } = useSystem();
   const { ref, size } = useSize();
-  const [label, number, graph] = (["label", "number", "graph"] as const).map(
-    (id): Shown => {
-      const { visible, own } = parts.find((p) => p.id === id)!;
-      const { opacity, trim, ...partLook } = { ...cardLook(card, id), ...own };
-      // A font chosen for another look is kept, but doesn't show on this one.
-      const known = hasFont(card, id)
-        ? own
-        : { ...own, font: undefined, weight: undefined };
-      return {
-        visible,
-        size: partLook.size / 100,
-        lines: partLook.lineHeight / 100,
-        part: {
-          id,
-          opacity,
-          trim: trim && id !== "graph",
-          style: {
-            ...partCss(known),
-            "--lh": partLook.lineHeight / 100,
-            // Grids, frames and lights that are off: not in the blue of the rest of the drawing, but in a color chosen for it.
-            "--frame": own.color ?? text.color,
-          },
-        },
-      };
-    },
-  );
-  const worded = label.visible || number.visible;
-  const k = label.size / number.size;
+  const line = (LINE * text.lineHeight) / 100;
 
   // Distance between the lights: the same on both rows. Closer than this, they would run together.
   const pitch = size && clamp(Math.min(size.w / 30, size.h / 16), 4.6, 12);
@@ -112,13 +82,9 @@ export function System({ card }: Props) {
   /** Height of the card from which the lights go below the numbers: with three rows or more for the processor. */
   const tall = () => {
     if (!pitch || !em) return Infinity;
-    const px = em * number.size;
-    const line = Math.max(
-      number.visible ? LINE * number.lines * px : 0,
-      label.visible ? LINE * label.lines * Math.max(11, SMALL * k * px) : 0,
-    );
+    const px = (em * text.size) / 100;
+    const words = line * Math.max(11, px) + 0.35 * px;
     const gap = pitch + (gapY ?? Math.max(6, size.h / 20));
-    const words = worded ? line + 0.35 * px : 0;
     return 2 * words + 3 * pitch + gap;
   };
   // The same on both rows.
@@ -146,7 +112,8 @@ export function System({ card }: Props) {
       `${threads.length} thread${threads.length > 1 ? "s" : ""}`,
     ram: reading && memoryText(reading),
   };
-  const drawing = (id: SystemRow, line: boolean) => {
+  /** `low`: one line of lights instead of a panel. */
+  const drawing = (id: SystemRow, low: boolean) => {
     const value = usage[id];
     switch (look) {
       case "graph":
@@ -167,7 +134,7 @@ export function System({ card }: Props) {
               samples={samples}
               value={value}
               pitch={pitch}
-              line={line}
+              line={low}
             />
           )
         );
@@ -189,10 +156,8 @@ export function System({ card }: Props) {
         "--em": em ? `${em}px` : undefined,
         "--below":
           pitch && place === "below" ? `calc(0.35em + ${pitch}px)` : "0px",
-        "--ts": number.size,
-        "--k": k,
         // Height of the words of a row.
-        "--line": `max(${number.visible ? LINE * number.lines : 0}em, ${label.visible ? LINE * label.lines : 0} * max(11px, ${SMALL * k}em))`,
+        "--line": `calc(${line} * max(11px, 1em))`,
         columnGap: gapX === null ? undefined : `${gapX}px`,
         rowGap: gapY === null ? undefined : `${gapY}px`,
       }}
@@ -200,13 +165,13 @@ export function System({ card }: Props) {
       {ROWS.map((id) => {
         const value = usage[id];
         const percent = value === undefined ? undefined : Math.round(value);
-        const low = id === "ram" && graph.visible && LOW[look];
+        const low = id === "ram" && LOW[look];
         const usual = (id === "cpu" || look === "graph") && ACCENT_OR_BLUE;
         const color = percent !== undefined && percent >= HIGH ? HOT : usual;
         // These have a color for each tile or moment.
         const varied =
           (look === "cores" && id === "cpu") || (look === "led" && !low);
-        const line = look === "led" && !!low;
+        const oneLine = look === "led" && !!low;
         return (
           <div
             key={id}
@@ -224,64 +189,55 @@ export function System({ card }: Props) {
               title={titles[id]}
               align={text.align}
               words={
-                worded && (
-                  <Words
-                    name={ROW_NAMES[id]}
-                    percent={percent}
-                    color={color}
-                    look={look}
-                    label={label}
-                    number={number}
-                    digits={place === "beside" ? digits : undefined}
-                  />
-                )
+                <Words
+                  name={ROW_NAMES[id]}
+                  percent={percent}
+                  color={color}
+                  look={look}
+                  trim={text.trim}
+                  digits={place === "beside" ? digits : undefined}
+                />
               }
               note={
                 look === "cores" &&
-                label.visible &&
                 notes[id] && (
-                  <Part
-                    {...label.part}
-                    trim={false}
+                  <div
                     class={clsx(
                       // Cut short with "…" when larger text leaves it too little room.
-                      "min-w-0 whitespace-nowrap tabular-nums *:overflow-x-clip *:text-ellipsis [@container(width<10.5em)]:hidden [@container(height<2em)]:hidden",
+                      "min-w-0 tabular-nums opacity-70 [@container(width<10.5em)]:hidden [@container(height<2em)]:hidden",
+                      ONE_LINE,
                       SMALL_TEXT,
                     )}
                   >
                     {notes[id]}
-                  </Part>
+                  </div>
                 )
               }
             >
-              {graph.visible && (
-                <Part
-                  {...graph.part}
-                  class={clsx(
-                    "*:size-full",
-                    DRAWINGS[look],
-                    look === "led" &&
-                      (place === "beside"
-                        ? "flex-1 self-stretch"
-                        : line
-                          ? "w-full flex-none"
-                          : "w-full flex-1"),
-                    look === "hardware" &&
-                      (id === "cpu"
-                        ? "[--ratio:1]"
-                        : // As tall as the fan beside it.
-                          "[--ratio:1] [@container(aspect-ratio>1.5)]:[--ratio:1.35]"),
-                  )}
-                  style={{
-                    ...graph.part.style,
-                    ...(line && place === "below" && { height: `${pitch}px` }),
-                  }}
-                >
-                  <div class={clsx("size-full", varied ? usual : color)}>
-                    {drawing(id, line)}
-                  </div>
-                </Part>
-              )}
+              <div
+                class={clsx(
+                  DRAWINGS[look],
+                  varied ? usual : color,
+                  look === "led" &&
+                    (place === "beside"
+                      ? "flex-1 self-stretch"
+                      : oneLine
+                        ? "w-full flex-none"
+                        : "w-full flex-1"),
+                  look === "hardware" &&
+                    (id === "cpu"
+                      ? "[--ratio:1]"
+                      : // As tall as the fan beside it.
+                        "[--ratio:1] [@container(aspect-ratio>1.5)]:[--ratio:1.35]"),
+                )}
+                style={
+                  oneLine && place === "below"
+                    ? { height: `${pitch}px` }
+                    : undefined
+                }
+              >
+                {drawing(id, oneLine)}
+              </div>
             </Meter>
           </div>
         );
@@ -290,23 +246,13 @@ export function System({ card }: Props) {
   );
 }
 
-/** A part, which is on both rows. */
-interface Shown {
-  visible: boolean;
-  /** As a factor. */
-  size: number;
-  /** Line height, as a factor. */
-  lines: number;
-  part: Omit<ComponentProps<typeof Part>, "class" | "children">;
-}
-
 interface MeterProps {
   look: SystemLook;
   /** Only for the LED look. */
   place: Place;
   title: string;
   align: Align;
-  /** The name and the number; nothing when both are hidden. */
+  /** The name and the number. */
   words: ComponentChildren;
   /** Beside the number, when there is room. */
   note: ComponentChildren;
@@ -334,12 +280,7 @@ function Meter({
   if (look === "hardware")
     return (
       <div
-        class={clsx(
-          "flex size-full flex-col justify-center gap-[0.4em] [--room:100cqw] [@container(aspect-ratio>1.5)]:flex-row [@container(aspect-ratio>1.5)]:items-center! [@container(aspect-ratio>1.5)]:[justify-content:var(--side)] [@container(aspect-ratio>1.5)]:gap-[0.7em] [@container(aspect-ratio>1.5)]:[--tall:100cqh]",
-          words
-            ? "[--tall:calc(100cqh-var(--line)-0.4em)] [@container(aspect-ratio>1.5)]:[--room:calc(100cqw-5.5em)] [@container(width<4.6em)]:[--tall:calc(100cqh-2*var(--line)-0.4em)]"
-            : "[--tall:100cqh]",
-        )}
+        class="flex size-full flex-col justify-center gap-[0.4em] [--room:100cqw] [--tall:calc(100cqh-var(--line)-0.4em)] [@container(aspect-ratio>1.5)]:flex-row [@container(aspect-ratio>1.5)]:items-center! [@container(aspect-ratio>1.5)]:[justify-content:var(--side)] [@container(aspect-ratio>1.5)]:gap-[0.7em] [@container(aspect-ratio>1.5)]:[--room:calc(100cqw-5.5em)] [@container(aspect-ratio>1.5)]:[--tall:100cqh] [@container(width<4.6em)]:[--tall:calc(100cqh-2*var(--line)-0.4em)]"
         style={{ alignItems: FLEX[align], "--side": FLEX[align] }}
         title={title}
       >
@@ -359,19 +300,17 @@ function Meter({
       )}
       title={title}
     >
-      {words && (
-        <div
-          class={clsx(
-            "flex items-baseline gap-[0.5em]",
-            look === "led"
-              ? "flex-none"
-              : "w-full [@container(height<2em)]:w-auto",
-          )}
-        >
-          <div class="flex-[1_0_auto]">{words}</div>
-          {note}
-        </div>
-      )}
+      <div
+        class={clsx(
+          "flex items-baseline gap-[0.5em]",
+          look === "led"
+            ? "flex-none"
+            : "w-full [@container(height<2em)]:w-auto",
+        )}
+      >
+        <div class="flex-[1_0_auto]">{words}</div>
+        {note}
+      </div>
       {children}
     </div>
   );
@@ -383,104 +322,70 @@ interface WordsProps {
   percent: number | undefined;
   color: string | false;
   look: SystemLook;
-  label: Shown;
-  number: Shown;
+  trim: boolean;
   /** With lights beside it: takes the room of this many digits, so the lights of both rows start at the same place. */
   digits: number | undefined;
 }
 
-/** The name and the number, on one line; in graphs one above the other. Trimmed together: one alone would leave the line as high as it is. */
-function Words({
-  name,
-  percent,
-  color,
-  look,
-  label,
-  number,
-  digits,
-}: WordsProps) {
+/** The name and the number, on one line; in graphs one above the other. */
+function Words({ name, percent, color, look, trim, digits }: WordsProps) {
   const led = look === "led";
   const graph = look === "graph";
-  const room = led && number.visible ? digits : undefined;
-  // The line is as high as the number, or as the name without one.
-  const main = number.visible ? number : label;
-  const small = graph
-    ? "text-[length:max(11px,calc(0.58em*var(--k)))]"
-    : SMALL_TEXT;
-  const top = (graph && label.visible ? label : main).part.trim;
-  const bottom = main.part.trim;
   return (
     <div
       class={clsx(
         "flex-none leading-[calc(1.15*var(--lh))] tabular-nums",
-        top && bottom && "[text-box:trim-both_cap_alphabetic]",
-        top && !bottom && "[text-box:trim-start_cap_alphabetic]",
-        bottom && !top && "[text-box:trim-end_cap_alphabetic]",
-        !number.visible && small,
-        // Wide enough for "100%", so the graph doesn't move. In low cards everything is on one line.
-        graph &&
-          (number.visible
-            ? "w-[2.7em] [@container(height<2.05em)]:w-auto [@container(height<2.05em)]:whitespace-nowrap"
-            : "min-w-[2.4em] whitespace-nowrap"),
-        (look === "cores" || led) && "whitespace-nowrap",
+        trim && TRIM,
+        graph
+          ? // Wide enough for "100%", so the graph doesn't move. In low cards everything is on one line.
+            "w-[2.7em] [@container(height<2.05em)]:w-auto [@container(height<2.05em)]:whitespace-nowrap"
+          : look !== "hardware" && "whitespace-nowrap",
         // These digits stand on the line and fill it to the top: this puts them in its middle.
-        led && number.visible && !top && "relative top-[0.085em]",
-        led && number.visible && top && LED_TRIM,
+        led && (trim ? LED_TRIM : "relative top-[0.085em]"),
       )}
       style={{
-        "--lh": main.lines,
         paddingRight:
-          room !== undefined && percent !== undefined
-            ? `${(room - `${percent}`.length) * 0.82}em`
+          led && digits !== undefined && percent !== undefined
+            ? `${(digits - `${percent}`.length) * 0.82}em`
             : undefined,
       }}
     >
-      {label.visible && (
-        <Part
-          {...label.part}
-          trim={false}
+      <div
+        class={
+          graph
+            ? "text-[length:max(11px,0.58em)] [@container(height<2.05em)]:inline-block [@container(height<2.05em)]:w-[2.6em]"
+            : clsx(
+                "mr-[0.4em] inline-block opacity-70",
+                SMALL_TEXT,
+                // Above the number where there is no room beside it, also when this one would just fit.
+                look === "hardware" && "[@container(width<4.6em)]:block",
+                // "RAM" is a little wider than "CPU".
+                led && digits !== undefined && "min-w-[2.3em]",
+              )
+        }
+      >
+        {name}
+      </div>
+      <div
+        class={clsx(
+          "inline-block whitespace-nowrap",
+          graph && "[@container(height<2.05em)]:w-[2.6em]",
+        )}
+      >
+        <span
           class={clsx(
-            "leading-[calc(1.15*var(--lh))]",
-            graph && number.visible
-              ? "block [@container(height<2.05em)]:inline-block"
-              : "inline-block",
-            number.visible && small,
-            graph
-              ? number.visible && "[@container(height<2.05em)]:w-[2.6em]"
-              : number.visible && "mr-[0.4em]",
-            // Above the number where there is no room beside it, also when this one would just fit.
-            look === "hardware" && "[@container(width<4.6em)]:block",
-            // "RAM" is a little wider than "CPU".
-            led && digits !== undefined && "min-w-[2.3em]",
+            color,
+            led && "inline-block font-led leading-none font-normal",
           )}
         >
-          {name}
-        </Part>
-      )}
-      {number.visible && (
-        <Part
-          {...number.part}
-          trim={false}
-          class={clsx(
-            "inline-block leading-[calc(1.15*var(--lh))] whitespace-nowrap",
-            graph && "[@container(height<2.05em)]:w-[2.6em]",
-          )}
-        >
-          <span
-            class={clsx(
-              color,
-              led && "inline-block font-led leading-none font-normal",
-            )}
-          >
-            {percent === undefined ? "–" : led ? percent : `${percent}%`}
+          {percent === undefined ? "–" : led ? percent : `${percent}%`}
+        </span>
+        {led && percent !== undefined && (
+          <span class="ml-[0.2em] text-[length:max(11px,0.6em)] opacity-70 [@container(width<4.6em)]:hidden">
+            %
           </span>
-          {led && percent !== undefined && (
-            <span class="ml-[0.2em] text-[length:max(11px,0.6em)] opacity-70 [@container(width<4.6em)]:hidden">
-              %
-            </span>
-          )}
-        </Part>
-      )}
+        )}
+      </div>
     </div>
   );
 }
@@ -501,7 +406,7 @@ const Graph = ({ lines }: GraphProps) => (
     aria-hidden="true"
   >
     <path
-      class="opacity-15 [stroke:var(--frame)]"
+      class="opacity-15 [stroke:var(--text)]"
       d="M0 0H60M0 50H60M0 100H60"
       vector-effect="non-scaling-stroke"
     />
@@ -639,7 +544,7 @@ function Lights({ id, samples, value, pitch, line }: LightsProps) {
         stroke-linecap="round"
         stroke-dasharray={`0 ${pitch}`}
       >
-        <path class="opacity-12 [stroke:var(--frame)]" d={path(() => rows)} />
+        <path class="opacity-12 [stroke:var(--text)]" d={path(() => rows)} />
         <path d={path((i) => (hot[i] ? 0 : columns[i]))} />
         <path class={HOT} d={path((i) => (hot[i] ? columns[i] : 0))} />
       </svg>
@@ -685,7 +590,7 @@ function Fan({ value }: PictureProps) {
         viewBox="0 0 100 100"
         fill="currentColor"
       >
-        <g class="[color:var(--frame)]">
+        <g class="[color:var(--text)]">
           <rect
             x="1.5"
             y="1.5"
@@ -756,7 +661,7 @@ const Sticks = ({ value = 0, align }: SticksProps) => (
     {[0, 1].map((stick) => (
       <g key={stick} transform={`translate(0 ${stick * 52})`}>
         <path
-          class="[color:var(--frame)]"
+          class="[color:var(--text)]"
           d="M2 2H128V17a4 4 0 0 0 0 8V42H70V38H64V42H2V25a4 4 0 0 0 0-8Z"
           fill-opacity="0.09"
           stroke="currentColor"
@@ -765,7 +670,7 @@ const Sticks = ({ value = 0, align }: SticksProps) => (
         />
         {/* The contacts. */}
         <path
-          class="opacity-40 [color:var(--frame)]"
+          class="opacity-40 [color:var(--text)]"
           d="M6 37H62M72 37H126"
           stroke="currentColor"
           stroke-width="6"

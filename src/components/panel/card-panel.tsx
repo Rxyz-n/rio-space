@@ -1,8 +1,5 @@
-import { useRef } from "preact/hooks";
-
 import { linkImage } from "@/components/cards/link";
 import { FieldGrid } from "@/components/ui/field-grid";
-import { IconButton } from "@/components/ui/icon-button";
 import { NumberField } from "@/components/ui/number-field";
 import { Section } from "@/components/ui/section";
 import { Select } from "@/components/ui/select";
@@ -10,8 +7,7 @@ import { Separator } from "@/components/ui/separator";
 import type { Part } from "@/model/component";
 import { ownParts, TEXT_PARTS } from "@/model/component";
 import { CARD_NAMES, OVERFLOWS } from "@/model/constants";
-import type { PartId } from "@/model/parts";
-import { hasGap, hasParts, textValues } from "@/model/parts";
+import { hasGap, hasTrim } from "@/model/spacing";
 import type { Card, Doc, Style } from "@/model/types";
 import { resetCard, setStyle, setText } from "@/store/actions";
 import { BorderSection } from "./border-section";
@@ -21,7 +17,6 @@ import { FillsSection } from "./fills-section";
 import { FourSection } from "./four-section";
 import { GapSection } from "./gap-section";
 import { Panel } from "./index";
-import { PartsSections } from "./parts-sections";
 import { PositionSection } from "./position-section";
 import { ShadowSection } from "./shadow-section";
 import { TextSection } from "./text-section";
@@ -47,62 +42,22 @@ interface Props {
   card: Card;
   /** Called after the card's place or size is changed here. */
   onPlace: () => void;
-  /** Shows the parts of the widget instead of the card. */
-  inspecting: boolean;
-  /** The part picked on the card. */
-  part: PartId | null;
-  onInspect: (on: boolean) => void;
 }
 
-export function CardPanel({
-  doc,
-  card,
-  onPlace,
-  inspecting,
-  part,
-  onInspect,
-}: Props) {
-  const inspectButton = useRef<HTMLButtonElement>(null);
+export function CardPanel({ doc, card, onPlace }: Props) {
   const component = doc.components.find((c) => c.id === card.component);
   const own = component ? ownParts(card.style, component.style) : [];
   const { fills, text, border, radius, padding, shadow, ...style } = card.style;
   const set = (patch: Partial<Style>, key?: string) =>
     setStyle(card.id, patch, key);
   /** For a section that edits these parts: how to undo what was changed on this card, if anything was. */
-  const reset = (...parts: Part[]) => {
-    const changed = parts.filter((p) => own.includes(p));
-    return component && changed.length
-      ? () => resetCard(card.id, component, changed)
+  const reset = (...parts: Part[]) =>
+    component && parts.some((p) => own.includes(p))
+      ? () => resetCard(card.id, component, parts)
       : undefined;
-  };
-
-  const inspect = hasParts(card) && (
-    <IconButton
-      ref={inspectButton}
-      icon="inspect"
-      label="Edit parts"
-      pressed={inspecting}
-      onClick={() => onInspect(!inspecting)}
-    />
-  );
-  if (inspecting && hasParts(card))
-    return (
-      <Panel
-        title={`${CARD_NAMES[card.type]} parts`}
-        action={inspect}
-        onBack={() => {
-          // What has the focus goes away: keep the keyboard's place in the panel.
-          if (document.activeElement?.matches(":focus-visible"))
-            inspectButton.current!.focus();
-          onInspect(false);
-        }}
-      >
-        <PartsSections key={card.id} card={card} picked={part} />
-      </Panel>
-    );
 
   return (
-    <Panel title={CARD_NAMES[card.type]} action={inspect}>
+    <Panel title={CARD_NAMES[card.type]}>
       {/* Keyed so a name being typed doesn't carry over to another card. */}
       <ComponentSection
         key={card.id}
@@ -129,8 +84,9 @@ export function CardPanel({
       <Separator />
 
       <TextSection
-        values={textValues(card)}
+        text={text}
         showsColor={showsTextColor(card)}
+        showsTrim={hasTrim(card)}
         onReset={reset(...TEXT_PARTS)}
         onChange={(patch, key) => setText(card.id, patch, key && `text.${key}`)}
       />
@@ -144,7 +100,7 @@ export function CardPanel({
         onReset={reset("padding")}
         onChange={(next, key) => set({ padding: next }, `padding.${key}`)}
       />
-      {hasParts(card) && hasGap(card) && (
+      {hasGap(card) && (
         <GapSection
           gapX={style.gapX}
           gapY={style.gapY}

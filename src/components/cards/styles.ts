@@ -7,7 +7,13 @@ export const WHOLE_CARD =
 /** Cut short with "…" at the sides only, so that a trimmed line keeps its accents and tails. */
 export const ONE_LINE = "overflow-x-clip text-ellipsis whitespace-nowrap";
 
-/** For a trimmed part in LED_FONT: its digits are 1em tall, more than the capitals that the box is cut to. */
+/** Cuts a box to its letters: no room above the capitals and below the baseline. Chrome 133+; older versions keep the room. */
+export const TRIM = "[text-box:trim-both_cap_alphabetic]";
+/** Only above the first line, when another line follows. */
+export const TRIM_START = "[text-box:trim-start_cap_alphabetic]";
+/** Only below the last line. */
+export const TRIM_END = "[text-box:trim-end_cap_alphabetic]";
+/** For trimmed text in LED_FONT: its digits are 1em tall, more than the capitals that the box is cut to. */
 export const LED_TRIM =
   "supports-[text-box:trim-both_cap_alphabetic]:pt-[calc(1em-1cap)]";
 

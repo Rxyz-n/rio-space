@@ -10,7 +10,7 @@ interface ScrollListProps {
   children: ComponentChildren;
 }
 
-/** A list that scrolls when it is too long. The 6px scrollbar sits in the card's padding, away from the text. Without padding, the items are made narrower instead. `--in`: room on the other sides for the outline of a part, which would be cut off; the items stay where they are. */
+/** A list that scrolls when it is too long. The 6px scrollbar sits in the card's padding, away from the text. Without padding, the items are made narrower instead. `--in`: room on the other sides for the accents of trimmed text, which would be cut off; the items stay where they are. */
 export const ScrollList = ({
   class: layout,
   style,

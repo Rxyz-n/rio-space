@@ -8,7 +8,6 @@ import { Separator } from "@/components/ui/separator";
 import { TextField } from "@/components/ui/text-field";
 import {
   CLOCK_FACES,
-  DEFAULT_DATA,
   FOCUS_LOOKS,
   GAMES_LOOKS,
   GREETING_LOOKS,
@@ -64,10 +63,7 @@ export function ContentSection({ card }: Props) {
               label="Look"
               value={card.data.look}
               options={WEATHER_LOOKS}
-              // As in SystemFields: nothing changed on the parts is kept.
-              onChange={(look) =>
-                setData(card.id, { look, parts: DEFAULT_DATA.weather.parts })
-              }
+              onChange={(look) => setData(card.id, { look })}
             />
             <Separator />
             <TextField
@@ -130,7 +126,14 @@ export function ContentSection({ card }: Props) {
         // Keyed so a message about one card's files doesn't carry over to another card.
         <PicturesFields key={card.id} id={card.id} data={card.data} />
       )}
-      {card.type === "system" && <SystemFields id={card.id} data={card.data} />}
+      {card.type === "system" && (
+        <Select
+          label="Look"
+          value={card.data.look}
+          options={SYSTEM_LOOKS}
+          onChange={(look) => setData(card.id, { look })}
+        />
+      )}
       {card.type === "search" && (
         <div class="flex gap-2">
           <SearchIconField
@@ -181,8 +184,12 @@ function ClockFields({ id, data }: FieldsProps<"clock">) {
         label="Clock face"
         value={data.face}
         options={CLOCK_FACES}
-        // Like another component: nothing changed on the parts is kept.
-        onChange={(face) => set({ face, parts: DEFAULT_DATA.clock.parts })}
+        onChange={(face) => set({ face })}
+      />
+      <Checkbox
+        label="Show date"
+        checked={data.showDate}
+        onChange={(showDate) => set({ showDate })}
       />
       <Checkbox
         label="Show seconds"
@@ -243,18 +250,6 @@ function FocusFields({ id, data }: FieldsProps<"focus">) {
         )}
       </FieldGrid>
     </>
-  );
-}
-
-function SystemFields({ id, data }: FieldsProps<"system">) {
-  return (
-    <Select
-      label="Look"
-      value={data.look}
-      options={SYSTEM_LOOKS}
-      // Like another component: nothing changed on the parts is kept.
-      onChange={(look) => setData(id, { ...DEFAULT_DATA.system, look })}
-    />
   );
 }
 

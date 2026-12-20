@@ -7,7 +7,6 @@ import type {
   ClockFace,
   Component,
   CountdownLook,
-  CountdownPart,
   Fill,
   FocusLook,
   Frame,
@@ -110,11 +109,6 @@ export const GREETING_LOOKS: Record<GreetingLook, string> = {
   scene: "Scene",
 };
 
-/** Parts of a countdown that share one place on the card, in this order. Only their looks are apart. */
-export const COUNTDOWN_PAIRS: [CountdownPart, CountdownPart][] = [
-  ["title", "date"],
-  ["number", "unit"],
-];
 export const COUNTDOWN_LOOKS: Record<CountdownLook, string> = {
   number: "Number",
   timer: "Timer",
@@ -183,12 +177,9 @@ export const DEFAULT_DATA: CardData = {
   empty: {},
   clock: {
     face: "text",
+    showDate: true,
     seconds: false,
     hour12: false,
-    parts: [
-      { id: "time", visible: true, own: {} },
-      { id: "date", visible: true, own: {} },
-    ],
   },
   calendar: {},
   // An example to start from: the next New Year.
@@ -201,21 +192,10 @@ export const DEFAULT_DATA: CardData = {
         day: `${new Date().getFullYear() + 1}-01-01`,
       },
     ],
-    parts: [
-      { id: "title", visible: true, own: {} },
-      { id: "date", visible: true, own: {} },
-      { id: "number", visible: true, own: {} },
-      { id: "unit", visible: true, own: {} },
-    ],
   },
   weather: {
     look: "forecast",
     city: "",
-    parts: [
-      { id: "label", visible: true, own: {} },
-      { id: "temperature", visible: true, own: {} },
-      { id: "icon", visible: true, own: {} },
-    ],
   },
   greeting: { look: "scene", name: "" },
   link: { title: "", url: "", icon: "", showTitle: true },
@@ -227,19 +207,10 @@ export const DEFAULT_DATA: CardData = {
   pictures: { look: "full", images: [], every: "tab", shuffle: false },
   system: {
     look: "graph",
-    parts: [
-      { id: "label", visible: true, own: {} },
-      { id: "number", visible: true, own: {} },
-      { id: "graph", visible: true, own: {} },
-    ],
   },
   search: {
     icon: "magnifier",
     placeholder: "",
-    parts: [
-      { id: "icon", visible: true, own: {} },
-      { id: "text", visible: true, own: {} },
-    ],
   },
 };
 

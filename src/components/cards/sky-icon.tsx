@@ -62,19 +62,6 @@ const accentShade = ([top, bottom]: Shade): Shade => [
 ];
 const softAccent = (color: string) => `var(--card-accent-soft, ${color})`;
 
-/** The clouds and the fog in a chosen color too, still apart from what is in front of or behind them. */
-function tinted(colors: Colors, color: string): Colors {
-  const mix = (gray: string) => `color-mix(in oklab, ${color} 55%, ${gray})`;
-  const both = ([a, b]: Shade): Shade => [mix(a), mix(b)];
-  return {
-    ...colors,
-    cloud: both(colors.cloud),
-    farCloud: both(colors.farCloud),
-    stormCloud: both(colors.stormCloud),
-    fog: both(colors.fog),
-  };
-}
-
 export const CLOUD =
   "M16 47a11.2 11.2 0 0 1-.8-22.4A15.6 15.6 0 0 1 45 22.2 12.5 12.5 0 0 1 47.5 47Z";
 export const BOLT = "M38 36 23.5 53.5H32L28.5 67 45 48.5H36L41.5 36Z";
@@ -290,13 +277,11 @@ interface Props {
   day: boolean;
   /** Whether the card is light. */
   light: boolean;
-  /** Chosen for the icons: everything is in it, the clouds and the fog less so. */
-  color?: string;
   class: string;
 }
 
 /** Each thing in the sky has its own colors. The card's accent color goes to all but the clouds and the fog. */
-export function SkyIcon({ sky, name, day, light, color, class: size }: Props) {
+export function SkyIcon({ sky, name, day, light, class: size }: Props) {
   const colors = light ? ON_LIGHT : ON_DARK;
   return (
     <svg
@@ -309,11 +294,7 @@ export function SkyIcon({ sky, name, day, light, color, class: size }: Props) {
       aria-label={name}
     >
       <title>{name}</title>
-      <Drawing
-        sky={sky}
-        day={day}
-        colors={color ? tinted(colors, color) : colors}
-      />
+      <Drawing sky={sky} day={day} colors={colors} />
     </svg>
   );
 }

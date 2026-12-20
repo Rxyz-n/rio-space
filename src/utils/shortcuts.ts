@@ -18,11 +18,10 @@ export const SHORTCUTS = {
   ],
   // With Shift it belongs to the browser: the bookmarks bar.
   togglePanel: { keys: ["b"], mod: true },
-  /** Goes back from the parts of a card to the card, then deselects it, then leaves edit mode. */
+  /** Deselects the card, or leaves edit mode when none is selected. */
   back: { keys: ["Escape"] },
   cancelDrag: { keys: ["Escape"], shift: "any" },
   duplicate: { keys: ["d"], mod: true },
-  /** Hides a part of a card instead, when one is picked. */
   delete: { keys: ["Delete", "Backspace"] },
   /** Farther with Shift. */
   nudge: {
@@ -44,10 +43,6 @@ export const isShortcut = (e: KeyboardEvent, shortcut: Shortcut | Shortcut[]) =>
     );
 
 const isMac = navigator.platform.startsWith("Mac");
-
-/** Whether Ctrl is held while clicking, or ⌘ on a Mac, where Ctrl makes it a right click. */
-export const modHeld = (e: MouseEvent | KeyboardEvent) =>
-  isMac ? e.metaKey : e.ctrlKey;
 
 /** What to show for a shortcut: "Ctrl+Shift+Z", or "⇧⌘Z" on a Mac. */
 export function shortcutText(shortcut: Shortcut | Shortcut[], mac = isMac) {

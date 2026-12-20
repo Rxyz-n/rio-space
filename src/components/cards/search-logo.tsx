@@ -4,7 +4,7 @@ import { clsx } from "@/utils";
 
 interface Props {
   icon: string;
-  /** Its size. */
+  /** Its size and color. */
   class: string;
 }
 

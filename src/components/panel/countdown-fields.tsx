@@ -4,7 +4,7 @@ import { FieldInput } from "@/components/ui/field-input";
 import { IconButton } from "@/components/ui/icon-button";
 import { Select } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
-import { COUNTDOWN_LOOKS, DEFAULT_DATA } from "@/model/constants";
+import { COUNTDOWN_LOOKS } from "@/model/constants";
 import type { CardData, CountdownDate } from "@/model/types";
 import { setData } from "@/store/actions";
 import { newId } from "@/utils";
@@ -23,10 +23,7 @@ export function CountdownFields({ id, data: { look, dates } }: Props) {
         label="Look"
         value={look}
         options={COUNTDOWN_LOOKS}
-        // Like another component: nothing changed on the parts is kept.
-        onChange={(next) =>
-          setData(id, { look: next, parts: DEFAULT_DATA.countdown.parts })
-        }
+        onChange={(next) => setData(id, { look: next })}
       />
       <div class="mt-0.5 flex h-7 items-center justify-between text-dim">
         Dates
