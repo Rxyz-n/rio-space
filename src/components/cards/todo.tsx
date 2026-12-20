@@ -84,8 +84,11 @@ export function Todo({ card }: Props) {
           label={`Filter: ${TODO_FILTERS[filter]}`}
           trigger={<Icon name="filter" />}
           triggerClass={clsx(
-            "grid size-[2.4em] flex-none cursor-pointer place-items-center rounded-[0.6em] border-0 bg-current/10 p-0 hover:bg-current/20 active:bg-current/25 focus-visible:outline-2 focus-visible:outline-current [&>svg]:size-[1.1em] [&>svg]:fill-current",
-            filter === "all" ? "[&>svg]:opacity-70" : ACCENT_OR_YELLOW,
+            "grid size-[2.4em] flex-none cursor-pointer place-items-center rounded-[0.6em] border-0 bg-current/10 p-0 hover:bg-current/20 active:bg-current/25 focus-visible:outline-2 focus-visible:outline-current [&>svg]:size-[1.1em]",
+            // Filled in while filtering, so it doesn't only differ in color.
+            filter === "all"
+              ? "[&>svg]:opacity-70"
+              : clsx("[&>svg]:fill-current", ACCENT_OR_YELLOW),
           )}
           class="p-1"
         >
