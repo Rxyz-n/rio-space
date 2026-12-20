@@ -221,9 +221,13 @@ it("trim: set on the card for every part, unless a part differs", () => {
   const date = withDate(trimmed, { trim: false });
   expect(textValues(date).trim).toEqual([true, false]);
   expect(textValues(changeText(date, { trim: true })).trim).toEqual([true]);
+  const rect = { x: 0, y: 0, w: 300, h: 200 };
+  // Without parts, but all of it is text.
+  const greeting = createCard("greeting", rect);
+  expect(textValues(greeting).trim).toEqual([false]);
+  expect(textValues(changeText(greeting, { trim: true })).trim).toEqual([true]);
   // Other widgets can't be trimmed.
-  const note = createCard("note", { x: 0, y: 0, w: 300, h: 200 });
-  expect(textValues(note).trim).toEqual([]);
+  expect(textValues(createCard("note", rect)).trim).toEqual([]);
 });
 
 const searchCard = (icon: SearchIcon = "magnifier") => {

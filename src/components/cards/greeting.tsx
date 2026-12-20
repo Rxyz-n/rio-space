@@ -31,6 +31,8 @@ export function Greeting({ data, text }: Props) {
         class={clsx(
           "text-[length:calc(max(16px,min(100cqw/var(--w),62cqh))*var(--ts))] leading-[calc(1.2*var(--lh))] [overflow-wrap:anywhere]",
           scene && "relative max-w-[78%] @max-[70px]:hidden",
+          // Chrome 133+; older versions keep the room.
+          text.trim && "[text-box:trim-both_cap_alphabetic]",
         )}
         // In a scene, leaves room beside the words for the sun or moon. The smallest cards only show the scene.
         style={{ "--w": scene ? widthEm / 0.78 : widthEm }}

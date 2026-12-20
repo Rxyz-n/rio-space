@@ -142,7 +142,7 @@ export function textValues(card: Card) {
       lineHeight: [text.lineHeight],
       align: [text.align],
       valign: [text.valign],
-      trim: [],
+      trim: card.type === "greeting" ? [text.trim] : [],
     };
   const parts: WidgetPart<PartId>[] = card.data.parts;
   const withFont = parts.filter((p) => hasFont(card, p.id));
