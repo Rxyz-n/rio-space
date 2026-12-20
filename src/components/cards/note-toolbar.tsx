@@ -6,6 +6,7 @@ import { FieldBox } from "@/components/ui/field-box";
 import { Icon } from "@/components/ui/icon";
 import { Popover, PopoverItem } from "@/components/ui/popover";
 import { clsx, escapeHtml, safeUrl } from "@/utils";
+import { isDark } from "@/utils/style";
 
 /** Formatting where the caret is. */
 export interface Marks {
@@ -43,13 +44,6 @@ const ON_DARK = {
 
 /** Sizes of the <font> tag, the ones editing commands use. */
 const SIZES = { Small: "2", Normal: "3", Large: "5" };
-
-const isDark = (hex: string) => {
-  const [r, g, b] = [1, 3, 5].map((i) =>
-    Number.parseInt(hex.slice(i, i + 2), 16),
-  );
-  return r * 0.299 + g * 0.587 + b * 0.114 < 128;
-};
 
 const NEW_TABLE = `<table><tbody>${`<tr>${"<td><br></td>".repeat(3)}</tr>`.repeat(2)}</tbody></table><div><br></div>`;
 
@@ -183,13 +177,12 @@ const Tool = ({ label, pressed, onClick, children }: ToolProps) => (
   </button>
 );
 
-const Letter = ({
-  class: extra,
-  children,
-}: {
+interface LetterProps {
   class?: string;
   children: string;
-}) => (
+}
+
+const Letter = ({ class: extra, children }: LetterProps) => (
   <span class={clsx("font-serif text-[14px]/none font-normal", extra)}>
     {children}
   </span>
@@ -260,13 +253,9 @@ function LinkTool({ link, selected, run }: LinkToolProps) {
                 </Button>
               </>
             )}
-            <button
-              type="submit"
-              disabled={!url}
-              class="ml-auto h-7 cursor-pointer rounded-md border-0 bg-accent px-2.5 font-semibold text-on-accent hover:bg-accent/90 active:bg-accent/80 disabled:pointer-events-none disabled:opacity-50 focus-ring outline-offset-1"
-            >
+            <Button submit variant="primary" class="ml-auto" disabled={!url}>
               {link ? "Save" : "Add"}
-            </button>
+            </Button>
           </div>
         </form>
       )}
@@ -294,7 +283,13 @@ const TABLE_EDITS: Record<
   },
 };
 
-function TableTool({ cell, run }: { cell: HTMLTableCellElement; run: Run }) {
+interface TableToolProps {
+  /** Where the caret is. */
+  cell: HTMLTableCellElement;
+  run: Run;
+}
+
+function TableTool({ cell, run }: TableToolProps) {
   const table = cell.closest("table")!;
   const replace = (edit?: (typeof TABLE_EDITS)[string]) => {
     const copy = table.cloneNode(true) as HTMLTableElement;

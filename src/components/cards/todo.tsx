@@ -16,15 +16,7 @@ import type { CardData, CardOf, Task, TodoFilter } from "@/model/types";
 import { write } from "@/store";
 import { clsx, newId } from "@/utils";
 import { AddBox, DeleteButton, ItemEditor, ScrollList } from "./list-parts";
-
-/** Mixed with the card's text color, so they stay readable on light and dark cards. */
-const RED = "text-[color-mix(in_oklab,#ff5a52_var(--tint),currentcolor)]";
-const ORANGE = "text-[color-mix(in_oklab,#ff9f2e_var(--tint),currentcolor)]";
-const YELLOW = "text-[color-mix(in_oklab,#e3bf3c_var(--tint),currentcolor)]";
-
-/** The card's accent color, or YELLOW until one is chosen. */
-const ACCENT =
-  "text-[color:var(--card-accent,color-mix(in_oklab,#e3bf3c_var(--tint),currentcolor))]";
+import { ACCENT_OR_YELLOW, ORANGE, RED, YELLOW } from "./styles";
 
 const PRIORITY_COLOR = { 1: RED, 2: ORANGE, 3: "opacity-70" };
 
@@ -78,7 +70,10 @@ export function Todo({ card }: Props) {
         >
           {open > 0 && (
             <span
-              class={clsx("text-[0.85em] font-semibold tabular-nums", ACCENT)}
+              class={clsx(
+                "text-[0.85em] font-semibold tabular-nums",
+                ACCENT_OR_YELLOW,
+              )}
               title={`${open} to do`}
             >
               {open}
@@ -90,7 +85,7 @@ export function Todo({ card }: Props) {
           trigger={<Icon name="filter" />}
           triggerClass={clsx(
             "grid size-[2.4em] flex-none cursor-pointer place-items-center rounded-[0.6em] border-0 bg-current/10 p-0 hover:bg-current/20 active:bg-current/25 focus-visible:outline-2 focus-visible:outline-current [&>svg]:size-[1.1em] [&>svg]:fill-current",
-            filter === "all" ? "[&>svg]:opacity-70" : ACCENT,
+            filter === "all" ? "[&>svg]:opacity-70" : ACCENT_OR_YELLOW,
           )}
           class="p-1"
         >
@@ -182,8 +177,14 @@ const Check = ({ task, onChange }: CheckProps) => (
   </span>
 );
 
+interface DetailsProps {
+  task: Task;
+  /** Today, YYYY-MM-DD. */
+  now: string;
+}
+
 /** Priority and date, under the title. */
-function Details({ task, now }: { task: Task; now: string }) {
+function Details({ task, now }: DetailsProps) {
   const { priority, due, done } = task;
   if (!priority && !due) return null;
   const dueColor = due < now ? RED : due === now ? YELLOW : "opacity-70";

@@ -17,7 +17,12 @@ export function Background({ fills }: Props) {
   );
   const [ready, setReady] = useState(!late.length);
   useEffect(() => {
-    if (!ready) decodeImages(late).then(() => setReady(true));
+    if (ready) return;
+    let active = true;
+    decodeImages(late).then(() => active && setReady(true));
+    return () => {
+      active = false;
+    };
   }, []);
   if (!ready) return null;
   return (

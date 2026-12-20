@@ -1,13 +1,10 @@
 import { useSystem } from "@/hooks/use-system";
 import { graphPoints, memoryText, ramUsage } from "@/model/system";
 import { clsx } from "@/utils";
+import { ACCENT_OR_BLUE, RED } from "./styles";
 
 /** Percent from which the number and the graph turn red. */
 const HIGH = 90;
-/** Colors of a number and its graph: the card's accent color, or blue until one is chosen. Blue and red are mixed with the text color to stay readable on light and dark cards. */
-const ACCENT =
-  "text-[color:var(--card-accent,color-mix(in_oklab,var(--color-accent)_var(--tint),currentcolor))]";
-const RED = "text-[color-mix(in_oklab,#ff5a52_var(--tint),currentcolor)]";
 
 /** Processor and memory usage over the last minute. */
 export function System() {
@@ -41,7 +38,7 @@ interface MeterProps {
 
 function Meter({ name, title, value, points }: MeterProps) {
   const percent = value === undefined ? undefined : Math.round(value);
-  const color = percent !== undefined && percent >= HIGH ? RED : ACCENT;
+  const color = percent !== undefined && percent >= HIGH ? RED : ACCENT_OR_BLUE;
   const line = points.map((p) => p.join()).join(" ");
   return (
     <div class="flex min-h-0 flex-1 items-center gap-[4cqw]" title={title}>

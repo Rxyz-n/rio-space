@@ -3,16 +3,13 @@ import type { Upcoming } from "@/model/countdown";
 import { timeLeft, unitOf, upcoming } from "@/model/countdown";
 import { toDate, toDay } from "@/model/todo";
 import type { CardData } from "@/model/types";
-import { clsx } from "@/utils";
+import { clsx, two } from "@/utils";
 import { ScrollList } from "./list-parts";
+import { ACCENT_OR_YELLOW } from "./styles";
 
 /** Days from which a date in the list stands out. */
 const SOON = 7;
-/** The card's accent color; until one is chosen, yellow mixed with the text color, to stay readable on light and dark cards. */
-const YELLOW =
-  "text-[color:var(--card-accent,color-mix(in_oklab,#e3bf3c_var(--tint),currentcolor))]";
 
-const two = (n: number) => String(n).padStart(2, "0");
 const dateFormat = new Intl.DateTimeFormat("en-GB", {
   weekday: "short",
   day: "numeric",
@@ -61,7 +58,11 @@ export function Countdown({ data }: Props) {
   );
 }
 
-function Days({ days }: { days: number }) {
+interface DaysProps {
+  days: number;
+}
+
+function Days({ days }: DaysProps) {
   const number = days ? two(Math.abs(days)) : "Today";
   const unit = days ? unitOf(days) : "";
   // Estimated widths in em, so the text always fits the card.
@@ -73,7 +74,7 @@ function Days({ days }: { days: number }) {
         days
           ? "leading-[calc(0.95*var(--lh))]"
           : // Taller, for the tail of the "y".
-            `leading-[calc(1.2*var(--lh))] ${YELLOW}`,
+            clsx("leading-[calc(1.2*var(--lh))]", ACCENT_OR_YELLOW),
       )}
       style={{
         "--n": numberEm,
@@ -94,8 +95,13 @@ function Days({ days }: { days: number }) {
 
 const UNITS = ["days", "hours", "min", "sec"];
 
+interface TimerProps {
+  /** In the order of UNITS. */
+  parts: number[];
+}
+
 /** Narrow cards only show the days and hours, the smallest only the days. */
-const Timer = ({ parts }: { parts: number[] }) => (
+const Timer = ({ parts }: TimerProps) => (
   <div
     class="grid grid-cols-4 gap-[max(6px,2.8cqw)] text-center text-[length:calc(min(12cqw/var(--fit),19cqh)*var(--ts))] @max-[200px]:grid-cols-2 @max-[200px]:text-[length:calc(min(25cqw/var(--fit),28cqh)*var(--ts))] @max-[70px]:grid-cols-1 @max-[70px]:text-[length:calc(min(50cqw/var(--fit),60cqh)*var(--ts))]"
     // From 3 digits, the days need smaller text to fit their box.
@@ -121,8 +127,12 @@ const Timer = ({ parts }: { parts: number[] }) => (
   </div>
 );
 
+interface ListProps {
+  events: Upcoming[];
+}
+
 /** Every date. The numbers share a column as wide as the widest one. */
-const List = ({ events }: { events: Upcoming[] }) => (
+const List = ({ events }: ListProps) => (
   <ScrollList class="grid h-full grid-cols-[auto_1fr_auto] content-start gap-x-[0.7em] gap-y-[0.4em] text-[length:calc(15px*var(--ts))] leading-[calc(1.35*var(--lh))] @max-[180px]:grid-cols-[auto_1fr] @max-[180px]:gap-x-[0.5em] @max-[180px]:text-[length:calc(13px*var(--ts))] @max-[70px]:gap-x-0 @max-[70px]:text-[length:calc(11px*var(--ts))]">
     {events.map(({ id, title, day, days }) => (
       <li
@@ -136,7 +146,7 @@ const List = ({ events }: { events: Upcoming[] }) => (
         <span
           class={clsx(
             "text-start text-[1.9em] @max-[180px]:text-[1.5em] leading-[calc(1.2*var(--lh))] tabular-nums medium-stroke",
-            days >= 0 && days <= SOON ? YELLOW : "card-accent",
+            days >= 0 && days <= SOON ? ACCENT_OR_YELLOW : "card-accent",
           )}
         >
           {two(Math.abs(days))}
@@ -154,7 +164,7 @@ const List = ({ events }: { events: Upcoming[] }) => (
         <span
           class={clsx(
             "text-end text-[0.83em] @max-[180px]:hidden",
-            days ? "opacity-70" : YELLOW,
+            days ? "opacity-70" : ACCENT_OR_YELLOW,
           )}
         >
           {days ? unitOf(days) : "Today"}

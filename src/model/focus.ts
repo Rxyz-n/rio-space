@@ -1,3 +1,4 @@
+import { two } from "@/utils";
 import type { CardData } from "./types";
 
 /** Longest round or break, in minutes: the time left always has two digits for them. */
@@ -85,8 +86,6 @@ export const skip = (run: Run, settings: Settings, now: number): Run => {
   const next = waiting(stepAfter(run.step, settings.rounds));
   return run.end ? start(next, settings, now) : next;
 };
-
-const two = (n: number) => String(n).padStart(2, "0");
 
 /** Minutes and seconds, rounded up so that it shows 00:00 only once it is over. */
 export function leftText(ms: number) {

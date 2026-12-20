@@ -31,6 +31,8 @@ interface Props {
   disabled?: boolean;
   /** Id of the menu this button opens, instead of `onClick`. */
   menu?: string;
+  /** Submits the form it is in, instead of `onClick`. */
+  submit?: boolean;
   onClick?: () => void;
   children: ComponentChildren;
 }
@@ -45,13 +47,14 @@ export function Button({
   pressed,
   disabled,
   menu,
+  submit,
   onClick,
   children,
 }: Props) {
   return (
     <button
       ref={ref}
-      type="button"
+      type={submit ? "submit" : "button"}
       class={clsx(
         "inline-flex shrink-0 cursor-pointer items-center justify-center gap-1 rounded-md font-medium whitespace-nowrap transition-colors motion-reduce:transition-none disabled:pointer-events-none disabled:opacity-50 focus-ring outline-offset-1",
         VARIANTS[variant],

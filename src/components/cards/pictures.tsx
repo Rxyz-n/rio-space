@@ -27,12 +27,13 @@ import {
   tileBox,
   wholeBox,
 } from "@/model/pictures";
-import type { CardOf, ImageFill } from "@/model/types";
+import type { CardOf, ImageFill, PicturesLook } from "@/model/types";
 import { CARD_SIDE, imageSize, imageUrl } from "@/services/images";
 import { addPictures, setData } from "@/store/actions";
 import { clsx } from "@/utils";
 import { fillCss } from "@/utils/style";
 import { ACTION, Message } from "./message";
+import { WHOLE_CARD } from "./styles";
 
 /** Dark whatever the card's colors, so that it reads over any picture. */
 const PLATE = "h-7 rounded-lg bg-shade/72 font-ui text-xs text-ink";
@@ -157,7 +158,7 @@ function Full({ pictures, edited, step, seed }: FullProps) {
   const go = (by: number) => setTurn({ turn: turn + by, side: by });
   const at = step + turn;
   return (
-    <div class="group absolute inset-[calc(-1*var(--pt))_calc(-1*var(--pr))_calc(-1*var(--pb))_calc(-1*var(--pl))] overflow-clip [container-type:size]">
+    <div class={clsx("group [container-type:size]", WHOLE_CARD)}>
       <Changing
         picture={
           pictures.find((p) => p.image === edited) ??
@@ -202,7 +203,7 @@ const Arrow = ({ icon, label, onClick }: ArrowProps) => (
 );
 
 interface ManyProps {
-  look: "grid" | "panels" | "accordion";
+  look: Exclude<PicturesLook, "full">;
   /** Every picture, the one to show first at the start. */
   pictures: ImageFill[];
   /** See FullProps. */
@@ -303,7 +304,13 @@ interface LargeProps {
 function Large({ picture, tile, size, open, onClose, onClosed }: LargeProps) {
   const button = useRef<HTMLButtonElement>(null);
   const [natural, setNatural] = useState<Size | null>(null);
-  useEffect(() => void imageSize(picture.image).then(setNatural), []);
+  useEffect(() => {
+    let active = true;
+    imageSize(picture.image).then((found) => active && setNatural(found));
+    return () => {
+      active = false;
+    };
+  }, []);
   useEffect(() => {
     if (!button.current) return;
     if (open) return button.current.focus();
@@ -430,7 +437,11 @@ function Panel({ points, onClick, children }: PanelProps) {
   return (
     <button
       type="button"
-      class={clsx(shape, ZOOM, "group cursor-pointer border-0 outline-none active:opacity-80")}
+      class={clsx(
+        shape,
+        ZOOM,
+        "group cursor-pointer border-0 outline-none active:opacity-80",
+      )}
       style={style}
       title="Another picture"
       aria-label="Another picture"

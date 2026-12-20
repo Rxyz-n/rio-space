@@ -14,14 +14,11 @@ import type { CardData, CardOf, ProgressItem } from "@/model/types";
 import { write } from "@/store";
 import { clsx, newId } from "@/utils";
 import { AddBox, DeleteButton, ItemEditor, ScrollList } from "./list-parts";
+import { BUTTON } from "./message";
+import { ACCENT_OR_BLUE } from "./styles";
 
 /** With more episodes than this, blocks would be too thin to count: a bar is shown instead. */
 const MAX_BLOCKS = 30;
-/** The card's accent color; until one is chosen, blue mixed with the text color, to stand out on light and dark cards. */
-const ACCENT =
-  "text-[color:var(--card-accent,color-mix(in_oklab,var(--color-accent)_var(--tint),currentcolor))]";
-const BUTTON =
-  "cursor-pointer border-0 bg-current/12 py-0 hover:bg-current/22 active:bg-current/30 focus-visible:outline-2 focus-visible:outline-current";
 const TITLE_BUTTON =
   "rounded-sm border-0 bg-transparent p-0 [text-align:inherit] [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-current";
 /** Title of a finished item, as in the To-do widget. */
@@ -182,7 +179,7 @@ function Row({ item, blocks, actions }: RowProps) {
             type="button"
             class={clsx(
               BUTTON,
-              "grid size-[max(24px,1.75em)] place-items-center rounded-[0.5em] px-0 [&>svg]:size-[1.1em]",
+              "grid size-[max(24px,1.75em)] place-items-center p-0 [&>svg]:size-[1.1em]",
             )}
             title="One more"
             aria-label={`One more: ${title}`}
@@ -236,7 +233,11 @@ const TitleLine = ({
   </div>
 );
 
-const Count = ({ item }: { item: ProgressItem }) => (
+interface CountProps {
+  item: ProgressItem;
+}
+
+const Count = ({ item }: CountProps) => (
   <span
     class={clsx(
       "text-[0.9em] whitespace-nowrap tabular-nums",
@@ -265,7 +266,7 @@ function Meter({ item, blocks }: Pick<RowProps, "item" | "blocks">) {
             key={i}
             class={clsx(
               "h-[0.5em] flex-1 rounded-[1.5px]",
-              i < done ? clsx("bg-current", ACCENT) : "bg-current/16",
+              i < done ? clsx("bg-current", ACCENT_OR_BLUE) : "bg-current/16",
             )}
           />
         ))}
@@ -281,7 +282,7 @@ function Meter({ item, blocks }: Pick<RowProps, "item" | "blocks">) {
       aria-hidden="true"
     >
       <div
-        class={clsx("h-full rounded-[inherit] bg-current", ACCENT)}
+        class={clsx("h-full rounded-[inherit] bg-current", ACCENT_OR_BLUE)}
         style={{ width: `${total && (done / total) * 100}%` }}
       />
     </div>
@@ -376,7 +377,7 @@ function UpNext({ item, others, actions, onPick, children }: UpNextProps) {
                 class={clsx(
                   BUTTON,
                   ACTION,
-                  "rounded-[0.5em] px-[0.75em] [@container(width<16em)]:px-0",
+                  "px-[0.75em] py-0 [@container(width<16em)]:px-0",
                 )}
                 title="One more"
                 aria-label={`One more: ${title}`}

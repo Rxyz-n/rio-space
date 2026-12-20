@@ -1,9 +1,8 @@
 import { useNow } from "@/hooks/use-now";
 import { LED_FONT } from "@/model/constants";
 import type { CardData } from "@/model/types";
-import { clsx } from "@/utils";
+import { clsx, two } from "@/utils";
 
-const two = (n: number) => String(n).padStart(2, "0");
 const dateFormat = new Intl.DateTimeFormat("en-US", {
   weekday: "long",
   day: "numeric",

@@ -12,7 +12,11 @@ export function Fills({ fills }: Props) {
   );
 }
 
-function FillLayer({ fill }: { fill: Fill }) {
+interface FillLayerProps {
+  fill: Fill;
+}
+
+function FillLayer({ fill }: FillLayerProps) {
   const url = useImage(fill.type === "image" ? fill.image : "");
   return (
     <div

@@ -5,6 +5,9 @@ export const clamp = (n: number, min: number, max: number) =>
 export const clsx = (...classes: (string | false | undefined)[]) =>
   classes.filter(Boolean).join(" ");
 
+/** At least two digits: 7 becomes "07". */
+export const two = (n: number) => String(n).padStart(2, "0");
+
 export type Obj = Record<string, unknown>;
 /** Reads untrusted data as an object; {} if it isn't one. */
 export const obj = (v: unknown): Obj =>

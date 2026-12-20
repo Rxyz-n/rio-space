@@ -80,7 +80,11 @@ export function Weather({ data }: Props) {
 /** Lines that need a card tall enough for more than the temperature. */
 const ROOMY = "truncate [@container(height<70px)]:hidden";
 
-const Message = ({ text }: { text: string }) => (
+interface MessageProps {
+  text: string;
+}
+
+const Message = ({ text }: MessageProps) => (
   <div class="text-[length:calc(15px*var(--ts))] leading-[calc(1.3*var(--lh))]">
     {text}
   </div>

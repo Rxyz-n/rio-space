@@ -13,12 +13,13 @@ import {
 } from "@/model/focus";
 import type { CardData } from "@/model/types";
 import { clamp, clsx } from "@/utils";
+import { BUTTON } from "./message";
+import { ACCENT_OR_BLUE, WHOLE_CARD } from "./styles";
 
-/** The card's accent color; until one is chosen, blue mixed with the text color, to stand out on light and dark cards. */
-const ACCENT =
-  "text-[color:var(--card-accent,color-mix(in_oklab,var(--color-accent)_var(--tint),currentcolor))]";
-const BUTTON =
-  "flex-none cursor-pointer place-items-center rounded-[0.5em] border-0 bg-current/12 p-0 hover:bg-current/22 active:bg-current/30 focus-visible:outline-2 focus-visible:outline-current [&>svg]:size-[1.07em]";
+const ICON_BUTTON = clsx(
+  BUTTON,
+  "flex-none place-items-center p-0 [&>svg]:size-[1.07em]",
+);
 const SQUARE = "size-[max(24px,2.1em)]";
 /** The row of buttons, for cards with room for it; the others have a small button at the top. */
 const ROOMY =
@@ -74,7 +75,7 @@ export function Focus({ id, data, font }: Props) {
       </Toggle>
       <button
         type="button"
-        class={clsx(BUTTON, SQUARE, ROOMY, "grid")}
+        class={clsx(ICON_BUTTON, SQUARE, ROOMY, "grid")}
         title={isFocus(step) ? "Skip to the break" : "Skip the break"}
         aria-label={isFocus(step) ? "Skip to the break" : "Skip the break"}
         onClick={timer.skip}
@@ -114,7 +115,10 @@ export function Focus({ id, data, font }: Props) {
                 aria-hidden="true"
               >
                 <div
-                  class={clsx("h-full rounded-[inherit] bg-current", ACCENT)}
+                  class={clsx(
+                    "h-full rounded-[inherit] bg-current",
+                    ACCENT_OR_BLUE,
+                  )}
                   style={{ width: `${done * 100}%` }}
                 />
               </div>
@@ -160,7 +164,7 @@ const Toggle = ({ running, mini, onClick, children }: ToggleProps) => {
     <button
       type="button"
       class={clsx(
-        BUTTON,
+        ICON_BUTTON,
         mini
           ? clsx("grid [@container(height<5.4em)]:order-last", SQUARE, TIGHT)
           : clsx(
@@ -199,7 +203,7 @@ function Blocks({ length, spent }: BlocksProps) {
           class="overflow-hidden rounded-[min(4px,1.6cqh)] bg-current/16"
         >
           <span
-            class={clsx("block h-full bg-current", ACCENT)}
+            class={clsx("block h-full bg-current", ACCENT_OR_BLUE)}
             style={{ width: `${clamp(spent / 60_000 - i, 0, 1) * 100}%` }}
           />
         </span>
@@ -218,10 +222,7 @@ interface WaterProps {
 /** Fills the whole card, padding included, from the bottom up. */
 const Water = ({ level, still }: WaterProps) => (
   <div
-    class={clsx(
-      "pointer-events-none absolute inset-[calc(-1*var(--pt))_calc(-1*var(--pr))_calc(-1*var(--pb))_calc(-1*var(--pl))] overflow-clip",
-      ACCENT,
-    )}
+    class={clsx("pointer-events-none", WHOLE_CARD, ACCENT_OR_BLUE)}
     aria-hidden="true"
   >
     <div

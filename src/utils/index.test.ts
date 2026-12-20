@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { clsx, safeUrl, textToHtml } from ".";
+import { clsx, safeUrl, textToHtml, two } from ".";
 
 it("clsx: joins class names and skips empty ones", () => {
   expect(clsx("a b", false, undefined, "", "c")).toBe("a b c");
   expect(clsx(false)).toBe("");
+});
+
+it("two: pads to two digits, keeps longer numbers", () => {
+  expect([0, 7, 12, 123].map(two)).toEqual(["00", "07", "12", "123"]);
 });
 
 describe("safeUrl", () => {

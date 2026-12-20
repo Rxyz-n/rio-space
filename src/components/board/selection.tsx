@@ -12,10 +12,10 @@ const HANDLES: Record<Handle, string> = {
   s: "-bottom-2.5 left-0 h-5 w-full cursor-ns-resize",
   e: "top-0 -right-2.5 h-full w-5 cursor-ew-resize",
   w: "top-0 -left-2.5 h-full w-5 cursor-ew-resize",
-  ne: `${CORNER} -top-1.5 -right-1.5 cursor-nesw-resize`,
-  nw: `${CORNER} -top-1.5 -left-1.5 cursor-nwse-resize`,
-  se: `${CORNER} -right-1.5 -bottom-1.5 cursor-nwse-resize`,
-  sw: `${CORNER} -bottom-1.5 -left-1.5 cursor-nesw-resize`,
+  ne: clsx(CORNER, "-top-1.5 -right-1.5 cursor-nesw-resize"),
+  nw: clsx(CORNER, "-top-1.5 -left-1.5 cursor-nwse-resize"),
+  se: clsx(CORNER, "-right-1.5 -bottom-1.5 cursor-nwse-resize"),
+  sw: clsx(CORNER, "-bottom-1.5 -left-1.5 cursor-nesw-resize"),
 };
 
 interface Props {

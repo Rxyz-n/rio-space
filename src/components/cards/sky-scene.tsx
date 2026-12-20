@@ -1,5 +1,6 @@
 import type { Align } from "@/model/types";
 import { clsx } from "@/utils";
+import { WHOLE_CARD } from "./styles";
 
 interface Scene {
   /** From top to bottom. Dark enough for light text to reach a contrast of 4.5:1 without a shadow; so are the hills. */
@@ -72,7 +73,7 @@ export function SkyScene({ hour, align }: Props) {
   const { sky, hills, orb, low, night } = sceneAt(hour);
   return (
     <div
-      class="pointer-events-none absolute inset-[calc(-1*var(--pt))_calc(-1*var(--pr))_calc(-1*var(--pb))_calc(-1*var(--pl))] overflow-clip"
+      class={clsx("pointer-events-none", WHOLE_CARD)}
       style={{ background: `linear-gradient(${sky.join(", ")})` }}
     >
       {night && (

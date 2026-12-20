@@ -17,7 +17,7 @@ import {
   WIDGET_NAMES,
 } from "@/model/constants";
 import { MAX_MINUTES, MAX_ROUNDS } from "@/model/focus";
-import type { Card, CardData } from "@/model/types";
+import type { Card, CardData, CardType } from "@/model/types";
 import { setData, setFocus, setWidget } from "@/store/actions";
 import { safeUrl } from "@/utils";
 import { AddDelete } from "./add-delete";
@@ -153,7 +153,13 @@ const Credit = ({ href, children }: CreditProps) => (
   </a>
 );
 
-function ClockFields({ id, data }: { id: string; data: CardData["clock"] }) {
+interface FieldsProps<T extends CardType> {
+  /** The card's id. */
+  id: string;
+  data: CardData[T];
+}
+
+function ClockFields({ id, data }: FieldsProps<"clock">) {
   const set = (patch: Partial<CardData["clock"]>) => setData(id, patch);
   return (
     <>
@@ -184,9 +190,9 @@ function ClockFields({ id, data }: { id: string; data: CardData["clock"] }) {
   );
 }
 
-function FocusFields({ id, data }: { id: string; data: CardData["focus"] }) {
+function FocusFields({ id, data }: FieldsProps<"focus">) {
   const number = (
-    key: "work" | "rest" | "longRest" | "rounds",
+    key: Exclude<keyof CardData["focus"], "look">,
     tag: string,
     label: string,
     max = MAX_MINUTES,
@@ -230,7 +236,7 @@ function FocusFields({ id, data }: { id: string; data: CardData["focus"] }) {
   );
 }
 
-function LinkFields({ id, data }: { id: string; data: CardData["link"] }) {
+function LinkFields({ id, data }: FieldsProps<"link">) {
   const set = (patch: Partial<CardData["link"]>) => setData(id, patch);
   return (
     <>

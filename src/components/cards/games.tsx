@@ -12,12 +12,10 @@ import type { CardData } from "@/model/types";
 import { clsx } from "@/utils";
 import { ScrollList } from "./list-parts";
 import { ACTION, BUTTON, Message } from "./message";
+import { ORANGE } from "./styles";
 
 /** Days left from which a game stands out. */
 const SOON = 2;
-/** Mixed with the text color, to stay readable on light and dark cards. */
-const ORANGE =
-  "text-[color-mix(in_oklab,#ff9f2e_var(--tint),currentcolor)] font-semibold";
 const FOCUS =
   "rounded-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-current";
 
@@ -70,8 +68,12 @@ export function Games({ data }: Props) {
   );
 }
 
+interface LookProps {
+  games: Offer[];
+}
+
 /** The smallest cards have no room for the pictures, nor narrow ones for the shop and the price. */
-const List = ({ games }: { games: Offer[] }) => (
+const List = ({ games }: LookProps) => (
   <ScrollList class="flex h-full flex-col gap-[1.2em] [@container(width<13.4em)]:gap-[0.85em]">
     {games.map((game) => (
       <li key={game.id} class="flex-none">
@@ -97,7 +99,7 @@ const List = ({ games }: { games: Offer[] }) => (
   </ScrollList>
 );
 
-const Covers = ({ games }: { games: Offer[] }) => (
+const Covers = ({ games }: LookProps) => (
   <ScrollList class="grid h-full grid-cols-[repeat(auto-fill,minmax(min(7.4em,100%),1fr))] content-start gap-x-[0.8em] gap-y-[0.85em]">
     {games.map((game) => (
       <li key={game.id} class="min-w-0">
@@ -116,7 +118,7 @@ const Covers = ({ games }: { games: Offer[] }) => (
 );
 
 /** One game at a time. Short cards have the picture beside the text, the smallest only the text. */
-function Spotlight({ games }: { games: Offer[] }) {
+function Spotlight({ games }: LookProps) {
   /** `turn` counts the arrow presses, forward minus back; `step`: the last one, 0 before any. */
   const [{ id, turn, step }, setShown] = useState({
     id: games[0].id,
@@ -268,7 +270,9 @@ interface AboutProps {
 /** The days left come first, so a narrow card doesn't cut them off. */
 const About = ({ game, shop, children }: AboutProps) => (
   <span class="block truncate text-[0.83em]">
-    <span class={game.days <= SOON ? ORANGE : "opacity-70"}>
+    <span
+      class={game.days <= SOON ? clsx(ORANGE, "font-semibold") : "opacity-70"}
+    >
       {leftText(game.days)}
     </span>
     {game.shop && <span class={clsx("opacity-70", shop)}> · {game.shop}</span>}
