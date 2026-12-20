@@ -86,7 +86,7 @@ export function rememberBackground(id: string, css: string) {
   else localStorage.removeItem(`ui.background.${id}`);
 }
 
-/** Runs `update`, which shows another page, and lets the old one fade into it: see ::view-transition in style.css. `side`: where the new one comes from, -1 left, 1 right, 0 neither. Resolves once `update` has run. */
+/** Runs `update`, which shows another page, and lets the old one fade into it: see ::view-transition in styles/motion.css. `side`: where the new one comes from, -1 left, 1 right, 0 neither. Resolves once `update` has run. */
 export async function switchView(side: number, update: () => void) {
   // Not in every browser the web version may run in.
   if (!document.startViewTransition) return update();

@@ -1,7 +1,7 @@
 import { render } from "preact";
 
 import { App } from "./app";
-import "./style.css";
+import "./styles/index.css";
 import { fitTabIcon } from "@/services/platform";
 import { init } from "@/store";
 

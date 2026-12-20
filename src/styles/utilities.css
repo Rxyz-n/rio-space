@@ -1,0 +1,42 @@
+/* Outline shown for keyboard (Tab) focus. */
+@utility focus-ring {
+  &:focus-visible {
+    outline: 2px solid var(--color-accent);
+  }
+}
+/* Unlit segments of a digital display: fine dots in the text's color, so they don't compete with the lit digits. */
+@utility unlit {
+  /* At least 3px apart: any closer and the dots vanish between the pixels. */
+  --gap: max(3px, 0.0375em);
+  /* The digits are taller than the background's box. */
+  padding-block: 0.3em;
+  opacity: 0.16;
+  background:
+    radial-gradient(circle, currentcolor 25%, transparent 34%) 0 0 / var(--gap)
+    var(--gap);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+/* Medium weight for fonts that only have regular and bold, like Segoe UI: weight 500 would look the same as regular. */
+@utility medium-stroke {
+  -webkit-text-stroke: 0.02em;
+}
+/* The main part of a widget: in the card's accent color, or the text color until one is chosen. */
+@utility card-accent {
+  color: var(--card-accent, currentcolor);
+}
+/* Scrollbar narrower than the browser's thin one (10px), shown only on hover. Setting scrollbar-width or scrollbar-color would turn it off. */
+@utility slim-scrollbar {
+  /* A variable on the element itself: with :hover on the thumb's rule, Chrome doesn't repaint the scrollbar. */
+  --thumb: transparent;
+  &:hover {
+    --thumb: var(--color-dim);
+  }
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+  &::-webkit-scrollbar-thumb {
+    border-radius: 3px;
+    background: var(--thumb);
+  }
+}

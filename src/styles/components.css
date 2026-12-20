@@ -1,0 +1,89 @@
+/* Fields inside a FieldGroup share its box: no border, corners or focus ring of their own. */
+.field-group {
+  :is(.field, select) {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    &:not(:hover) {
+      background: transparent;
+    }
+  }
+  select {
+    width: 100%;
+  }
+  /* Drawn inside, or the group's edge would cut it off. */
+  :is(select, .flex > button):focus-visible {
+    outline-offset: -2px;
+  }
+}
+/* Two columns of fields in a FieldGroup, with lines in the gaps between them. */
+.field-group .field-cells {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  margin-top: 1px;
+  > * {
+    box-shadow: 0 0 0 1px var(--color-line);
+  }
+}
+
+/* While scrubbing a number in the panel cards must follow without delay. */
+body:has(.scrub:active) .slot {
+  transition: none;
+}
+/* Hide the toolbar and the properties panel while a card is being dragged, to keep them out of the way. */
+body:has(.slot.dragging) :is(.toolbar, .panel) {
+  opacity: 0;
+  scale: 0.97;
+  pointer-events: none;
+}
+
+/* Formatted text of a note. The browser creates these elements while the user types, so they can't have classes. */
+.rich-text {
+  h2 {
+    margin: 0 0 0.2em;
+    font-size: 1.2em;
+    font-weight: 600;
+  }
+  b {
+    font-weight: 700;
+  }
+  ul,
+  ol {
+    margin: 0;
+    padding-left: 1.2em;
+  }
+  li::marker {
+    color: color-mix(in srgb, currentcolor 65%, transparent);
+  }
+  a {
+    color: inherit;
+    cursor: pointer;
+  }
+  table {
+    width: 100%;
+    margin: 0.3em 0;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+  td {
+    padding: 0.15em 0.4em;
+    border: 1px solid color-mix(in srgb, currentcolor 35%, transparent);
+    vertical-align: top;
+    overflow-wrap: anywhere;
+  }
+  font[size="2"] {
+    font-size: 0.8em;
+  }
+  font[size="3"] {
+    font-size: 1em;
+  }
+  font[size="5"] {
+    font-size: 1.4em;
+  }
+  /* Chrome adds these, with fixed sizes and colors, when two lines are joined. They are never saved. */
+  span {
+    /* biome-ignore lint/complexity/noImportantStyles: they are inline styles */
+    all: unset !important;
+  }
+}

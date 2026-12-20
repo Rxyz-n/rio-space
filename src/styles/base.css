@@ -1,0 +1,44 @@
+@theme {
+  --color-panel: #1c1d21;
+  --color-line: #34363d;
+  --color-field: #2a2c32;
+  --color-danger: #ff6b6b;
+  --color-ink: #eceef2;
+  --color-dim: #a0a4ae;
+  --color-accent: #4c9dff;
+  /* Text and icons on top of accent. */
+  --color-on-accent: #06162b;
+  --color-guide: #ff3ea5;
+  /* Page background and shadows. */
+  --color-shade: #111215;
+  --font-ui: "Segoe UI", system-ui, sans-serif;
+  --font-led: "DSEG7 Modern", monospace;
+  /* For things that appear and leave: most of the way at once, then settles. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+:root {
+  color-scheme: dark;
+}
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+@layer base {
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+    color: inherit;
+  }
+}

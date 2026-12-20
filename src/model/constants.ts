@@ -74,7 +74,7 @@ export const OVERFLOWS: Record<Overflow, string> = {
   auto: "Scroll content",
 };
 
-/** Font of a digital display, bundled with the app: see @font-face in style.css. */
+/** Font of a digital display, bundled with the app: see @font-face in styles/fonts.css. */
 export const LED_FONT = "DSEG7 Modern";
 
 export const BORDER_LOOKS: Record<BorderLook, string> = {
