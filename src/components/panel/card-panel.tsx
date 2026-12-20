@@ -74,7 +74,7 @@ export function CardPanel({ doc, card, onPlace }: Props) {
 
       {/* Keyed so the color selected on a gradient doesn't carry over to another card. */}
       <FillsSection
-        key={card.id}
+        key={`fills-${card.id}`}
         fills={fills}
         onReset={reset("fills")}
         onChange={(next, key) => set({ fills: next }, key && `fills.${key}`)}
