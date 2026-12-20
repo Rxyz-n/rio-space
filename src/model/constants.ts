@@ -120,7 +120,6 @@ export const LOGO_COLORS: Record<LogoColor, string> = {
 
 export const LINK_LOOKS: Record<LinkLook, string> = {
   grid: "Grid",
-  dock: "Dock",
   list: "List",
 };
 

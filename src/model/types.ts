@@ -144,8 +144,8 @@ export interface IconChoice {
   image: string;
 }
 
-/** Several sites in one card: icons with their names, one line of icons, or a list of names. */
-export type LinkLook = "grid" | "dock" | "list";
+/** Several sites in one card: icons with their names below, or a list of names. */
+export type LinkLook = "grid" | "list";
 export interface Site extends IconChoice {
   id: string;
   /** "" shows the brand or the address. */
@@ -226,7 +226,7 @@ export interface CardData {
   weather: { look: WeatherLook; city: string };
   /** name: "" greets without a name. */
   greeting: { look: GreetingLook; name: string };
-  /** look: only for several sites. color: of the logos, for sites in model/brands.ts. showTitle: not used by the "dock" and "list" looks. sites: at least one, in the order they show. */
+  /** look: only for several sites. color: of the logos, for sites in model/brands.ts. showTitle: not used by the "list" look. sites: at least one, in the order they show. */
   link: {
     look: LinkLook;
     color: LogoColor;

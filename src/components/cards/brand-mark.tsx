@@ -7,7 +7,7 @@ interface Props {
   color: LogoColor;
 }
 
-/** A brand's logo, 1em wide and tall. */
+/** A brand's logo, 1em wide and tall. `--mark`: size of the drawing when it has no tile. */
 export const BrandMark = ({ brand, color }: Props) => (
   <span
     class={clsx(
@@ -27,7 +27,7 @@ export const BrandMark = ({ brand, color }: Props) => (
       class={clsx(
         // Or the edges are cut off where the drawing starts between two pixels.
         "overflow-visible",
-        color === "tiles" ? "size-[0.58em]" : "size-[0.8em]",
+        color === "tiles" ? "size-[0.58em]" : "size-[var(--mark,0.8em)]",
       )}
       viewBox="0 0 24 24"
       fill="currentColor"

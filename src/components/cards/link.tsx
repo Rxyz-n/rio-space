@@ -15,6 +15,8 @@ const WHOLE_CARD =
 /** The icon of the link under the pointer comes up a little, and goes down when pressed. The link needs the class "group". */
 const LIFT =
   "motion-safe:transition-[translate,scale] motion-safe:duration-150 motion-safe:ease-out motion-safe:group-hover:-translate-y-[0.04em] motion-safe:group-hover:scale-106 motion-safe:group-active:translate-y-0 motion-safe:group-active:scale-94";
+/** Once the card has a gap: logos without a tile lose the room around them, which would add to it. */
+const FILL = "[--mark:1em]";
 const FOCUS =
   "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-current";
 
@@ -25,8 +27,8 @@ interface Props {
 /** One site fills the card; several are laid out by the card's look. */
 export function Link({ card: { data, style } }: Props) {
   if (data.sites.length === 1) return <One data={data} style={style} />;
-  if (data.look === "list") return <List data={data} />;
-  return <Icons data={data} look={data.look} style={style} />;
+  if (data.look === "list") return <List data={data} style={style} />;
+  return <Icons data={data} style={style} />;
 }
 
 interface LookProps {
@@ -82,12 +84,8 @@ function One({ data, style }: LookProps) {
 const NAME = 13;
 const ABOVE_NAME = 6;
 
-interface IconsProps extends LookProps {
-  look: "grid" | "dock";
-}
-
 /** Centered until the card has a gap; then kept together by it, and placed by the card's alignment. */
-function Icons({ data, look, style }: IconsProps) {
+function Icons({ data, style }: LookProps) {
   const { gapX, gapY, text } = style;
   const { ref, size } = useSize();
   /** The site whose name shows, when the names have no room. */
@@ -102,7 +100,6 @@ function Icons({ data, look, style }: IconsProps) {
   const layout =
     size &&
     sitesLayout(
-      look,
       data.sites.length,
       { W: size.w - taken, H: size.h, gapX, gapY },
       data.showTitle ? NAME * scale * line + ABOVE_NAME : 0,
@@ -120,14 +117,13 @@ function Icons({ data, look, style }: IconsProps) {
             gapY === null
               ? "[align-content:safe_center]"
               : "[align-content:safe_var(--ay)]",
+            (gapX !== null || gapY !== null) && FILL,
           )}
           style={{
             // Room for the focus outline and a raised icon, which the list would cut off.
             "--in": `${Math.max(4, Math.ceil(layout.icon * 0.07))}px`,
             gridTemplateColumns: `repeat(${layout.cols}, ${
-              look === "grid" && gapX === null
-                ? "minmax(0, 1fr)"
-                : `${layout.cell}px`
+              gapX === null ? "minmax(0, 1fr)" : `${layout.cell}px`
             })`,
             gap: `${layout.gapY}px ${layout.gapX}px`,
           }}
@@ -191,18 +187,28 @@ function Icons({ data, look, style }: IconsProps) {
   );
 }
 
-/** Icons with their names in rows. Wide cards have two columns, the narrowest only the icons. */
-const List = ({ data }: Pick<LookProps, "data">) => (
+/** Icons with their names in rows. Wide cards have two columns, the narrowest only the icons. A gap that was typed is kept between the icons, so the rows lose their padding. */
+const List = ({ data, style: { gapX, gapY } }: LookProps) => (
   // A container of its own, so that sizes in em follow the card's text size.
   <div class="size-full text-[length:calc(15px*var(--ts))] leading-[calc(1.35*var(--lh))] [container-type:size]">
-    <ScrollList class="grid h-full grid-cols-[minmax(0,1fr)] content-start gap-x-[var(--gx,0.8em)] gap-y-[var(--gy,0.15em)] [@container(width>=20em)]:grid-cols-[repeat(2,minmax(0,1fr))]">
+    <ScrollList
+      class={clsx(
+        "grid h-full grid-cols-[minmax(0,1fr)] content-start gap-x-[var(--gx,0.8em)] gap-y-[var(--gy,0.15em)] [@container(width>=20em)]:grid-cols-[repeat(2,minmax(0,1fr))]",
+        (gapX !== null || gapY !== null) && FILL,
+      )}
+    >
       {data.sites.map((site) => {
         const title = siteTitle(site);
         return (
           <li key={site.id} class="min-w-0">
             <a
               class={clsx(
-                "flex items-center gap-[0.7em] rounded-[0.5em] p-[0.35em] text-inherit no-underline hover:bg-current/10 active:bg-current/20 focus-visible:-outline-offset-2 [@container(width<6em)]:justify-center",
+                "flex items-center gap-[0.7em] rounded-[0.5em] text-inherit no-underline hover:bg-current/10 active:bg-current/20 focus-visible:-outline-offset-2 [@container(width<6em)]:justify-center",
+                gapX === null && "px-[0.35em]",
+                // No taller than the icon, whatever the line height.
+                gapY === null
+                  ? "py-[0.35em]"
+                  : "leading-[min(1.7em,calc(1.35em*var(--lh)))]",
                 FOCUS,
               )}
               href={safeUrl(site.url) || undefined}

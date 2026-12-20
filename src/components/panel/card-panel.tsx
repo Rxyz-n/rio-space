@@ -30,7 +30,7 @@ function showsTextColor(card: Card) {
       const { look, color, showTitle, sites } = card.data;
       const many = sites.length > 1;
       if (many && look === "list") return true;
-      if (showTitle && !(many && look === "dock")) return true;
+      if (showTitle) return true;
       const emoji = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u;
       return sites.some((site) =>
         siteBrand(site)

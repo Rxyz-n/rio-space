@@ -499,7 +499,7 @@ describe("parseDoc", () => {
     const doc = parseDoc({
       version: 3,
       cards: [
-        { look: "dock", color: "mono", showTitle: false, sites: [site, site] },
+        { look: "list", color: "mono", showTitle: false, sites: [site, site] },
         { look: "pile", color: "rainbow", sites: [{ ...site, url: 5 }, null] },
         { sites: [] },
         { sites: [logo, image, { ...logo, logo: "nobody", image: "../x" }] },
@@ -509,7 +509,7 @@ describe("parseDoc", () => {
     const empty = { ...blank, id };
     const other = { look: "grid", color: "tiles", showTitle: true };
     expect(doc.cards.map((c) => c.data)).toEqual([
-      { look: "dock", color: "mono", showTitle: false, sites: [site, site] },
+      { look: "list", color: "mono", showTitle: false, sites: [site, site] },
       { ...other, sites: [{ ...site, url: "" }, empty] },
       { ...other, sites: [empty] },
       { ...other, sites: [logo, image, { ...logo, logo: "" }] },

@@ -69,11 +69,14 @@ export function SiteIcon({ site, color, among }: Props) {
       <span
         class={clsx(
           "grid size-[1em] place-items-center overflow-clip",
-          color === "tiles" ? "rounded-[24%]" : "p-[0.1em]",
+          color === "tiles" && "rounded-[24%]",
         )}
       >
         <img
-          class="size-full object-contain"
+          class={clsx(
+            "object-contain",
+            color === "tiles" ? "size-full" : "size-[var(--mark,0.8em)]",
+          )}
           src={image}
           alt=""
           draggable={false}
@@ -91,7 +94,9 @@ export function SiteIcon({ site, color, among }: Props) {
       <span
         class={clsx(
           "grid place-items-center",
-          color === "tiles" ? "text-[0.6em]" : "text-[0.8em]",
+          color === "tiles"
+            ? "text-[0.6em]"
+            : "text-[length:var(--mark,0.8em)]",
         )}
       >
         {icon}

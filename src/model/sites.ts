@@ -1,10 +1,12 @@
-import type { LinkLook, Size } from "./types";
+import type { Size } from "./types";
 
 /** Side of an icon, px. Any smaller, and the card drops the names or scrolls instead. */
 const MIN_ICON = 28;
 const MAX_ICON = 56;
 /** Narrowest room for a name, px. */
 const MIN_NAME = 56;
+/** Widest an icon is in a column with names, when the gap is automatic. */
+const ICON_SHARE = 0.65;
 
 interface Room extends Size {
   /** px, null when automatic. */
@@ -18,6 +20,7 @@ interface SitesLayout {
   icon: number;
   /** Width of a column, px, when the columns don't share the whole card. */
   cell: number;
+  /** Between the columns, px: 0 when it is part of their width. */
   gapX: number;
   gapY: number;
   names: boolean;
@@ -25,7 +28,6 @@ interface SitesLayout {
 
 /** Places the icons of a card with several sites, as large as they fit. `name`: height of a name with the room above it, 0 to show none. `scale`: of the card's text. */
 export function sitesLayout(
-  look: Exclude<LinkLook, "list">,
   count: number,
   { W, H, ...gaps }: Room,
   name: number,
@@ -37,28 +39,38 @@ export function sitesLayout(
     const gapX = gaps.gapX ?? (height ? 8 : 12);
     const gapY = gaps.gapY ?? (height ? 14 : 12);
     const rows = Math.ceil(count / cols);
-    const cell = (W - (cols - 1) * gapX) / cols;
+    // A gap that was typed is kept between the icons; the names share it.
+    const exact = height > 0 && gaps.gapX !== null && cols > 1;
+    const cell = exact ? W / cols : (W - (cols - 1) * gapX) / cols;
     const room = (H - (rows - 1) * gapY) / rows - height;
-    const fits = !height || cell >= MIN_NAME * scale;
-    // With names, the icons are apart by more than the gap.
-    const icon = fits ? Math.min(height ? cell * 0.65 : cell, room, max) : 0;
+    const wide = exact ? cell - gapX : height ? cell * ICON_SHARE : cell;
+    const icon = Math.min(wide, room, max);
+    const fits = exact
+      ? icon + gapX >= MIN_NAME * ICON_SHARE * scale
+      : !height || cell >= MIN_NAME * scale;
     const names = height > 0;
-    return { cols, icon, cell, room, gapX, gapY, names };
+    return {
+      cols,
+      icon: fits ? icon : 0,
+      cell,
+      room,
+      gapX,
+      gapY,
+      names,
+      exact,
+    };
   };
   type Place = ReturnType<typeof place>;
-  const done = ({ room: _, ...l }: Place): SitesLayout => {
+  const done = ({ room: _, exact, ...l }: Place): SitesLayout => {
     const icon = Math.floor(l.icon);
-    const cell = l.names ? Math.max(icon / 0.65, MIN_NAME * scale) : icon;
+    if (exact) return { ...l, icon, cell: icon + l.gapX, gapX: 0 };
+    const cell = l.names ? Math.max(icon / ICON_SHARE, MIN_NAME * scale) : icon;
     return { ...l, icon, cell: Math.min(cell, l.cell) };
   };
   /** Larger icons; as large, the one whose icons are farther apart. */
   const better = (a: Place, b: Place) =>
     a.icon - b.icon || Math.min(a.cell, a.room) - Math.min(b.cell, b.room);
-  if (look === "dock") {
-    const line = place(W >= H ? count : 1, 0);
-    if (line.icon >= min) return done(line);
-  }
-  for (const height of look === "grid" && name ? [name, 0] : [0]) {
+  for (const height of name ? [name, 0] : [0]) {
     let best = place(1, height);
     for (let cols = 2; cols <= count; cols++) {
       const next = place(cols, height);
