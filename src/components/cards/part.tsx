@@ -14,7 +14,8 @@ export const PartMarks = createContext<{
 interface Props {
   id: PartId;
   opacity: number;
-  trim: boolean;
+  /** "start", "end": only above the first line, or below the last one. */
+  trim: boolean | "start" | "end";
   class?: string;
   style: Record<string, string | number>;
   children: ComponentChildren;
@@ -36,7 +37,9 @@ export function Part({
       class={clsx(
         look,
         // Chrome 133+; older versions keep the room.
-        trim && "[text-box:trim-both_cap_alphabetic]",
+        trim === true && "[text-box:trim-both_cap_alphabetic]",
+        trim === "start" && "[text-box:trim-start_cap_alphabetic]",
+        trim === "end" && "[text-box:trim-end_cap_alphabetic]",
         (picked === id || hovered === id) &&
           "outline-2 outline-offset-2 outline-accent",
         picked !== id && hovered === id && "outline-dashed",

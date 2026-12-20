@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 
 import {
+  alignPart,
   cardLook,
   changeLook,
   changeText,
@@ -388,26 +389,40 @@ const having = (
   parts: CardOf<"countdown">["data"]["parts"],
 ) => ({ ...card, data: { ...card.data, parts } });
 
+/** The places of the parts at both ends of their card. */
+const APART = ["start", "start", "end", "end"];
+
 it("countdown: at both ends of the card until it has a gap", () => {
-  expect(places(countdown())).toEqual(["start", "end"]);
+  expect(places(countdown())).toEqual(APART);
   expect(textValues(countdown()).valign).toEqual(["start", "end"]);
-  expect(places(countdown(10))).toEqual(["center", "center"]);
+  expect(new Set(places(countdown(10)))).toEqual(new Set(["center"]));
 });
 
 it("countdown: trading places leaves nothing changed on the parts", () => {
   const card = countdown();
-  const parts = movePart(card, 0, 1);
-  expect(parts).toEqual([
-    { id: "count", visible: true, own: {} },
-    { id: "event", visible: true, own: {} },
-  ]);
-  expect(places(having(card, parts))).toEqual(["start", "end"]);
+  // Either part of a pair takes the other along.
+  for (const [index, by] of [
+    [0, 1],
+    [1, 1],
+    [2, -1],
+    [3, -1],
+  ] as const) {
+    const parts = movePart(card, index, by);
+    expect(parts).toEqual(
+      ["number", "unit", "title", "date"].map((id) => ({
+        id,
+        visible: true,
+        own: {},
+      })),
+    );
+    expect(places(having(card, parts))).toEqual(APART);
+  }
 });
 
 it("countdown: placed by the card's text, also from both ends", () => {
   for (const valign of ["start", "center", "end"] as const) {
     const card = changeText(countdown(), { valign }) as CardOf<"countdown">;
-    expect(places(card)).toEqual([valign, valign]);
+    expect(new Set(places(card))).toEqual(new Set([valign]));
     expect(textValues(card).valign).toEqual([valign]);
   }
   // With a gap, the parts simply follow.
@@ -415,36 +430,70 @@ it("countdown: placed by the card's text, also from both ends", () => {
   expect(apart.data).toEqual(countdown(10).data);
   // Other changes don't bring them together.
   const big = changeText(countdown(), { size: 150 }) as CardOf<"countdown">;
-  expect(places(big)).toEqual(["start", "end"]);
+  expect(places(big)).toEqual(APART);
 });
 
-it("countdown: a part placed apart goes back to its end", () => {
+it("countdown: a number and its unit are placed together, and go back to their end", () => {
   const card = countdown();
-  const moved = having(card, placePart(card, 1, "center"));
-  expect(places(moved)).toEqual(["start", "center"]);
-  expect(resetPart(moved, 1)).toEqual(card.data.parts);
+  for (const index of [2, 3]) {
+    const moved = having(card, placePart(card, index, "center"));
+    expect(places(moved)).toEqual(["start", "start", "center", "center"]);
+    const aligned = having(moved, alignPart(moved, index, "end"));
+    expect(aligned.data.parts.map((p) => p.own.align)).toEqual([
+      undefined,
+      undefined,
+      "end",
+      "end",
+    ]);
+    expect(resetPart(aligned, 2)).toEqual(card.data.parts);
+    expect(resetPart(aligned, 3)).toEqual(card.data.parts);
+  }
+});
+
+it("countdown: a reset leaves the look of the other part of its pair", () => {
+  const card = countdown();
+  const red = { color: "#ff0000" };
+  const colored = having(
+    card,
+    card.data.parts.map((p) => ({ ...p, own: red })),
+  );
+  expect(resetPart(colored, 0).map((p) => p.own)).toEqual([{}, red, red, red]);
+});
+
+it("countdown: only the number has the main color, the date and the unit are fainter", () => {
+  const card = countdown();
+  const { color } = card.style.text;
+  card.style.text = { ...card.style.text, accent: "#ffc857" };
+  const looks = card.data.parts.map((p) => cardLook(card, p.id));
+  expect(looks.map((l) => l.color)).toEqual([color, color, "#ffc857", color]);
+  expect(looks.map((l) => l.opacity)).toEqual([100, 70, 100, 70]);
 });
 
 it("countdown: the title is semibold, or as bold as its card", () => {
   const card = countdown();
-  expect(cardLook(card, "event").weight).toBe(600);
+  expect(cardLook(card, "title").weight).toBe(600);
+  expect(cardLook(card, "date").weight).toBe(card.style.text.weight);
   const bold = changeText(card, { weight: 800 }) as CardOf<"countdown">;
-  expect(cardLook(bold, "event").weight).toBe(800);
+  expect(cardLook(bold, "title").weight).toBe(800);
   expect(textValues(card).weight).toEqual([card.style.text.weight]);
 });
 
 it("countdown: the boxes of a timer fill their card", () => {
-  expect(hasAlign(countdown(null, "timer"), "count")).toBe(false);
-  expect(hasAlign(countdown(null, "number"), "count")).toBe(true);
+  const aligned = (look: CountdownLook) => {
+    const card = countdown(null, look);
+    return card.data.parts.map((p) => hasAlign(card, p.id));
+  };
+  expect(aligned("timer")).toEqual([true, true, false, false]);
+  expect(aligned("number")).toEqual([true, true, true, true]);
 });
 
 it("countdown: the parts of a list have fixed places, and follow the card", () => {
   const list = countdown(null, "list");
   const { align, valign, weight } = list.style.text;
   expect(hasParts(list)).toBe(true);
-  expect(hasAlign(list, "event")).toBe(false);
+  expect(hasAlign(list, "title")).toBe(false);
   expect(hasValign(list)).toBe(false);
-  expect(cardLook(list, "event").weight).toBe(weight);
+  expect(cardLook(list, "title").weight).toBe(weight);
   expect(textValues(list)).toMatchObject({ align: [align], valign: [valign] });
   // Nothing is left on the parts, which have no buttons to undo it.
   const top = changeText(list, { valign: "start", align: "end" });
@@ -453,12 +502,18 @@ it("countdown: the parts of a list have fixed places, and follow the card", () =
 });
 
 it("countdown: a gap is for what is shown, in a list also between its rows", () => {
-  const oneHidden = (look: CountdownLook) => {
+  const only = (look: CountdownLook, ...shown: string[]) => {
     const card = countdown(null, look);
-    const [event, count] = card.data.parts;
-    return having(card, [event, { ...count, visible: false }]);
+    const parts = card.data.parts.map((p) => ({
+      ...p,
+      visible: shown.includes(p.id),
+    }));
+    return hasGap(having(card, parts));
   };
   expect(hasGap(countdown())).toBe(true);
-  expect(hasGap(oneHidden("number"))).toBe(false);
-  expect(hasGap(oneHidden("list"))).toBe(true);
+  expect(only("number", "date", "unit")).toBe(true);
+  // These are never apart.
+  expect(only("number", "title", "date")).toBe(false);
+  expect(only("list", "title")).toBe(true);
+  expect(only("list")).toBe(false);
 });

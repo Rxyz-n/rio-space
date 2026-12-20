@@ -232,22 +232,54 @@ describe("parseDoc", () => {
     ]);
   });
 
-  it("countdown: cards saved before they had parts get both", () => {
-    const { dates } = DEFAULT_DATA.countdown;
-    const parts = [
-      { id: "count", visible: true, own: { color: "#ffc857" } },
-      { id: "event", visible: false, own: {} },
+  const countdownParts = (parts?: unknown) =>
+    (
+      parseDoc({
+        version: 3,
+        cards: [{ type: "countdown", data: { parts } }],
+      })!.cards[0] as CardOf<"countdown">
+    ).data.parts;
+
+  it("countdown: cards saved before they had parts get all of them", () => {
+    expect(countdownParts()).toEqual(DEFAULT_DATA.countdown.parts);
+  });
+
+  it("countdown: the look that a title and date, or a number and unit, shared goes to both", () => {
+    const own = { color: "#ffc857", size: 120, align: "end" };
+    expect(
+      countdownParts([
+        { id: "count", visible: true, own: { ...own, opacity: 50 } },
+        { id: "event", visible: false, own },
+      ]),
+    ).toEqual([
+      { id: "number", visible: true, own: { ...own, opacity: 50 } },
+      // Fainter by itself.
+      { id: "unit", visible: true, own: { ...own, opacity: 35 } },
+      { id: "title", visible: false, own },
+      { id: "date", visible: false, own },
+    ]);
+  });
+
+  it("countdown: keeps the parts of a pair together, in one place", () => {
+    const part = (id: string, own = {}) => ({ id, visible: true, own });
+    const saved = [
+      part("number", { size: 120 }),
+      part("unit", { size: 80 }),
+      part("title"),
+      part("date", { color: "#ffc857" }),
     ];
-    const doc = parseDoc({
-      version: 3,
-      cards: [
-        { type: "countdown", data: { look: "timer", dates } },
-        { type: "countdown", data: { look: "number", dates, parts } },
-      ],
-    })!;
-    expect(doc.cards.map((c) => c.data)).toEqual([
-      { ...DEFAULT_DATA.countdown, look: "timer" },
-      { look: "number", dates, parts },
+    expect(countdownParts(saved)).toEqual(saved);
+    expect(
+      countdownParts([
+        part("date", { align: "start", opacity: 90 }),
+        part("unit"),
+        part("title", { align: "end", valign: "center" }),
+      ]),
+    ).toEqual([
+      part("title", { align: "end", valign: "center" }),
+      part("date", { opacity: 90, align: "end", valign: "center" }),
+      part("number"),
+      part("unit"),
     ]);
   });
 

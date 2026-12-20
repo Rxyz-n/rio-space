@@ -7,6 +7,7 @@ import type {
   ClockFace,
   Component,
   CountdownLook,
+  CountdownPart,
   Fill,
   FocusLook,
   Frame,
@@ -108,6 +109,11 @@ export const GREETING_LOOKS: Record<GreetingLook, string> = {
   scene: "Scene",
 };
 
+/** Parts of a countdown that share one place on the card, in this order. Only their looks are apart. */
+export const COUNTDOWN_PAIRS: [CountdownPart, CountdownPart][] = [
+  ["title", "date"],
+  ["number", "unit"],
+];
 export const COUNTDOWN_LOOKS: Record<CountdownLook, string> = {
   number: "Number",
   timer: "Timer",
@@ -190,8 +196,10 @@ export const DEFAULT_DATA: CardData = {
       },
     ],
     parts: [
-      { id: "event", visible: true, own: {} },
-      { id: "count", visible: true, own: {} },
+      { id: "title", visible: true, own: {} },
+      { id: "date", visible: true, own: {} },
+      { id: "number", visible: true, own: {} },
+      { id: "unit", visible: true, own: {} },
     ],
   },
   weather: { city: "" },

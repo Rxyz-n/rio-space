@@ -10,6 +10,7 @@ import {
   BUILT_IN,
   CLOCK_FACES,
   COUNTDOWN_LOOKS,
+  COUNTDOWN_PAIRS,
   DARK,
   DEFAULT_DATA,
   DEFAULT_FRAME,
@@ -47,6 +48,7 @@ import type {
   CardType,
   Component,
   CountdownDate,
+  CountdownPart,
   Doc,
   Fill,
   Four,
@@ -349,6 +351,39 @@ function cleanSystem(src: Obj): CardData["system"] {
   return { look, parts: splitLook(own, look) };
 }
 
+/** The title and date used to be one part, "event", and the number and unit another, "count". */
+function cleanCountdownParts(raw: unknown): WidgetPart<CountdownPart>[] {
+  const saved = (Array.isArray(raw) ? raw : []).map(obj).flatMap((part) => {
+    const old = ["event", "count"].indexOf(part.id as string);
+    if (old < 0) return [part];
+    const own = cleanOwn(part.own);
+    const { opacity = 100 } = own;
+    const [first, second] = COUNTDOWN_PAIRS[old];
+    // The date and the unit are fainter by themselves.
+    const fainter = { ...own, opacity: Math.round(opacity * 0.7) };
+    return [
+      { ...part, id: first, own },
+      { ...part, id: second, own: opacity === 100 ? own : fainter },
+    ];
+  });
+  const parts = cleanParts(saved, DEFAULT_DATA.countdown.parts);
+  const pairs = new Set(
+    parts.map((p) => COUNTDOWN_PAIRS.find((pair) => pair.includes(p.id))!),
+  );
+  return [...pairs].flatMap((pair) => {
+    const [first, second] = pair.map((id) => parts.find((p) => p.id === id)!);
+    const { align, valign } = first.own;
+    const { align: _, valign: __, ...own } = second.own;
+    return [
+      first,
+      {
+        ...second,
+        own: { ...own, ...(align && { align }), ...(valign && { valign }) },
+      },
+    ];
+  });
+}
+
 /** Picks from `raw` the keys a widget has, when they have the right type. */
 function cleanData(raw: unknown, type: CardType): object {
   const src = obj(raw);
@@ -374,7 +409,7 @@ function cleanData(raw: unknown, type: CardType): object {
     return {
       look: oneOf(src.look, COUNTDOWN_LOOKS, "number"),
       dates: cleanDates(src.dates),
-      parts: cleanParts(src.parts, DEFAULT_DATA.countdown.parts),
+      parts: cleanCountdownParts(src.parts),
     };
   // Greetings saved before there were scenes stay as text.
   if (type === "greeting")

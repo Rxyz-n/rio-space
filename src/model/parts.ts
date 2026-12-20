@@ -1,4 +1,5 @@
 import { isDark } from "@/utils/style";
+import { COUNTDOWN_PAIRS } from "./constants";
 import type {
   Align,
   Card,
@@ -21,12 +22,12 @@ type PartsOf<C extends CardWithParts> = C["data"]["parts"];
 export const PART_NAMES: Record<PartId, string> = {
   time: "Time",
   date: "Date",
-  event: "Event",
-  count: "Time left",
+  title: "Title",
   icon: "Icon",
   text: "Text",
   label: "Text",
   number: "Number",
+  unit: "Unit",
   graph: "Graph",
 };
 
@@ -40,6 +41,11 @@ export const hasParts = (card: Card): card is CardWithParts =>
 export const isList = (card: Card) =>
   card.type === "system" ||
   (card.type === "countdown" && card.data.look === "list");
+
+/** The parts that share a place on the card with this one, itself included: they are moved and aligned together. */
+export const placedWith = (card: CardWithParts, id: PartId): PartId[] =>
+  (card.type === "countdown" &&
+    COUNTDOWN_PAIRS.find((pair: PartId[]) => pair.includes(id))) || [id];
 
 /** Whether the parts are in one row, from left to right. */
 export const isRow = (card: CardWithParts) => card.type === "search";
@@ -73,7 +79,10 @@ export const hasColor = (card: CardWithParts, id: PartId) =>
 export const hasAlign = (card: CardWithParts, id: PartId) =>
   id !== "icon" &&
   !isList(card) &&
-  (id !== "count" || card.type !== "countdown" || card.data.look !== "timer");
+  (card.type !== "countdown" ||
+    card.data.look !== "timer" ||
+    id === "title" ||
+    id === "date");
 
 /** Whether the parts are at both ends of their card until they are placed: those of a countdown, as long as its gap is Auto. */
 const isSpread = (card: Card) =>
@@ -85,7 +94,9 @@ export const shownParts = <C extends CardWithParts>(card: C) =>
 
 /** Whether there is anything to keep apart: parts, or the rows they are on. */
 export const hasGap = (card: CardWithParts) =>
-  card.type === "system" || shownParts(card).length > (isList(card) ? 0 : 1);
+  card.type === "system" ||
+  new Set(shownParts(card).map((p) => placedWith(card, p.id)[0])).size >
+    (isList(card) ? 0 : 1);
 
 /** The blue of ACCENT_OR_BLUE in components/cards/styles.ts, for the color field: mixed with the default text color of dark and of light cards. */
 const BLUE = { onDark: "#80b7fd", onLight: "#273e5d" };
@@ -111,9 +122,10 @@ export function cardLook(card: CardWithParts, id: PartId): PartLook {
     return { ...look, color: other ? "" : color };
   }
   if (card.type === "countdown") {
-    const first = card.data.parts[0].id === id;
+    const first = placedWith(card, id).includes(card.data.parts[0].id);
     const valign = isSpread(card) ? (first ? "start" : "end") : text.valign;
-    if (id === "count") return { ...main, valign };
+    if (id === "number") return { ...main, valign };
+    if (id !== "title") return { ...look, opacity: 70, valign };
     const weight = isList(card) ? text.weight : Math.max(600, text.weight);
     return { ...look, weight, valign };
   }
@@ -177,29 +189,53 @@ export function placePart<C extends CardWithParts>(
   index: number,
   valign: Align,
 ) {
+  const { parts } = card.data;
+  const together = placedWith(card, parts[index].id);
   const at = PLACES.indexOf(valign);
   const to = places(card).map((place, i) => {
     const now = PLACES.indexOf(place);
-    if (i === index) return valign;
+    if (together.includes(parts[i].id)) return valign;
     return PLACES[i < index ? Math.min(now, at) : Math.max(now, at)];
   });
-  return withPlaces(card, card.data.parts, to);
+  return withPlaces(card, parts, to);
+}
+
+/** Puts a part at the left, middle or right of its card. */
+export function alignPart<C extends CardWithParts>(
+  card: C,
+  index: number,
+  align: Align,
+) {
+  const parts: WidgetPart<PartId>[] = card.data.parts;
+  const together = placedWith(card, parts[index].id);
+  return parts.map((p) =>
+    together.includes(p.id)
+      ? changeLook(p, { align }, cardLook(card, p.id))
+      : p,
+  ) as PartsOf<C>;
 }
 
 /** Makes a part look like its card again, also in its place. */
-export const resetPart = <C extends CardWithParts>(card: C, index: number) =>
-  placePart(card, index, cardLook(card, card.data.parts[index].id).valign).map(
-    (p, i) => (i === index ? { ...p, own: {} } : p),
+export function resetPart<C extends CardWithParts>(card: C, index: number) {
+  const { align, valign } = cardLook(card, card.data.parts[index].id);
+  const parts = alignPart(card, index, align);
+  const aligned = { ...card, data: { ...card.data, parts } } as C;
+  return placePart(aligned, index, valign).map((p, i) =>
+    i === index ? { ...p, own: {} } : p,
   ) as PartsOf<C>;
+}
 
-/** Makes a part trade places with the one before (-1) or after (1) it. */
+/** Makes a part, with those it shares its place with, trade places with what is before (-1) or after (1). */
 export function movePart<C extends CardWithParts>(
   card: C,
   index: number,
   by: 1 | -1,
 ) {
   const parts: WidgetPart<PartId>[] = [...card.data.parts];
-  [parts[index], parts[index + by]] = [parts[index + by], parts[index]];
+  // As many on both sides: a countdown only has pairs, other widgets none.
+  const { length } = placedWith(card, parts[index].id);
+  const from = index - (index % length) - (by < 0 ? length : 0);
+  parts.splice(from + length, 0, ...parts.splice(from, length));
   return withPlaces(card, parts, places(card));
 }
 

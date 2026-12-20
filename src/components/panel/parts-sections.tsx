@@ -10,6 +10,7 @@ import { Section } from "@/components/ui/section";
 import { Separator } from "@/components/ui/separator";
 import type { CardWithParts, PartId } from "@/model/parts";
 import {
+  alignPart,
   cardLook,
   changeLook,
   hasAlign,
@@ -22,6 +23,7 @@ import {
   movePart,
   PART_NAMES,
   partColors,
+  placedWith,
   placePart,
   places,
   resetPart,
@@ -98,8 +100,9 @@ export function PartsSections({ card, picked }: Props) {
             showsLines={hasLines(card, part.id)}
             showsAlign={hasAlign(card, part.id)}
             movable={!isList(card)}
-            isFirst={i === 0}
-            isLast={i === parts.length - 1}
+            together={placedWith(card, part.id)}
+            isFirst={placedWith(card, part.id).includes(parts[0].id)}
+            isLast={placedWith(card, part.id).includes(parts.at(-1)!.id)}
             onChange={(next, key) =>
               save(
                 parts.map((p) => (p.id === part.id ? next : p)),
@@ -107,6 +110,7 @@ export function PartsSections({ card, picked }: Props) {
               )
             }
             valign={hasValign(card) ? at[i] : undefined}
+            onAlign={(align) => save(alignPart(card, i, align))}
             onPlace={(valign) => save(placePart(card, i, valign))}
             onMove={(by) => press(part.id, movePart(card, i, by))}
             onReset={() => press(part.id, resetPart(card, i))}
@@ -130,12 +134,15 @@ interface PartProps {
   showsAlign: boolean;
   /** Whether it can trade places with another part. */
   movable: boolean;
+  /** This part, and those that move along with it. */
+  together: PartId[];
   isFirst: boolean;
   isLast: boolean;
   /** `key` merges consecutive changes from the same field into one undo step. */
   onChange: (part: WidgetPart<PartId>, key?: string) => void;
   /** Where it shows, which can depend on the other parts. Missing when it can't go up or down by itself. */
   valign: Align | undefined;
+  onAlign: (align: Align) => void;
   onPlace: (valign: Align) => void;
   onMove: (by: 1 | -1) => void;
   onReset: () => void;
@@ -150,16 +157,21 @@ function PartSection({
   showsLines,
   showsAlign,
   movable,
+  together,
   isFirst,
   isLast,
   onChange,
   valign,
+  onAlign,
   onPlace,
   onMove,
   onReset,
 }: PartProps) {
   const name = PART_NAMES[part.id];
   const lower = /^[A-Z]+$/.test(name) ? name : name.toLowerCase();
+  const moved = together
+    .map((id) => PART_NAMES[id].toLowerCase())
+    .join(" and ");
   // Only this goes away: the box can still be typed in.
   const hides = part.id === "text" ? "placeholder" : lower;
   const look = { ...card, ...part.own };
@@ -176,13 +188,13 @@ function PartSection({
             <>
               <IconButton
                 icon={row ? "left" : "up"}
-                label={`Move ${lower} ${row ? "left" : "up"}`}
+                label={`Move ${moved} ${row ? "left" : "up"}`}
                 disabled={isFirst}
                 onClick={() => onMove(-1)}
               />
               <IconButton
                 icon={row ? "right" : "down"}
-                label={`Move ${lower} ${row ? "right" : "down"}`}
+                label={`Move ${moved} ${row ? "right" : "down"}`}
                 disabled={isLast}
                 onClick={() => onMove(1)}
               />
@@ -245,7 +257,7 @@ function PartSection({
           aligns={showsAlign ? [look.align] : undefined}
           valigns={valign && [valign]}
           onChange={(patch) =>
-            "valign" in patch ? onPlace(patch.valign) : set(patch)
+            "valign" in patch ? onPlace(patch.valign) : onAlign(patch.align)
           }
         />
       )}
