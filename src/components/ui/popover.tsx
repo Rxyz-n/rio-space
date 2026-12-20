@@ -1,5 +1,5 @@
 import type { ComponentChildren } from "preact";
-import { useId, useRef } from "preact/hooks";
+import { useEffect, useId, useRef } from "preact/hooks";
 
 import { clsx } from "@/utils";
 import { SURFACE } from "./surface";
@@ -22,7 +22,7 @@ interface Props {
   children: (close: () => void) => ComponentChildren;
 }
 
-/** A button that opens a small floating box next to it, on the side with more room. The browser closes it on Esc or a click outside. */
+/** A button that opens a small floating box next to it, on the side with more room. The browser closes it on Esc or a click outside; scrolling outside closes it too. */
 export function Popover({
   label,
   trigger,
@@ -35,6 +35,15 @@ export function Popover({
   const id = useId();
   const button = useRef<HTMLButtonElement>(null);
   const box = useRef<HTMLDivElement>(null);
+  // Its place is only worked out on opening, so it would stay behind when the button scrolls away.
+  useEffect(() => {
+    const onScroll = (e: Event) => {
+      if (!box.current!.contains(e.target as Node)) box.current!.hidePopover();
+    };
+    // Scroll events don't bubble, but they can be caught on the way down.
+    document.addEventListener("scroll", onScroll, true);
+    return () => document.removeEventListener("scroll", onScroll, true);
+  }, []);
   return (
     <>
       <button
@@ -56,7 +65,7 @@ export function Popover({
         aria-label={label}
         class={clsx(
           SURFACE,
-          "pop inset-auto m-0 text-start font-normal shadow-xl shadow-shade/40",
+          "pop inset-auto m-0 overscroll-contain text-start font-normal shadow-xl shadow-shade/40",
           inner,
         )}
         // Pressing and holding in here must not reach the card, which would start editing the page.
