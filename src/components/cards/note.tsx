@@ -122,7 +122,7 @@ export function Note({ card }: Props) {
           // The padding keeps the accents of the first line and the tails of the last from being cut off.
           trim && clsx(TRIM, "-my-[0.4em] py-[0.4em]"),
           !html &&
-            "before:pointer-events-none before:absolute before:italic before:content-[attr(aria-placeholder)]",
+            "before:pointer-events-none before:absolute before:inset-x-0 before:italic before:content-[attr(aria-placeholder)]",
           !html && trim && "before:[text-box:inherit]",
         )}
         contentEditable
