@@ -61,9 +61,6 @@ export function FramePanel({ doc }: Props) {
             onChange={(n) => setGap("gapY", n)}
           />
         </div>
-        <p class="m-0 text-xs/[1.4] text-dim">
-          Cards snap at these distances. Changing them doesn't move any card.
-        </p>
       </Section>
 
       <Separator />
