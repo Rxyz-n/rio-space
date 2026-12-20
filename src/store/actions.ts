@@ -1,7 +1,7 @@
 import { follow } from "@/layout/follow";
 import { freeSpot, reachable, rectOf, sameRect } from "@/layout/place";
 import type { Part } from "@/model/component";
-import { ownParts, takeParts } from "@/model/component";
+import { ownParts, TEXT_PARTS, takeParts } from "@/model/component";
 import { DEFAULT_DATA, DEFAULT_SIZE, newPicture } from "@/model/constants";
 import type { CardWithParts, PartId } from "@/model/parts";
 import { changeText, followText } from "@/model/parts";
@@ -140,9 +140,9 @@ export const deleteComponent = (id: string) =>
     ),
   }));
 
-/** Gives a card a component's look, which it follows from now on. */
+/** Gives a card a component's look, which it follows from now on, its parts included. */
 export const linkCard = (id: string, { id: component, style }: Component) =>
-  editCard(id, (c) => ({ ...c, component, style }));
+  editCard(id, (c) => followText({ ...c, component, style }, TEXT_PARTS));
 
 /** The card keeps its look but stops following its component. */
 export const unlinkCard = (id: string) =>

@@ -51,3 +51,23 @@ it("choosing what a card already has keeps the redo history", async () => {
   setText(card.id, { align: card.style.text.align });
   expect([canUndo(), canRedo()]).toEqual([false, true]);
 });
+
+it("a card's parts follow the component it is given", async () => {
+  const { linkCard, setData, undo, clock } = await open();
+  const own = { color: "#ffc857", size: 60, valign: "start", opacity: 50 };
+  const [time, date] = clock().data.parts;
+  setData<"clock">(card.id, {
+    parts: [{ ...time, own: own as typeof time.own }, date],
+  });
+  const text = { ...card.style.text, color: "#ff00ff", size: 120 };
+  linkCard(card.id, {
+    id: "pink",
+    name: "Pink",
+    style: { ...card.style, text },
+  });
+  expect(clock().style.text).toEqual(text);
+  // Its opacity comes on top of the card's, so it stays.
+  expect(clock().data.parts.map((p) => p.own)).toEqual([{ opacity: 50 }, {}]);
+  undo();
+  expect(clock().data.parts[0].own).toEqual(own);
+});
