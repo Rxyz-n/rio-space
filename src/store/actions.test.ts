@@ -40,22 +40,16 @@ it("choosing what a card already has keeps the redo history", async () => {
   expect([canUndo(), canRedo()]).toEqual([false, true]);
 });
 
-it("a text color also replaces the accent, which has no field of its own", async () => {
-  const { setText, setStyle, setWidget, getDoc } = await open();
-  const accented = () =>
-    setStyle(card.id, { text: { ...card.style.text, accent: "#ffc857" } });
+it("the text color and the accent color change apart", async () => {
+  const { setText, getDoc } = await open();
   const colors = () => {
     const { color, accent } = getDoc().cards[0].style.text;
     return [color, accent];
   };
-  accented();
-  setText(card.id, { size: 120 });
+  setText(card.id, { accent: "#ffc857" });
   expect(colors()).toEqual([card.style.text.color, "#ffc857"]);
   setText(card.id, { color: "#00ff00" });
+  expect(colors()).toEqual(["#00ff00", "#ffc857"]);
+  setText(card.id, { accent: "" });
   expect(colors()).toEqual(["#00ff00", ""]);
-  // Its numbers would be blue again without one.
-  setWidget(card.id, "system");
-  accented();
-  setText(card.id, { color: "#00ff00" });
-  expect(colors()).toEqual(["#00ff00", "#00ff00"]);
 });

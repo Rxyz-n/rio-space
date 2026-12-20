@@ -90,6 +90,13 @@ export function TextSection({ text, showsColor, onChange, onReset }: Props) {
             onChange={(color) => onChange({ color }, "color")}
           />
         )}
+        <ColorField
+          label="Accent color, for the main part of the widget; clear it for Auto"
+          value={text.accent || text.color}
+          auto={!text.accent}
+          onAuto={() => onChange({ accent: "" })}
+          onChange={(accent) => onChange({ accent }, "accent")}
+        />
         <NumberField
           tag={<Icon name="textSize" />}
           label="Text size (%)"
