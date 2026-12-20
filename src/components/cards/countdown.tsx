@@ -11,10 +11,6 @@ import { clsx, two } from "@/utils";
 import { FLEX, partCss } from "@/utils/style";
 import { ScrollList } from "./list-parts";
 import { Part } from "./part";
-import { ACCENT_OR_YELLOW } from "./styles";
-
-/** Days from which a date in the list stands out. */
-const SOON = 7;
 
 const dateFormat = new Intl.DateTimeFormat("en-GB", {
   weekday: "short",
@@ -236,7 +232,7 @@ function Days({ days, number, unit }: DaysProps) {
                   number.look.trim && led && LED_TRIM,
                 )
               : // Taller, for the tail of the "y".
-                clsx("leading-[calc(1.2*var(--lh))]", ACCENT_OR_YELLOW)
+                "leading-[calc(1.2*var(--lh))]"
           }
         >
           <span class="card-accent medium-stroke">{digits}</span>
@@ -371,13 +367,7 @@ function List({ title, date, number, unit, events, gapY }: ListProps) {
                   ledTrim(number),
                 )}
               >
-                <span
-                  class={
-                    days >= 0 && days <= SOON ? ACCENT_OR_YELLOW : "card-accent"
-                  }
-                >
-                  {two(Math.abs(days))}
-                </span>
+                <span class="card-accent">{two(Math.abs(days))}</span>
               </Part>
             )}
             {hasEvent && (
@@ -434,7 +424,7 @@ function List({ title, date, number, unit, events, gapY }: ListProps) {
                   ledTrim(unit),
                 )}
               >
-                <span class={days ? undefined : ACCENT_OR_YELLOW}>
+                <span class={days ? undefined : "card-accent"}>
                   {days ? unitOf(days) : "Today"}
                 </span>
               </Part>
