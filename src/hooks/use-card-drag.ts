@@ -35,7 +35,8 @@ interface Options {
   W: number;
   H: number;
   scroller: RefObject<HTMLDivElement | null>;
-  onSelect: (id: string) => void;
+  /** A card, or a handle on it, was pressed. */
+  onPress: (id: string, e: PointerEvent, handle: Handle | null) => void;
   /** A card, or a handle on it, was pressed and released without moving it. */
   onClick: (id: string, e: PointerEvent) => void;
 }
@@ -46,14 +47,14 @@ export function useCardDrag({
   W,
   H,
   scroller,
-  onSelect,
+  onPress,
   onClick,
 }: Options) {
   const start = useDrag();
   const [drag, setDrag] = useState<Drag | null>(null);
 
   function begin(e: PointerEvent, card: Card, handle: Handle | null) {
-    onSelect(card.id);
+    onPress(card.id, e, handle);
 
     const box = scroller.current!;
     const from = { x: box.scrollLeft, y: box.scrollTop };

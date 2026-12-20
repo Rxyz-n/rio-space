@@ -50,7 +50,12 @@ export function Board({
     W,
     H,
     scroller,
-    onSelect,
+    onPress: (id, e, handle) => {
+      onSelect(id);
+      // Already here, not on release: the panel of the whole card would show in between.
+      const part = !handle && modHeld(e) && partAt(e, id);
+      if (part) onPick(id, part, true);
+    },
     onClick: (id, e) => onPick(id, partAt(e, id), modHeld(e)),
   });
   const hovered = useHoveredPart(editing, inspecting ? selected : null);
