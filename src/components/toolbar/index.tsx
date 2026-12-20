@@ -10,6 +10,7 @@ import { WIDGET_NAMES } from "@/model/constants";
 import type { Card, Doc, Page } from "@/model/types";
 import { redo, undo } from "@/store";
 import { addCard, setWidget } from "@/store/actions";
+import { SHORTCUTS, shortcutText } from "@/utils/shortcuts";
 import { PageMenu } from "./page-menu";
 
 const WIDGETS = Object.keys(WIDGET_NAMES) as (keyof typeof WIDGET_NAMES)[];
@@ -140,7 +141,7 @@ export function Toolbar({
       <Button
         disabled={!canUndo}
         onClick={undo}
-        title="Undo (Ctrl+Z)"
+        title={`Undo (${shortcutText(SHORTCUTS.undo)})`}
         label="Undo"
       >
         <Icon name="undo" />
@@ -148,7 +149,7 @@ export function Toolbar({
       <Button
         disabled={!canRedo}
         onClick={redo}
-        title="Redo (Ctrl+Shift+Z)"
+        title={`Redo (${shortcutText(SHORTCUTS.redo)})`}
         label="Redo"
       >
         <Icon name="redo" />

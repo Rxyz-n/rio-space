@@ -1,5 +1,7 @@
 import { useEffect, useRef } from "preact/hooks";
 
+import { isShortcut, SHORTCUTS } from "@/utils/shortcuts";
+
 interface Drag {
   onMove: (ev: PointerEvent) => void;
   /** The pointer was released. Not called when the drag is cancelled. */
@@ -41,7 +43,7 @@ export function useDrag() {
     const key = (ev: KeyboardEvent) => {
       ev.preventDefault();
       ev.stopImmediatePropagation();
-      if (ev.key === "Escape") stop();
+      if (isShortcut(ev, SHORTCUTS.cancelDrag)) stop();
     };
     stopDrag.current = stop;
     addEventListener("pointermove", move);

@@ -3,7 +3,7 @@ import type {
   TargetedKeyboardEvent,
   TargetedPointerEvent,
 } from "preact";
-import { useLayoutEffect, useRef } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef } from "preact/hooks";
 
 import { IconButton } from "@/components/ui/icon-button";
 import { Separator } from "@/components/ui/separator";
@@ -12,6 +12,7 @@ import { trackPointer } from "@/components/ui/track-pointer";
 import { useUi } from "@/hooks/use-ui";
 import { holdDrag } from "@/store";
 import { clamp, clsx } from "@/utils";
+import { isShortcut, SHORTCUTS, shortcutText } from "@/utils/shortcuts";
 
 const WIDTH = 272;
 /** Space always kept between the panel and the bottom of the window, same as the toolbar's. */
@@ -41,16 +42,37 @@ export function Panel({ title, children }: Props) {
   const collapseButton = useRef<HTMLButtonElement>(null);
   const openButton = useRef<HTMLButtonElement>(null);
   const byKeyboard = useRef(false);
-  const toggle = (patch: Partial<typeof state>) => {
-    byKeyboard.current = !!document.activeElement?.matches(":focus-visible");
-    update(patch);
+  const toggle = () => {
+    // Only from inside the panel: the shortcut leaves the focus on a card where it is.
+    byKeyboard.current = !!document.activeElement?.matches(
+      ".panel :focus-visible",
+    );
+    update(
+      collapsed
+        ? { collapsed: false }
+        : // A tall panel may sit higher than `top`; keep the reopen button where this one is.
+          {
+            collapsed: true,
+            top: panel.current!.getBoundingClientRect().top,
+          },
+    );
   };
-  // The pressed button goes away: focus moves to the one in its place. Not after a mouse click, since keys pressed in the panel don't move the card.
+  // What had the focus goes away: focus moves to the button in its place. Not after a mouse click, since keys pressed in the panel don't move the card.
   useLayoutEffect(() => {
     if (byKeyboard.current)
       (collapsed ? openButton : collapseButton).current!.focus();
     byKeyboard.current = false;
   }, [collapsed]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!isShortcut(e, SHORTCUTS.togglePanel)) return;
+      e.preventDefault();
+      if (!e.repeat) toggle();
+    };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  });
 
   const panel = useRef<HTMLDivElement>(null);
   /** Moves the panel from where it is now. */
@@ -136,14 +158,8 @@ export function Panel({ title, children }: Props) {
           <IconButton
             ref={collapseButton}
             icon="collapse"
-            label="Collapse"
-            onClick={() =>
-              // A tall panel may sit higher than `top`; keep the reopen button where this one is.
-              toggle({
-                collapsed: true,
-                top: panel.current!.getBoundingClientRect().top,
-              })
-            }
+            label={`Collapse (${shortcutText(SHORTCUTS.togglePanel)})`}
+            onClick={toggle}
           />
         </header>
         <Separator />
@@ -161,8 +177,8 @@ export function Panel({ title, children }: Props) {
           <IconButton
             ref={openButton}
             icon="sliders"
-            label="Open properties panel"
-            onClick={() => toggle({ collapsed: false })}
+            label={`Open properties panel (${shortcutText(SHORTCUTS.togglePanel)})`}
+            onClick={toggle}
           />
         </Surface>
       )}

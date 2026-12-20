@@ -42,7 +42,7 @@ export function App() {
     editing,
     selected,
     onSelect: select,
-    onExit: () => setEditing(false),
+    onEditing: setEditing,
   });
 
   const card = doc.cards.find((c) => c.id === selected);
