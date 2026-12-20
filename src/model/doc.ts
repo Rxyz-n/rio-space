@@ -18,7 +18,6 @@ import {
   FAR_PX,
   FOCUS_LOOKS,
   GAMES_LOOKS,
-  GLASS,
   GRADIENT_SHAPES,
   GREETING_LOOKS,
   IMAGE_FITS,
@@ -331,24 +330,16 @@ function cleanRect(r: Obj, type: CardType, fromCells: FromCells): Rect {
   };
 }
 
-/** Earlier versions of the built-in glass, from when it was saved even if unchanged: a single dense gradient, then ones that blurred too much. */
-const isOldGlass = ({ fills: [fill, ...others], blur }: Style) =>
-  fill?.type === "gradient"
-    ? fill.stops[0].opacity >= 72 && !others.length
-    : !!fill && [42, 56, 58].includes(fill.opacity) && blur === 14;
-
 function cleanComponents(raw: unknown): Component[] {
   const components = new Map<string, Component>();
   for (const item of Array.isArray(raw) ? raw.slice(0, 100) : []) {
     const r = obj(item);
     if (!isId(r.id) || components.has(r.id)) continue;
-    const style = cleanStyle(r.style);
-    if (r.id === GLASS.id && isOldGlass(style)) continue;
     const name = typeof r.name === "string" ? r.name.trim() : "";
     components.set(r.id, {
       id: r.id,
       name: name.slice(0, MAX_NAME) || "Component",
-      style,
+      style: cleanStyle(r.style),
     });
   }
   return [

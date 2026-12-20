@@ -16,7 +16,7 @@
   font-weight: 100 900;
   unicode-range: U+30-3A;
 }
-/* Literata for Paper, Chakra Petch for Eclipse and Armor, also in the Font list. From Google Fonts, only the Latin and Vietnamese letters; the browser loads a file once a card uses it. Licenses: licenses/literata.txt, licenses/chakra-petch.txt. */
+/* Literata and Chakra Petch, in the Font list. From Google Fonts, only the Latin and Vietnamese letters; the browser loads a file once a card uses it. Licenses: licenses/literata.txt, licenses/chakra-petch.txt. */
 @font-face {
   font-family: "Literata";
   src: url("./assets/fonts/literata-vietnamese.woff2") format("woff2");

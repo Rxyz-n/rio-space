@@ -6,7 +6,6 @@ import {
   DEFAULT_FRAME,
   DEFAULT_SIZE,
   DEFAULT_STYLE,
-  GLASS,
   LED_FONT,
   LIGHT,
   MAX_FILLS,
@@ -228,16 +227,16 @@ describe("parseDoc", () => {
   });
 
   it("accent color: a card saved before it existed takes its component's", () => {
-    const { accent, ...text } = GLASS.style.text;
-    const style = { ...GLASS.style, text };
+    const { accent, ...text } = BUILT_IN[0].style.text;
+    const style = { ...BUILT_IN[0].style, text };
     const component = {
-      ...GLASS,
-      style: { ...GLASS.style, text: { ...text, accent: "#3ddc97" } },
+      ...BUILT_IN[0],
+      style: { ...BUILT_IN[0].style, text: { ...text, accent: "#3ddc97" } },
     };
     const doc = parseDoc({
       version: 3,
       components: [component],
-      cards: [{ type: "clock", component: GLASS.id, style, own: [] }],
+      cards: [{ type: "clock", component: BUILT_IN[0].id, style, own: [] }],
     })!;
     expect(doc.cards[0].style.text.accent).toBe("#3ddc97");
   });
@@ -476,11 +475,11 @@ describe("parseDoc", () => {
 
   it("keeps what a card has on its own, and takes the rest from its component", () => {
     const doc = fullPage();
-    const { style } = GLASS;
+    const { style } = BUILT_IN[0];
     const own = { ...style, radius: [4, 4, 4, 4] as const, opacity: 50 };
     doc.cards[0] = {
       ...doc.cards[0],
-      component: GLASS.id,
+      component: BUILT_IN[0].id,
       style: { ...own, radius: [...own.radius] },
     };
     const saved = JSON.parse(JSON.stringify(toSaved(doc)));
@@ -522,35 +521,6 @@ describe("parseDoc", () => {
     expect(doc.cards[1].component).toBe("c1");
     expect(doc.cards[1].style).toEqual(doc.components.at(-1)!.style);
     expect(imageIds(doc)).toEqual(["i1", "i1"]);
-  });
-
-  it("replaces earlier versions of the built-in glass, and keeps changes to this one", () => {
-    const read = (fills: object[], blur = GLASS.style.blur) =>
-      parseDoc({
-        version: 3,
-        components: [{ ...GLASS, style: { ...GLASS.style, fills, blur } }],
-        cards: [{ type: "note", component: "glass" }],
-      })!.cards[0].style.fills;
-    const old = { type: "gradient", stops: [{ opacity: 72 }, { opacity: 54 }] };
-    expect(read([old])).toEqual(GLASS.style.fills);
-    const [dim] = GLASS.style.fills;
-    const sheen = {
-      type: "gradient",
-      shape: "linear",
-      angle: 135,
-      stops: [
-        { color: LIGHT, opacity: 14, at: 0 },
-        { color: LIGHT, opacity: 4, at: 100 },
-      ],
-      opacity: 100,
-      visible: true,
-    };
-    for (const opacity of [42, 56, 58])
-      expect(read([solid(DARK, opacity), sheen], 14)).toEqual(
-        GLASS.style.fills,
-      );
-    for (const changed of [[solid("#112233", 70)], [dim, sheen], [sheen], []])
-      expect(read(changed)).toEqual(changed);
   });
 
   it("saves a built-in component only once it was changed, and reads it back in its place", () => {

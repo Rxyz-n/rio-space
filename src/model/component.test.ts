@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { ownParts, PARTS, takeParts } from "./component";
-import { DEFAULT_STYLE, GLASS, solid } from "./constants";
+import { BUILT_IN, DEFAULT_STYLE, solid } from "./constants";
 
-const base = GLASS.style;
+const base = BUILT_IN[0].style;
 
 describe("a card that follows a component", () => {
   it("has nothing of its own while it looks the same, even as a copy", () => {
