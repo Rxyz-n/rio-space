@@ -200,6 +200,25 @@ describe("parseDoc", () => {
     ]);
   });
 
+  it("countdown: cards saved before they had parts get both", () => {
+    const { dates } = DEFAULT_DATA.countdown;
+    const parts = [
+      { id: "count", visible: true, own: { color: "#ffc857" } },
+      { id: "event", visible: false, own: {} },
+    ];
+    const doc = parseDoc({
+      version: 3,
+      cards: [
+        { type: "countdown", data: { look: "timer", dates } },
+        { type: "countdown", data: { look: "number", dates, parts } },
+      ],
+    })!;
+    expect(doc.cards.map((c) => c.data)).toEqual([
+      { ...DEFAULT_DATA.countdown, look: "timer" },
+      { look: "number", dates, parts },
+    ]);
+  });
+
   it("search box: keeps a known icon, the placeholder and parts, repairs the rest", () => {
     const icon = { id: "icon", visible: false, own: { size: 150 } };
     const text = { id: "text", visible: true, own: {} };
@@ -441,8 +460,12 @@ describe("parseDoc", () => {
     expect(doc.cards[0].data).toEqual({
       look: "list",
       dates: [good, { id: "d2", title: "", day: "" }],
+      parts: DEFAULT_DATA.countdown.parts,
     });
-    expect(doc.cards[1].data).toEqual({ look: "number", dates: [] });
+    expect(doc.cards[1].data).toEqual({
+      ...DEFAULT_DATA.countdown,
+      dates: [],
+    });
   });
 
   it("keeps a gap, which is automatic unless it is a number", () => {

@@ -217,6 +217,10 @@ export const DEFAULT_DATA: CardData = {
         day: `${new Date().getFullYear() + 1}-01-01`,
       },
     ],
+    parts: [
+      { id: "event", visible: true, own: {} },
+      { id: "count", visible: true, own: {} },
+    ],
   },
   weather: { city: "" },
   greeting: { look: "scene", name: "" },

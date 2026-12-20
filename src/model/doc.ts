@@ -333,6 +333,7 @@ function cleanData(raw: unknown, type: CardType): object {
     return {
       look: oneOf(src.look, COUNTDOWN_LOOKS, "number"),
       dates: cleanDates(src.dates),
+      parts: cleanParts(src.parts, DEFAULT_DATA.countdown.parts),
     };
   // Greetings saved before there were scenes stay as text.
   if (type === "greeting")

@@ -14,8 +14,8 @@ const VALIGNS: [Align, IconName, string][] = [
 ];
 
 interface Props {
-  /** More than one when they are for several parts that differ: then no button is pressed. */
-  aligns: Align[];
+  /** More than one when they are for several parts that differ: then no button is pressed. Missing for a part that can't go left or right by itself. */
+  aligns?: Align[];
   /** Missing for a part that can't go up or down by itself. */
   valigns?: Align[];
   onChange: (patch: { align: Align } | { valign: Align }) => void;
@@ -24,17 +24,19 @@ interface Props {
 /** Where a text goes in its card: one row of buttons, for both directions. */
 export const AlignButtons = ({ aligns, valigns, onChange }: Props) => (
   <div class="flex justify-between">
-    <div class="flex">
-      {ALIGNS.map(([align, icon, label]) => (
-        <IconButton
-          key={align}
-          icon={icon}
-          label={label}
-          pressed={aligns.length === 1 && aligns[0] === align}
-          onClick={() => onChange({ align })}
-        />
-      ))}
-    </div>
+    {aligns && (
+      <div class="flex">
+        {ALIGNS.map(([align, icon, label]) => (
+          <IconButton
+            key={align}
+            icon={icon}
+            label={label}
+            pressed={aligns.length === 1 && aligns[0] === align}
+            onClick={() => onChange({ align })}
+          />
+        ))}
+      </div>
+    )}
     {valigns && (
       <div class="flex">
         {VALIGNS.map(([valign, icon, label]) => (

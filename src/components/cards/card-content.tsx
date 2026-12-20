@@ -27,7 +27,7 @@ export function CardContent({ card }: Props) {
     case "calendar":
       return <Calendar />;
     case "countdown":
-      return <Countdown data={card.data} />;
+      return <Countdown card={card} />;
     case "weather":
       return <Weather data={card.data} />;
     case "greeting":

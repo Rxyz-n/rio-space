@@ -17,6 +17,7 @@ import {
   hasFont,
   hasLines,
   hasValign,
+  isList,
   isRow,
   movePart,
   PART_NAMES,
@@ -94,6 +95,8 @@ export function PartsSections({ card, picked }: Props) {
             showsFont={hasFont(card, part.id)}
             showsColor={hasColor(card, part.id)}
             showsLines={hasLines(card, part.id)}
+            showsAlign={hasAlign(card, part.id)}
+            movable={!isList(card)}
             isFirst={i === 0}
             isLast={i === parts.length - 1}
             onChange={(next, key) =>
@@ -122,6 +125,9 @@ interface PartProps {
   showsFont: boolean;
   showsColor: boolean;
   showsLines: boolean;
+  showsAlign: boolean;
+  /** Whether it can trade places with another part. */
+  movable: boolean;
   isFirst: boolean;
   isLast: boolean;
   /** `key` merges consecutive changes from the same field into one undo step. */
@@ -140,6 +146,8 @@ function PartSection({
   showsFont,
   showsColor,
   showsLines,
+  showsAlign,
+  movable,
   isFirst,
   isLast,
   onChange,
@@ -162,18 +170,22 @@ function PartSection({
       onReset={Object.keys(part.own).length ? onReset : undefined}
       action={
         <>
-          <IconButton
-            icon={row ? "left" : "up"}
-            label={`Move ${lower} ${row ? "left" : "up"}`}
-            disabled={isFirst}
-            onClick={() => onMove(-1)}
-          />
-          <IconButton
-            icon={row ? "right" : "down"}
-            label={`Move ${lower} ${row ? "right" : "down"}`}
-            disabled={isLast}
-            onClick={() => onMove(1)}
-          />
+          {movable && (
+            <>
+              <IconButton
+                icon={row ? "left" : "up"}
+                label={`Move ${lower} ${row ? "left" : "up"}`}
+                disabled={isFirst}
+                onClick={() => onMove(-1)}
+              />
+              <IconButton
+                icon={row ? "right" : "down"}
+                label={`Move ${lower} ${row ? "right" : "down"}`}
+                disabled={isLast}
+                onClick={() => onMove(1)}
+              />
+            </>
+          )}
           <IconButton
             icon={part.visible ? "eye" : "eyeOff"}
             label={`${part.visible ? "Hide" : "Show"} ${hides}`}
@@ -223,9 +235,9 @@ function PartSection({
           />
         )}
       </FieldGrid>
-      {hasAlign(part.id) && (
+      {(showsAlign || valign) && (
         <AlignButtons
-          aligns={[look.align]}
+          aligns={showsAlign ? [look.align] : undefined}
           valigns={valign && [valign]}
           onChange={(patch) =>
             "valign" in patch ? onPlace(patch.valign) : set(patch)

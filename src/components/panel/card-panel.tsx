@@ -11,7 +11,7 @@ import type { Part } from "@/model/component";
 import { ownParts, TEXT_PARTS } from "@/model/component";
 import { CARD_NAMES, OVERFLOWS } from "@/model/constants";
 import type { PartId } from "@/model/parts";
-import { hasParts, shownParts, textValues } from "@/model/parts";
+import { hasGap, hasParts, textValues } from "@/model/parts";
 import type { Card, Doc, Style } from "@/model/types";
 import { resetCard, setStyle, setText } from "@/store/actions";
 import { BorderSection } from "./border-section";
@@ -144,7 +144,7 @@ export function CardPanel({
         onReset={reset("padding")}
         onChange={(next, key) => set({ padding: next }, `padding.${key}`)}
       />
-      {hasParts(card) && shownParts(card).length > 1 && (
+      {hasParts(card) && hasGap(card) && (
         <GapSection
           gapX={style.gapX}
           gapY={style.gapY}

@@ -6,16 +6,22 @@ import { clsx } from "@/utils";
 
 interface ScrollListProps {
   class: string;
+  style?: Record<string, string | undefined>;
   children: ComponentChildren;
 }
 
-/** A list that scrolls when it is too long. The 6px scrollbar sits in the card's padding, away from the text. Without padding, the items are made narrower instead. */
-export const ScrollList = ({ class: layout, children }: ScrollListProps) => (
+/** A list that scrolls when it is too long. The 6px scrollbar sits in the card's padding, away from the text. Without padding, the items are made narrower instead. `--in`: room on the other sides for the outline of a part, which would be cut off; the items stay where they are. */
+export const ScrollList = ({
+  class: layout,
+  style,
+  children,
+}: ScrollListProps) => (
   <ul
     class={clsx(
-      "m-0 w-[calc(100%+var(--out))] list-none overflow-x-hidden overflow-y-auto p-0 pr-[max(4px,var(--out)-6px)] [--out:min(12px,var(--pr))] [scrollbar-gutter:stable] slim-scrollbar",
+      "m-[calc(-1*var(--in,0px))] mr-0 w-[calc(100%+var(--out)+var(--in,0px))] list-none overflow-x-hidden overflow-y-auto p-[var(--in,0px)] pr-[max(4px,var(--out)-6px)] [--out:min(12px,var(--pr))] [scrollbar-gutter:stable] slim-scrollbar",
       layout,
     )}
+    style={style}
   >
     {children}
   </ul>

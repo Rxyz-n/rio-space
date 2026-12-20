@@ -156,6 +156,8 @@ export type GreetingLook = "text" | "scene";
 
 /** The next date as a number of days, or down to the second; or every date. */
 export type CountdownLook = "number" | "timer" | "list";
+/** event: the title and the date. count: the time left. */
+export type CountdownPart = "event" | "count";
 export interface CountdownDate {
   id: string;
   title: string;
@@ -249,8 +251,12 @@ export interface CardData {
     parts: WidgetPart<ClockPart>[];
   };
   calendar: Record<string, never>;
-  /** dates: in the order they were added. */
-  countdown: { look: CountdownLook; dates: CountdownDate[] };
+  /** dates: in the order they were added. parts: every one once, from top to bottom; in the "list" look each is on every row, in a fixed place. */
+  countdown: {
+    look: CountdownLook;
+    dates: CountdownDate[];
+    parts: WidgetPart<CountdownPart>[];
+  };
   /** city: as typed, e.g. "Hanoi" or "Paris, Texas"; "" until chosen. */
   weather: { city: string };
   /** name: "" greets without a name. */
