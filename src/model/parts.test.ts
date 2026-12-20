@@ -11,8 +11,9 @@ import {
   hasGap,
   hasParts,
   hasValign,
-  isRow,
+  isList,
   movePart,
+  partColors,
   placePart,
   places,
   resetPart,
@@ -300,31 +301,76 @@ const systemCard = (look: SystemLook, accent = "") => {
   } as CardOf<"system">;
 };
 
-it("system: the processor has the main color, and memory only in the graph", () => {
+/** The same card with other changes to its parts. */
+const changed = (
+  card: CardOf<"system">,
+  own: Partial<Record<"label" | "number" | "graph", Partial<PartLook>>>,
+): CardOf<"system"> => ({
+  ...card,
+  data: {
+    ...card.data,
+    parts: card.data.parts.map((p) => ({ ...p, own: own[p.id] ?? {} })),
+  },
+});
+const colors = (card: CardOf<"system">) =>
+  card.data.parts.map((p) => partColors(card, p));
+
+it("system: numbers and graphs have the main color, but beside the processor memory has that of the text", () => {
   const { color } = systemCard("cores").style.text;
-  expect(cardLook(systemCard("cores", "#ffc857"), "cpu").color).toBe("#ffc857");
-  expect(cardLook(systemCard("cores", "#ffc857"), "ram").color).toBe(color);
-  expect(cardLook(systemCard("graph", "#ffc857"), "ram").color).toBe("#ffc857");
+  const main = "#ffc857";
+  expect(colors(systemCard("graph", main))).toEqual([[color], [main], [main]]);
+  expect(colors(systemCard("cores", main))).toEqual([
+    [color],
+    [main, color],
+    [main, color],
+  ]);
   // Blue until a color is chosen.
-  expect(cardLook(systemCard("cores"), "cpu").color).not.toBe(color);
+  expect(colors(systemCard("graph"))[1]).not.toEqual([color]);
 });
 
-it("system: a text color chosen for the card reaches both parts", () => {
-  const green = changeText(systemCard("cores"), { color: "#00ff00" });
+it("system: any color can be chosen for both rows, also one that a row already has", () => {
+  const card = systemCard("cores", "#ffc857");
+  const [, number] = card.data.parts;
+  const look = cardLook(card, "number");
+  for (const color of ["#ffc857", card.style.text.color, "#00ff00"]) {
+    const { own } = changeLook(number, { color }, look);
+    expect(colors(changed(card, { number: own }))[1]).toEqual([color]);
+  }
+});
+
+it("system: a text color chosen for the card reaches every part", () => {
+  const own = { number: { color: "#ffc857", size: 120 } };
+  const card = changed(systemCard("cores"), own);
+  const green = changeText(card, { color: "#00ff00" }) as CardOf<"system">;
   expect(textValues(green).color).toEqual(["#00ff00"]);
+  expect(green.data.parts[1].own).toEqual({ size: 120 });
 });
 
-it("system: the LED look has its own font, the hardware look is a row", () => {
-  expect(hasFont(systemCard("led"), "cpu")).toBe(false);
-  expect(hasFont(systemCard("cores"), "cpu")).toBe(true);
-  expect(isRow(systemCard("hardware"))).toBe(true);
-  expect(isRow(systemCard("cores"))).toBe(false);
+it("system: graphs have no text, and the digits of the LED look their own font", () => {
+  const fonts = (look: SystemLook) =>
+    (["label", "number", "graph"] as const).map((id) =>
+      hasFont(systemCard(look), id),
+    );
+  expect(fonts("cores")).toEqual([true, true, false]);
+  expect(fonts("led")).toEqual([true, false, false]);
+  const card = changed(systemCard("graph"), {
+    label: { size: 120, lineHeight: 150 },
+    number: { size: 120, lineHeight: 150 },
+  });
+  expect(textValues(card)).toMatchObject({ size: [120], lineHeight: [150] });
 });
 
-it("system: the LED look still shows the card's font, which its names have", () => {
-  const card = systemCard("led");
-  const { font, weight } = card.style.text;
-  expect(textValues(card)).toMatchObject({ font: [font], weight: [weight] });
+it("system: the parts have fixed places, and the gap is between the rows", () => {
+  const card = systemCard("graph");
+  expect([isList(card), hasValign(card), hasAlign(card, "label")]).toEqual([
+    true,
+    false,
+    false,
+  ]);
+  expect(hasGap(card)).toBe(true);
+  const [cpu, ram] = card.data.rows;
+  const rows = [cpu, { ...ram, visible: false }];
+  expect(hasGap({ ...card, data: { ...card.data, rows } })).toBe(false);
 });
 
 const countdown = (

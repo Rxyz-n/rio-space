@@ -43,6 +43,7 @@ import { isDay } from "./todo";
 import type {
   Align,
   Card,
+  CardData,
   CardType,
   Component,
   CountdownDate,
@@ -57,6 +58,8 @@ import type {
   Size,
   Stop,
   Style,
+  SystemLook,
+  SystemPart,
   Task,
   WidgetPart,
 } from "./types";
@@ -308,6 +311,48 @@ function cleanParts<Id extends string>(
   });
 }
 
+/** Processor and memory used to be the parts, each with a look for everything in it. Now both share the look of each thing they show: this is what one of those becomes. */
+function splitLook(
+  { color, opacity = 100, align, valign, ...text }: Partial<PartLook>,
+  look: SystemLook,
+): WidgetPart<SystemPart>[] {
+  const card = look === "graph" ? 100 : 70;
+  return DEFAULT_DATA.system.parts.map((p) => ({
+    ...p,
+    own: {
+      ...(p.id !== "graph" && text),
+      ...(color && { color }),
+      ...(opacity !== 100 && {
+        opacity:
+          p.id === "label" ? Math.round((opacity * card) / 100) : opacity,
+      }),
+    },
+  }));
+}
+
+function cleanSystem(src: Obj): CardData["system"] {
+  const { rows: known, parts } = DEFAULT_DATA.system;
+  // Saved without anything before there were several looks.
+  const look = oneOf(src.look, SYSTEM_LOOKS, "graph");
+  const rows = cleanParts(
+    src.rows ?? src.parts,
+    known.map((r) => ({ ...r, own: {} })),
+  );
+  // Where both had a change, the first one shown wins.
+  const own = Object.assign(
+    {},
+    ...rows
+      .filter((r) => r.visible)
+      .map((r) => r.own)
+      .reverse(),
+  );
+  return {
+    look,
+    rows: rows.map(({ id, visible }) => ({ id, visible })),
+    parts: src.rows ? cleanParts(src.parts, parts) : splitLook(own, look),
+  };
+}
+
 /** Picks from `raw` the keys a widget has, when they have the right type. */
 function cleanData(raw: unknown, type: CardType): object {
   const src = obj(raw);
@@ -370,12 +415,7 @@ function cleanData(raw: unknown, type: CardType): object {
       images: cleanPictures(src.images),
       every: oneOf(src.every, PICTURES_EVERY, "tab"),
     };
-  // Saved without anything before there were several looks.
-  if (type === "system")
-    return {
-      look: oneOf(src.look, SYSTEM_LOOKS, "graph"),
-      parts: cleanParts(src.parts, DEFAULT_DATA.system.parts),
-    };
+  if (type === "system") return cleanSystem(src);
   if (type === "search")
     return {
       ...data,

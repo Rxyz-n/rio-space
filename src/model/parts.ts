@@ -25,8 +25,9 @@ export const PART_NAMES: Record<PartId, string> = {
   count: "Time left",
   icon: "Icon",
   text: "Text",
-  cpu: "CPU",
-  ram: "RAM",
+  label: "Text",
+  number: "Number",
+  graph: "Graph",
 };
 
 export const hasParts = (card: Card): card is CardWithParts =>
@@ -35,32 +36,34 @@ export const hasParts = (card: Card): card is CardWithParts =>
   card.type === "search" ||
   card.type === "system";
 
-/** Whether the parts are repeated on every row of a list: a change to one shows on all the rows, and their places are fixed. */
+/** Whether the parts are repeated on every row, of a list or of processor and memory: a change to one shows on all the rows, and their places are fixed. */
 export const isList = (card: Card) =>
-  card.type === "countdown" && card.data.look === "list";
+  card.type === "system" ||
+  (card.type === "countdown" && card.data.look === "list");
 
 /** Whether the parts are in one row, from left to right. */
-export const isRow = (card: CardWithParts) =>
-  card.type === "search" ||
-  (card.type === "system" && card.data.look === "hardware");
+export const isRow = (card: CardWithParts) => card.type === "search";
 
-/** Whether a part can go up or down by itself. Those in a row do so together, with their card; processor and memory fill it. */
+/** Whether a part can go up or down by itself. Those in a row do so together, with their card. */
 export const hasValign = (card: CardWithParts) =>
   (card.type === "clock" || card.type === "countdown") && !isList(card);
 
-/** Dials and icons have no letters, and digital displays have their own. */
+/** Dials, icons and graphs have no letters, and digital displays have their own. */
 export const hasFont = (card: CardWithParts, id: PartId) =>
   card.type === "clock"
     ? id !== "time" || card.data.face === "text"
     : card.type === "system"
-      ? card.data.look !== "led"
+      ? id === "label" || (id === "number" && card.data.look !== "led")
       : id !== "icon";
 
-/** Whether a part is text, with a line height: all but dials and icons. */
+/** Whether a part is text, with a line height: all but dials, icons and graphs. */
 export const hasLines = (card: CardWithParts, id: PartId) =>
   card.type === "clock"
     ? id !== "time" || card.data.face !== "analog"
-    : id !== "icon";
+    : id !== "icon" && id !== "graph";
+
+/** Whether a part has a size: graphs take the room that the text leaves. */
+export const hasSize = (id: PartId) => id !== "graph";
 
 /** Logos keep their own colors. */
 export const hasColor = (card: CardWithParts, id: PartId) =>
@@ -80,24 +83,34 @@ const isSpread = (card: Card) =>
 export const shownParts = <C extends CardWithParts>(card: C) =>
   card.data.parts.filter((p) => p.visible || p.id === "text") as PartsOf<C>;
 
-/** Whether there is anything to keep apart: parts, or the rows of a list. */
+/** Whether there is anything to keep apart: parts, or the rows they are on. */
 export const hasGap = (card: CardWithParts) =>
-  shownParts(card).length > (isList(card) ? 0 : 1);
+  card.type === "system"
+    ? card.data.rows.every((r) => r.visible)
+    : shownParts(card).length > (isList(card) ? 0 : 1);
 
 /** The blue of ACCENT_OR_BLUE in components/cards/styles.ts, for the color field: mixed with the default text color of dark and of light cards. */
 const BLUE = { onDark: "#80b7fd", onLight: "#273e5d" };
 
-/** How a part looks as long as nothing is changed on it. */
+/** The colors of the numbers and graphs of processor and memory, as long as none is chosen for them. */
+function rowColors({ style, data }: CardOf<"system">): string[] {
+  const { accent, color } = style.text;
+  const main = accent || (isDark(color) ? BLUE.onLight : BLUE.onDark);
+  // Beside the processor, memory is in the color of the text, except for its graph.
+  return data.look === "graph" || main === color ? [main] : [main, color];
+}
+
+/** How a part looks as long as nothing is changed on it. Its color is "" when it has several: see partColors. */
 export function cardLook(card: CardWithParts, id: PartId): PartLook {
   const { accent, ...text } = card.style.text;
   const look = { ...text, opacity: 100 };
   const main = { ...look, color: accent || text.color };
   if (card.type === "search") return id === "icon" ? main : look;
   if (card.type === "system") {
-    // Beside the processor, memory is in the color of the text, except for its graph.
-    if (id === "ram" && card.data.look !== "graph") return look;
-    const blue = isDark(text.color) ? BLUE.onLight : BLUE.onDark;
-    return { ...look, color: accent || blue };
+    if (id === "label")
+      return { ...look, opacity: card.data.look === "graph" ? 100 : 70 };
+    const [color, other] = rowColors(card);
+    return { ...look, color: other ? "" : color };
   }
   if (card.type === "countdown") {
     const first = card.data.parts[0].id === id;
@@ -111,6 +124,15 @@ export function cardLook(card: CardWithParts, id: PartId): PartLook {
     return { ...main, align: face === "analog" ? "center" : text.align };
   // Keeps the attention on the digits of a digital display.
   return face === "led" ? { ...look, opacity: 70 } : look;
+}
+
+/** The colors a part shows; none when it can't be changed. */
+export function partColors(card: CardWithParts, part: WidgetPart<PartId>) {
+  if (!hasColor(card, part.id)) return [];
+  if (part.own.color) return [part.own.color];
+  return card.type === "system" && part.id !== "label"
+    ? rowColors(card)
+    : [cardLook(card, part.id).color];
 }
 
 /** A part with changes to its look. What is set back to the card's follows the card again. */
@@ -198,24 +220,17 @@ export function textValues(card: Card) {
       trim: card.type === "greeting" ? [text.trim] : [],
     };
   const parts: WidgetPart<PartId>[] = card.data.parts;
-  // None in the LED look: the card's font is then only for the names beside the digits.
   const withFont = parts.filter((p) => hasFont(card, p.id));
   const withLines = parts.filter((p) => hasLines(card, p.id));
   const withAlign = parts.filter((p) => hasAlign(card, p.id));
   const unique = <T>(values: T[]) => [...new Set(values)];
   return {
-    font: withFont.length
-      ? unique(withFont.map((p) => p.own.font ?? text.font))
-      : [text.font],
-    weight: withFont.length
-      ? unique(withFont.map((p) => p.own.weight ?? text.weight))
-      : [text.weight],
-    color: unique(
-      parts
-        .filter((p) => hasColor(card, p.id))
-        .map((p) => p.own.color ?? cardLook(card, p.id).color),
+    font: unique(withFont.map((p) => p.own.font ?? text.font)),
+    weight: unique(withFont.map((p) => p.own.weight ?? text.weight)),
+    color: unique(parts.flatMap((p) => partColors(card, p))),
+    size: unique(
+      parts.filter((p) => hasSize(p.id)).map((p) => p.own.size ?? text.size),
     ),
-    size: unique(parts.map((p) => p.own.size ?? text.size)),
     lineHeight: unique(
       withLines.map((p) => p.own.lineHeight ?? text.lineHeight),
     ),
@@ -256,7 +271,7 @@ export function followText(card: Card, changed: string[]): Card {
 /** Changes the text of a whole card, its parts included. */
 export function changeText(card: Card, patch: Partial<Style["text"]>): Card {
   const text = { ...card.style.text, ...patch };
-  // The accent would keep the time in another color. Processor and memory have a blue of their own without one.
+  // The accent would keep the time in another color. The numbers of processor and memory have a blue of their own without one.
   if (patch.color && hasParts(card))
     text.accent = card.type === "system" ? patch.color : "";
   const next = followText(

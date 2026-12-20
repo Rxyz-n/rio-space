@@ -22,6 +22,7 @@ import type {
   Rect,
   Style,
   SystemLook,
+  SystemRow,
   TodoFilter,
 } from "./types";
 
@@ -158,6 +159,11 @@ export const PICTURES_EVERY: Record<PicturesEvery, string> = {
   day: "Change every day",
 };
 
+export const ROW_NAMES: Record<SystemRow["id"], string> = {
+  cpu: "CPU",
+  ram: "RAM",
+};
+
 /** Shown in an empty search box when the user hasn't set their own text. */
 export const SEARCH_PLACEHOLDER = "What are you looking for?";
 
@@ -199,9 +205,14 @@ export const DEFAULT_DATA: CardData = {
   pictures: { look: "full", images: [], every: "tab", shuffle: false },
   system: {
     look: "graph",
+    rows: [
+      { id: "cpu", visible: true },
+      { id: "ram", visible: true },
+    ],
     parts: [
-      { id: "cpu", visible: true, own: {} },
-      { id: "ram", visible: true, own: {} },
+      { id: "label", visible: true, own: {} },
+      { id: "number", visible: true, own: {} },
+      { id: "graph", visible: true, own: {} },
     ],
   },
   search: {

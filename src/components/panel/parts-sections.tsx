@@ -13,14 +13,15 @@ import {
   cardLook,
   changeLook,
   hasAlign,
-  hasColor,
   hasFont,
   hasLines,
+  hasSize,
   hasValign,
   isList,
   isRow,
   movePart,
   PART_NAMES,
+  partColors,
   placePart,
   places,
   resetPart,
@@ -93,7 +94,7 @@ export function PartsSections({ card, picked }: Props) {
             card={cardLook(card, part.id)}
             row={isRow(card)}
             showsFont={hasFont(card, part.id)}
-            showsColor={hasColor(card, part.id)}
+            colors={partColors(card, part)}
             showsLines={hasLines(card, part.id)}
             showsAlign={hasAlign(card, part.id)}
             movable={!isList(card)}
@@ -123,7 +124,8 @@ interface PartProps {
   /** The parts are side by side instead of stacked. */
   row: boolean;
   showsFont: boolean;
-  showsColor: boolean;
+  /** None when they can't be changed, several when the rows differ. */
+  colors: string[];
   showsLines: boolean;
   showsAlign: boolean;
   /** Whether it can trade places with another part. */
@@ -144,7 +146,7 @@ function PartSection({
   card,
   row,
   showsFont,
-  showsColor,
+  colors,
   showsLines,
   showsAlign,
   movable,
@@ -202,10 +204,11 @@ function PartSection({
             onChange={set}
           />
         )}
-        {showsColor && (
+        {colors.length > 0 && (
           <ColorField
             label={`${name} color`}
-            value={look.color}
+            value={colors[0]}
+            mixed={colors.length > 1 ? colors : undefined}
             onChange={(color) => set({ color }, "color")}
           />
         )}
@@ -216,14 +219,16 @@ function PartSection({
           value={look.opacity}
           onChange={(opacity) => set({ opacity }, "opacity")}
         />
-        <NumberField
-          tag={<Icon name="textSize" />}
-          label="Text size (%)"
-          min={10}
-          max={500}
-          value={look.size}
-          onChange={(size) => set({ size }, "size")}
-        />
+        {hasSize(part.id) && (
+          <NumberField
+            tag={<Icon name="textSize" />}
+            label="Text size (%)"
+            min={10}
+            max={500}
+            value={look.size}
+            onChange={(size) => set({ size }, "size")}
+          />
+        )}
         {showsLines && (
           <NumberField
             tag={<Icon name="lineHeight" />}

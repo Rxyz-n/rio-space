@@ -180,24 +180,59 @@ describe("parseDoc", () => {
     expect(doc.cards[0].data).toEqual({});
   });
 
-  it("system: cards saved before there were looks stay as graphs", () => {
-    const parts = [
-      { id: "ram", visible: false, own: { color: "#ffc857" } },
-      { id: "cpu", visible: true, own: {} },
-    ];
-    const doc = parseDoc({
+  const systems = (...data: object[]) =>
+    parseDoc({
       version: 3,
-      cards: [
-        { type: "system", data: {} },
-        { type: "system", data: { look: "cores", parts } },
-        { type: "system", data: { look: "bars" } },
+      cards: data.map((d) => ({ type: "system", data: d })),
+    })!.cards.map((c) => (c as CardOf<"system">).data);
+
+  it("system: keeps known rows and parts, and stays a graph without a look", () => {
+    const saved = {
+      look: "cores",
+      rows: [
+        { id: "ram", visible: false },
+        { id: "cpu", visible: true },
       ],
-    })!;
-    expect(doc.cards.map((c) => c.data)).toEqual([
-      DEFAULT_DATA.system,
-      { look: "cores", parts },
-      DEFAULT_DATA.system,
+      parts: [
+        { id: "label", visible: false, own: { color: "#ffc857" } },
+        { id: "number", visible: true, own: { size: 120 } },
+        { id: "graph", visible: true, own: {} },
+      ],
+    };
+    expect(systems({}, saved, { look: "bars", rows: [{ id: "gpu" }] })).toEqual(
+      [DEFAULT_DATA.system, saved, DEFAULT_DATA.system],
+    );
+  });
+
+  it("system: the look that processor and memory each had goes to all they show", () => {
+    const cpu = { id: "cpu", visible: true, own: {} };
+    const ram = {
+      id: "ram",
+      visible: true,
+      own: { color: "#ffc857", size: 120, opacity: 50, align: "end" },
+    };
+    const own = (data: object) => systems(data)[0].parts.map((p) => p.own);
+    const text = { color: "#ffc857", size: 120 };
+    expect(own({ look: "graph", parts: [cpu, ram] })).toEqual([
+      { ...text, opacity: 50 },
+      { ...text, opacity: 50 },
+      { color: "#ffc857", opacity: 50 },
     ]);
+    // Names are fainter by themselves in the other looks.
+    expect(own({ look: "led", parts: [cpu, ram] })[0].opacity).toBe(35);
+    // The first row shown wins.
+    const green = { ...cpu, own: { color: "#22e06a" } };
+    expect(own({ parts: [green, ram] })[1].color).toBe("#22e06a");
+    expect(own({ parts: [{ ...green, visible: false }, ram] })[1].color).toBe(
+      "#ffc857",
+    );
+    expect(systems({ parts: [{ ...ram, visible: false }, cpu] })[0]).toEqual({
+      ...DEFAULT_DATA.system,
+      rows: [
+        { id: "ram", visible: false },
+        { id: "cpu", visible: true },
+      ],
+    });
   });
 
   it("countdown: cards saved before they had parts get both", () => {
