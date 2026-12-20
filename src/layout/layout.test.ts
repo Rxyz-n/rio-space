@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_FRAME, DEFAULT_SIZE, KEEP_PX } from "@/model/constants";
 import type { Frame, Rect } from "@/model/types";
 import { COLS, cellsToPx, ROWS } from "./cells";
+import { follow } from "./follow";
 import { freeSpot, reachable, scrollSize } from "./place";
 import { resizeRect, snapMove, snapResize } from "./snap";
 
@@ -184,6 +185,27 @@ describe("snap", () => {
     expect(x(672)).toBe(670);
   });
 
+  it("fills the whole padding on each side the card keeps it", () => {
+    const f = frame({ padding: [10, 20, 30, 40] });
+    const guides = (x: number, y: number) =>
+      snapMove(rect(x, y, 100, 77), around([], f)).guides;
+    expect(guides(43, 12)).toEqual([
+      { kind: "gap", rect: rect(0, 0, 40, 810) },
+      { kind: "gap", rect: rect(0, 0, 1440, 10) },
+    ]);
+    expect(guides(1440 - 100 - 22, 810 - 77 - 32)).toEqual([
+      { kind: "gap", rect: rect(1420, 0, 20, 810) },
+      { kind: "gap", rect: rect(0, 780, 1440, 30) },
+    ]);
+  });
+
+  it("only a line at the frame's edge when there is no padding", () => {
+    const f = frame({ padding: [0, 0, 0, 0] });
+    expect(snapMove(rect(3, 300, 101, 77), around([], f)).guides).toEqual([
+      { kind: "line", rect: rect(0, 0, 1, 810) },
+    ]);
+  });
+
   it.each([360, 720, 1080])(
     "snaps edges and center to %ipx, a quarter line",
     (at) => {
@@ -246,5 +268,204 @@ describe("snap", () => {
     expect(
       snapResize(resizeRect(card, "nw", 999, 999), "nw", other).rect,
     ).toEqual(rect(376, 376, 24, 24));
+  });
+});
+
+describe("cards following the padding and the gap", () => {
+  const was = frame({});
+  const to = (patch: Partial<Frame>, cards: Rect[], from = was) =>
+    follow(cards, from, { ...from, ...patch }, size);
+  /** The same layout with x and y swapped, in a window turned the same way. */
+  const turn = ({ x, y, w, h }: Rect) => rect(y, x, h, w);
+
+  const row = [
+    rect(12, 100, 100, 80),
+    rect(124, 100, 200, 80),
+    rect(336, 100, 50, 80),
+  ];
+  const free = rect(700, 400, 100, 100);
+
+  it("the padding moves the cards at it and those a gap away, not the others", () => {
+    expect(to({ padding: [12, 12, 12, 30] }, [...row, free])).toEqual([
+      ...row.map((r) => ({ ...r, x: r.x + 18 })),
+      free,
+    ]);
+    const off = { ...row[0], x: 13 };
+    expect(to({ padding: [12, 12, 12, 30] }, [off])).toEqual([off]);
+  });
+
+  it("the gap spreads cards from the first one, at the padding or not", () => {
+    const xs = (cards: Rect[]) => to({ gapX: 20 }, cards).map((r) => r.x);
+    expect(xs([...row, free])).toEqual([12, 132, 352, 700]);
+    expect(xs(row.map((r) => ({ ...r, x: r.x + 300 })))).toEqual([
+      312, 432, 652,
+    ]);
+  });
+
+  it("counts from the right for cards only at the right padding", () => {
+    const right = row.map((r) => ({ ...r, x: r.x + 1428 - 386 }));
+    const xs = (patch: Partial<Frame>) => to(patch, right).map((r) => r.x);
+    expect(xs({ padding: [12, 30, 12, 12] })).toEqual(
+      right.map((r) => r.x - 18),
+    );
+    expect(xs({ gapX: 20 })).toEqual([
+      right[0].x - 16,
+      right[1].x - 8,
+      right[2].x,
+    ]);
+  });
+
+  it("does the same vertically, only with the top, bottom and vertical gap", () => {
+    const column = row.map(turn);
+    const ys = (patch: Partial<Frame>, cards = column) =>
+      to(patch, cards).map((r) => r.y);
+    expect(ys({ padding: [30, 12, 12, 12] })).toEqual([30, 142, 354]);
+    expect(ys({ gapY: 20 })).toEqual([12, 132, 352]);
+    const bottom = column.map((r) => ({ ...r, y: r.y + 798 - 386 }));
+    expect(ys({ padding: [12, 12, 30, 12] }, bottom)).toEqual(
+      bottom.map((r) => r.y - 18),
+    );
+    expect(to({ padding: [12, 40, 12, 40], gapX: 30 }, column)).toEqual(column);
+  });
+
+  it("stretches cards that fill the frame, keeping every gap and alignment", () => {
+    const cells = [
+      rect(0, 0, 10, 12),
+      rect(10, 0, 22, 12),
+      rect(32, 0, 16, 24),
+      rect(0, 12, 32, 12),
+    ];
+    const full = cells.map(cellsToPx(was, size));
+    for (const patch of [
+      { padding: [30, 40, 50, 60] },
+      { gapX: 31, gapY: 0 },
+      { padding: [0, 0, 0, 0], gapX: 5, gapY: 7 },
+    ] as Partial<Frame>[]) {
+      const f = { ...was, ...patch };
+      const [a, b, c, d] = to(patch, full);
+      const [top, right, bottom, left] = f.padding;
+      expect([a.x, a.y, d.x]).toEqual([left, top, left]);
+      expect([c.x + c.w, c.y + c.h]).toEqual([1440 - right, 810 - bottom]);
+      expect(d.y + d.h).toBe(810 - bottom);
+      expect(b.x - a.x - a.w).toBe(f.gapX);
+      expect(c.x - b.x - b.w).toBe(f.gapX);
+      expect(d.y - a.y - a.h).toBe(f.gapY);
+      expect(d.x + d.w).toBe(b.x + b.w);
+    }
+  });
+
+  it("moves a card lined up above or below with the one it is lined up with", () => {
+    const left = [
+      rect(264, 12, 240, 252),
+      rect(516, 12, 240, 252),
+      rect(12, 276, 492, 252),
+      rect(516, 276, 240, 252),
+    ];
+    const xs = (cards: Rect[], patch: Partial<Frame>) =>
+      to(patch, cards).map((r) => r.x);
+    expect(xs(left, { padding: [12, 12, 12, 30] })).toEqual([
+      282, 534, 30, 534,
+    ]);
+    const right = left.map((r) => ({ ...r, x: 1440 - r.x - r.w }));
+    expect(xs(right, { padding: [12, 30, 12, 12] })).toEqual(
+      right.map((r) => r.x - 18),
+    );
+    const under = [
+      rect(12, 12, 240, 100),
+      rect(264, 12, 492, 100),
+      rect(516, 124, 240, 100),
+    ];
+    expect(xs(under, { gapX: 20 })).toEqual([12, 272, 524]);
+  });
+
+  it("stretches a row that doesn't fill the frame along with the one above that does", () => {
+    const xs = [12, 488, 964];
+    const cards = [
+      ...xs.map((x) => rect(x, 12, 464, 252)),
+      ...xs.slice(0, 2).map((x) => rect(x, 276, 464, 252)),
+    ];
+    const [a, b, , d, e] = to({ padding: [30, 30, 30, 30] }, cards);
+    expect([d.x, d.w, e.x, e.w]).toEqual([a.x, a.w, b.x, b.w]);
+  });
+
+  it("leaves no card behind when the gap grows, then shrinks back later", () => {
+    const cards = [
+      rect(12, 12, 492, 252),
+      rect(516, 12, 240, 252),
+      rect(768, 12, 492, 54),
+      rect(768, 78, 240, 156),
+      rect(768, 246, 492, 120),
+    ];
+    const gap = { gapX: 24, gapY: 24 };
+    const wide = to(gap, cards);
+    expect(to({ gapX: 12, gapY: 12 }, wide, { ...was, ...gap })).toEqual(cards);
+  });
+
+  it("a card across a gap grows and shrinks with it, so columns stay lined up", () => {
+    const cards = [
+      rect(12, 12, 240, 100),
+      rect(264, 12, 240, 100),
+      rect(516, 12, 240, 100),
+      rect(12, 124, 492, 100),
+      rect(516, 124, 240, 100),
+    ];
+    const places = (gapX: number) =>
+      to({ gapX }, cards).map(({ x, w }) => [x, w]);
+    expect(places(36)).toEqual([
+      [12, 240],
+      [288, 240],
+      [564, 240],
+      [12, 516],
+      [564, 240],
+    ]);
+    expect(places(0)).toEqual([
+      [12, 240],
+      [252, 240],
+      [492, 240],
+      [12, 480],
+      [492, 240],
+    ]);
+  });
+
+  it("keeps every gap when those of two rows are a few px apart", () => {
+    const cards = [
+      rect(12, 12, 240, 100),
+      rect(264, 12, 240, 100),
+      rect(12, 124, 245, 100),
+      rect(269, 124, 235, 100),
+    ];
+    for (const gapX of [0, 5, 40]) {
+      const [a, b, c, d] = to({ gapX }, cards);
+      expect([b.x - a.x - a.w, d.x - c.x - c.w]).toEqual([gapX, gapX]);
+      expect(b.x + b.w).toBe(d.x + d.w);
+    }
+  });
+
+  it("keeps cards corner to corner apart", () => {
+    const cards = [rect(264, 12, 492, 252), rect(12, 276, 240, 252)];
+    expect(to({ padding: [30, 30, 30, 30] }, cards)).toEqual([
+      rect(282, 30, 492, 252),
+      rect(30, 294, 240, 252),
+    ]);
+  });
+
+  it("never makes a card smaller than 24px", () => {
+    const full = [rect(12, 12, 702, 100), rect(726, 12, 702, 100)];
+    const squeezed = to({ padding: [12, 1000, 12, 1000], gapX: 50 }, full);
+    expect(squeezed).toEqual([
+      rect(1000, 12, 24, 100),
+      rect(1074, 12, 24, 100),
+    ]);
+  });
+
+  it("keeps part of a card in the frame", () => {
+    const right = rect(1328, 300, 100, 100);
+    const [moved] = to({ padding: [12, 1430, 12, 12] }, [right]);
+    expect(moved.x).toBe(KEEP_PX - 100);
+  });
+
+  it("changes nothing when the padding and the gap stay the same", () => {
+    const cards = [...row, free, rect(12, 300, 1416, 60)];
+    expect(to({}, cards)).toEqual(cards);
   });
 });

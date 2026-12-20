@@ -1,3 +1,4 @@
+import { follow } from "@/layout/follow";
 import { freeSpot, reachable, rectOf, sameRect } from "@/layout/place";
 import type { Part } from "@/model/component";
 import { ownParts, takeParts } from "@/model/component";
@@ -15,7 +16,7 @@ import type {
 } from "@/model/types";
 import { resetRun } from "@/services/focus";
 import { newId } from "@/utils";
-import { commit } from "./index";
+import { commit, windowSize } from "./index";
 
 export function addCard(
   type: CardType,
@@ -192,3 +193,20 @@ export const setFrame = (patch: Partial<Frame>, key = "") =>
     (d) => ({ ...d, frame: { ...d.frame, ...patch } }),
     key && `frame.${key}`,
   );
+
+/** Changes the padding or the gaps; cards placed by them follow. Counts from the start of the run of changes, so going back to the first number puts every card back. */
+export const setSpacing = (
+  patch: Partial<Pick<Frame, "padding" | "gapX" | "gapY">>,
+  key: string,
+) =>
+  commit((d, base) => {
+    const frame = { ...d.frame, ...patch };
+    const places = follow(base.cards, base.frame, frame, windowSize());
+    return {
+      ...d,
+      frame,
+      cards: base.cards.map((c, i) =>
+        sameRect(c, places[i]) ? c : { ...c, ...places[i] },
+      ),
+    };
+  }, `frame.${key}`);

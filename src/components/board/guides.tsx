@@ -6,7 +6,7 @@ interface Props {
   guides: Guide[];
 }
 
-/** What the dragged card is aligned with: thin lines, and a band over the gap to a card next to it. */
+/** What the dragged card is aligned with: thin lines, and a band over the gap to a card next to it or the padding to the edge of the frame. */
 export const Guides = ({ guides }: Props) => (
   <>
     {guides.map(({ kind, rect }, i) => (

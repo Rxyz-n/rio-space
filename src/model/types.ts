@@ -51,9 +51,9 @@ export interface Size {
 }
 
 export interface Frame {
-  /** Room between the cards and the edges: cards snap to it, and it is kept after the last card when scrolling. */
+  /** Room between the cards and the edges: cards snap to it and follow it, and it is kept after the last card when scrolling. */
   padding: Four;
-  /** Distances at which cards snap to one another. */
+  /** Distances at which cards snap to one another, and that they keep when these change. */
   gapX: number;
   gapY: number;
   /** Later fills sit on top of earlier ones. */

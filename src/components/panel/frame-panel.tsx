@@ -5,7 +5,7 @@ import { Separator } from "@/components/ui/separator";
 import { useUi } from "@/hooks/use-ui";
 import { isBuiltIn } from "@/model/constants";
 import type { Doc } from "@/model/types";
-import { deleteComponent, setFrame } from "@/store/actions";
+import { deleteComponent, setFrame, setSpacing } from "@/store/actions";
 import { FillsSection } from "./fills-section";
 import { FourSection } from "./four-section";
 import { Panel } from "./index";
@@ -21,7 +21,7 @@ export function FramePanel({ doc }: Props) {
   const [gapLocked, setGapLocked] = useUi("gapLocked", true);
 
   const setGap = (axis: "gapX" | "gapY", n: number) =>
-    setFrame(
+    setSpacing(
       gapLocked ? { gapX: n, gapY: n } : { [axis]: n },
       gapLocked ? "gap" : axis,
     );
@@ -33,7 +33,9 @@ export function FramePanel({ doc }: Props) {
         of="sides"
         lockKey="paddingLocked"
         value={padding}
-        onChange={(next, key) => setFrame({ padding: next }, `padding.${key}`)}
+        onChange={(next, key) =>
+          setSpacing({ padding: next }, `padding.${key}`)
+        }
       />
 
       <Section

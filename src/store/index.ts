@@ -32,7 +32,7 @@ const keyOf = (id: string) => (id === FIRST_PAGE.id ? "canvas" : `page.${id}`);
 const rev = newId();
 
 /** The window, which older layouts were stretched over. A tab opened in the background may not have a size yet. */
-const windowSize = () => ({
+export const windowSize = () => ({
   W: innerWidth || screen.availWidth,
   H: innerHeight || screen.availHeight,
 });

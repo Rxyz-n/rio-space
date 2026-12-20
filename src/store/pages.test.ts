@@ -225,6 +225,26 @@ describe("pages", () => {
     expect(tab.getDoc().frame.gapX).toBe(30);
   });
 
+  it("puts cards back when the padding returns to where a run of changes began", async () => {
+    const tab = await openTab();
+    const { setSpacing } = await import("./actions");
+    const doc = build();
+    doc.cards = [createCard("clock", { x: 12, y: 12, w: 1416, h: 786 })];
+    await tab.createPage("Work", doc);
+    const places = () => tab.getDoc().cards.map(({ x, w }) => [x, w]);
+    const pad = (n: number) => setSpacing({ padding: [n, n, n, n] }, "padding");
+    pad(1000);
+    expect(places()).toEqual([[1000, 24]]);
+    pad(30);
+    expect(places()).toEqual([[30, 1380]]);
+    pad(12);
+    expect(places()).toEqual([[12, 1416]]);
+    pad(40);
+    tab.undo();
+    expect(places()).toEqual([[12, 1416]]);
+    expect(tab.canUndo()).toBe(false);
+  });
+
   it("keeps tabs on different pages apart, and tabs on the same page in step", async () => {
     const a = await openTab();
     const first = a.getPage();

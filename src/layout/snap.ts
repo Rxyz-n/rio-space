@@ -9,7 +9,7 @@ const PULL = 12;
 const DIVISIONS = [0.25, 0.5, 0.75];
 const ANCHORS: Anchor[] = [0, 0.5, 1];
 
-/** A line the card is aligned to, or the gap between it and a card next to it. */
+/** A line the card is aligned to, or the gap between it and a card next to it or the edge of the frame. */
 export interface Guide {
   kind: "line" | "gap";
   rect: Rect;
@@ -72,16 +72,37 @@ function targets(
       },
     },
   });
+  /** All along the frame. */
+  const whole: [number, number] = [0, Math.max(height, cardEnd)];
   const frameLine = (anchor: Anchor, pos: number) =>
-    line(anchor, pos, 0, Math.max(height, cardEnd));
+    line(anchor, pos, ...whole);
+  const band = (
+    anchor: Anchor,
+    pos: number,
+    [start, length]: [number, number],
+    [from, to]: [number, number],
+  ) => ({
+    anchor,
+    pos,
+    guide: {
+      kind: "gap" as const,
+      rect: {
+        ...card,
+        [at]: start,
+        [len]: length,
+        [across]: from,
+        [breadth]: to - from,
+      },
+    },
+  });
 
   return [
     frameLine(0, 0),
-    frameLine(0, before),
+    ...(before ? [band(0, before, [0, before], whole)] : []),
     ...DIVISIONS.flatMap((part) =>
       ANCHORS.map((anchor) => frameLine(anchor, screen * part)),
     ),
-    frameLine(1, screen - after),
+    ...(after ? [band(1, screen - after, [screen - after, after], whole)] : []),
     frameLine(1, screen),
     ...others.flatMap((o): Target[] => {
       const start = o[at];
@@ -105,24 +126,10 @@ function targets(
       const from = Math.max(card[across], o[across]);
       const to = Math.min(cardEnd, otherEnd);
       if (!gap || from >= to) return lines;
-      const band = (anchor: Anchor, pos: number, bandStart: number) => ({
-        anchor,
-        pos,
-        guide: {
-          kind: "gap" as const,
-          rect: {
-            ...card,
-            [at]: bandStart,
-            [len]: gap,
-            [across]: from,
-            [breadth]: to - from,
-          },
-        },
-      });
       return [
         ...lines,
-        band(0, end + gap, end),
-        band(1, start - gap, start - gap),
+        band(0, end + gap, [end, gap], [from, to]),
+        band(1, start - gap, [start - gap, gap], [from, to]),
       ];
     }),
   ];
