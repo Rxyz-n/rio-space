@@ -5,7 +5,7 @@ import { px } from "@/utils/style";
 
 /** Drawn at 12px, but 20px wide for the pointer. */
 const CORNER =
-  "z-1 size-3 rounded-full border-2 border-accent bg-ink after:absolute after:-inset-1.5";
+  "z-1 size-3 border-2 border-accent bg-ink after:absolute after:-inset-1.5";
 /** Resize handles: four edges, then four corners; corners sit on top of edges. */
 const HANDLES: Record<Handle, string> = {
   n: "-top-2.5 left-0 h-5 w-full cursor-ns-resize",
