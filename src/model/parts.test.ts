@@ -8,6 +8,7 @@ import {
   movePart,
   placePart,
   places,
+  resetPart,
   textValues,
 } from "./parts";
 import { createCard } from "./templates";
@@ -40,10 +41,7 @@ it("cardLook: follows the card, with the widget's own touches", () => {
   expect(cardLook(clock("text"), "time")).toEqual(look);
   expect(cardLook(clock("text", "#ffc857"), "time").color).toBe("#ffc857");
   expect(cardLook(clock("text", "#ffc857"), "date").color).toBe(color);
-  expect(cardLook(clock("led"), "date")).toMatchObject({
-    weight: 400,
-    opacity: 70,
-  });
+  expect(cardLook(clock("led"), "date")).toEqual({ ...look, opacity: 70 });
 });
 
 it("changeLook: keeps only what differs from the card", () => {
@@ -79,7 +77,7 @@ it("textValues: several when the parts differ", () => {
     trim: [false],
   };
   expect(textValues(clock("text"))).toEqual(same);
-  // The date of a digital display is lighter by itself.
+  // The date of a digital display is fainter by itself.
   expect(textValues(clock("led"))).toEqual(same);
   expect(
     textValues(withDate(clock("text"), { font: "Arial", color: "#ffc857" })),
@@ -183,6 +181,26 @@ it("places: keeps the order when the card moves a part past another", () => {
     "end",
     "end",
   ]);
+});
+
+it("resetPart: goes back to the card's place, and only takes along what is in the way", () => {
+  const [time, date] = [0, 1];
+  const top = changeText(clock("text"), { valign: "start" }) as CardOf<"clock">;
+  top.data.parts = placePart(top, time, "end");
+  expect(after((c) => c.data.parts, top)).toEqual(["time end", "date end"]);
+  expect(after((c) => resetPart(c, date), top)).toEqual([
+    "time start",
+    "date start",
+  ]);
+  // The date may stay below the time.
+  expect(after((c) => resetPart(c, time), top)).toEqual([
+    "time start",
+    "date end",
+  ]);
+  const own = { size: 120, opacity: 80 };
+  expect(resetPart(withDate(clock("text"), own), date)).toEqual(
+    clock("text").data.parts,
+  );
 });
 
 it("movePart: the two trade places", () => {

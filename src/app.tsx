@@ -61,6 +61,11 @@ export function App() {
   const inspect = (on: boolean) =>
     setSelection((s) => ({ ...s, inspecting: on, part: null }));
 
+  // Or they would open by themselves once the card has parts again.
+  useLayoutEffect(() => {
+    if (selection.inspecting && !inspecting) inspect(false);
+  }, [inspecting]);
+
   const nudging = useShortcuts({
     editing,
     selected,

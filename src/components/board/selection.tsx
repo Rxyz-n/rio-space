@@ -25,10 +25,18 @@ interface Props {
   /** Its parts are being edited: steps back, and has no handles in the way of the parts. */
   faint: boolean;
   onResizeStart: (e: PointerEvent, handle: Handle) => void;
+  /** On a handle, which can be over a part of the card. */
+  onDblClick: (e: MouseEvent) => void;
 }
 
 /** Outline around the selected card, with its resize handles. */
-export function Selection({ rect, glide, faint, onResizeStart }: Props) {
+export function Selection({
+  rect,
+  glide,
+  faint,
+  onResizeStart,
+  onDblClick,
+}: Props) {
   return (
     <div
       class={clsx(
@@ -40,10 +48,12 @@ export function Selection({ rect, glide, faint, onResizeStart }: Props) {
     >
       {!faint &&
         Object.entries(HANDLES).map(([h, place]) => (
+          // biome-ignore lint/a11y/noStaticElementInteractions: only for the pointer; the panel does the same with the keyboard
           <div
             key={h}
             class={clsx("pointer-events-auto absolute touch-none", place)}
             onPointerDown={(e) => onResizeStart(e, h)}
+            onDblClick={onDblClick}
           />
         ))}
     </div>

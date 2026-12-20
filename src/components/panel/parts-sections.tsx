@@ -18,6 +18,7 @@ import {
   PART_NAMES,
   placePart,
   places,
+  resetPart,
 } from "@/model/parts";
 import type { Align, PartLook, WidgetPart } from "@/model/types";
 import { setData } from "@/store/actions";
@@ -45,6 +46,31 @@ export function PartsSections({ card, picked }: Props) {
 
   const save = (next: typeof parts, key?: string) =>
     setData<"clock">(card.id, { parts: next }, key);
+
+  /** The button just pressed with the keyboard, and its part. */
+  const pressed = useRef<{ button: HTMLButtonElement; id: PartId } | null>(
+    null,
+  );
+  /** For a button that may move, be disabled or go away, and so lose the focus. */
+  const press = (id: PartId, next: typeof parts) => {
+    const button = root.current!.querySelector<HTMLButtonElement>(
+      "button:focus-visible",
+    );
+    pressed.current = button && { button, id };
+    save(next);
+  };
+  useLayoutEffect(() => {
+    if (!pressed.current) return;
+    const { button, id } = pressed.current;
+    pressed.current = null;
+    const section = root.current!.children[parts.findIndex((p) => p.id === id)];
+    const next =
+      button.isConnected && !button.disabled
+        ? button
+        : section.querySelector<HTMLButtonElement>("button:enabled")!;
+    next.focus();
+  }, [parts]);
+
   return (
     <div ref={root}>
       {parts.map((part, i) => (
@@ -72,7 +98,8 @@ export function PartsSections({ card, picked }: Props) {
             }
             valign={at[i]}
             onPlace={(valign) => save(placePart(card, i, valign))}
-            onMove={(by) => save(movePart(card, i, by))}
+            onMove={(by) => press(part.id, movePart(card, i, by))}
+            onReset={() => press(part.id, resetPart(card, i))}
           />
         </div>
       ))}
@@ -94,6 +121,7 @@ interface PartProps {
   valign: Align;
   onPlace: (valign: Align) => void;
   onMove: (by: 1 | -1) => void;
+  onReset: () => void;
 }
 
 function PartSection({
@@ -107,6 +135,7 @@ function PartSection({
   valign,
   onPlace,
   onMove,
+  onReset,
 }: PartProps) {
   const name = PART_NAMES[part.id];
   const look = { ...card, ...part.own };
@@ -116,11 +145,7 @@ function PartSection({
     <Section
       title={name}
       resetTo="the card's"
-      onReset={
-        Object.keys(part.own).length
-          ? () => onChange({ ...part, own: {} })
-          : undefined
-      }
+      onReset={Object.keys(part.own).length ? onReset : undefined}
       action={
         <>
           <IconButton

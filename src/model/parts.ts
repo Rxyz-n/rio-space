@@ -39,7 +39,7 @@ export function cardLook({ style, data }: CardWithParts, id: PartId): PartLook {
       align: data.face === "analog" ? "center" : text.align,
     };
   // Keeps the attention on the digits of a digital display.
-  return data.face === "led" ? { ...look, weight: 400, opacity: 70 } : look;
+  return data.face === "led" ? { ...look, opacity: 70 } : look;
 }
 
 /** A part with changes to its look. What is set back to the card's follows the card again. */
@@ -86,6 +86,12 @@ export function placePart(card: CardWithParts, index: number, valign: Align) {
   return withPlaces(card, card.data.parts, to);
 }
 
+/** Makes a part look like its card again, also in its place. */
+export const resetPart = (card: CardWithParts, index: number) =>
+  placePart(card, index, card.style.text.valign).map((p, i) =>
+    i === index ? { ...p, own: {} } : p,
+  );
+
 /** Makes a part trade places with the one above (-1) or below (1) it. */
 export function movePart(card: CardWithParts, index: number, by: 1 | -1) {
   const parts = [...card.data.parts];
@@ -112,7 +118,6 @@ export function textValues(card: Card) {
   const unique = <T>(values: T[]) => [...new Set(values)];
   return {
     font: unique(withFont.map((p) => p.own.font ?? text.font)),
-    // Not from cardLook, like the alignment: a date that is lighter by itself, or a dial in the middle, isn't the user's doing.
     weight: unique(withFont.map((p) => p.own.weight ?? text.weight)),
     color: unique(parts.map((p) => p.own.color ?? cardLook(card, p.id).color)),
     size: unique(parts.map((p) => p.own.size ?? text.size)),
@@ -121,6 +126,7 @@ export function textValues(card: Card) {
         .filter((p) => hasLines(card, p.id))
         .map((p) => p.own.lineHeight ?? text.lineHeight),
     ),
+    // Not from cardLook: a dial in the middle isn't the user's doing.
     align: unique(parts.map((p) => p.own.align ?? text.align)),
     valign: unique(places(card)),
     trim: unique(

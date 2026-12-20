@@ -36,7 +36,7 @@ interface Options {
   H: number;
   scroller: RefObject<HTMLDivElement | null>;
   onSelect: (id: string) => void;
-  /** A card was pressed and released without moving it. */
+  /** A card, or a handle on it, was pressed and released without moving it. */
   onClick: (id: string, e: PointerEvent) => void;
 }
 
@@ -108,7 +108,7 @@ export function useCardDrag({
         update();
       },
       onDrop() {
-        if (!current && !handle) onClick(card.id, e);
+        if (!current) onClick(card.id, e);
         if (current && !sameRect(current.rect, origin))
           setRect(card.id, current.rect);
       },

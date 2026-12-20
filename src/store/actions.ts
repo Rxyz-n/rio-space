@@ -17,7 +17,7 @@ import type {
   Style,
 } from "@/model/types";
 import { resetRun } from "@/services/focus";
-import { newId } from "@/utils";
+import { isEqual, newId } from "@/utils";
 import { commit, windowSize } from "./index";
 
 export function addCard(
@@ -65,10 +65,11 @@ export const nudge = ({ id, x, y }: Card, dx: number, dy: number) =>
   setRect(id, { x: x + dx, y: y + dy }, "nudge");
 
 const editCard = (id: string, edit: (c: Card) => Card, key = "") =>
-  commit(
-    (d) => ({ ...d, cards: d.cards.map((c) => (c.id === id ? edit(c) : c)) }),
-    key && `${id}.${key}`,
-  );
+  commit((d) => {
+    const cards = d.cards.map((c) => (c.id === id ? edit(c) : c));
+    // Choosing what it already has is nothing to undo.
+    return isEqual(cards, d.cards) ? d : { ...d, cards };
+  }, key && `${id}.${key}`);
 
 export const setStyle = (id: string, patch: Partial<Style>, key?: string) =>
   editCard(id, (c) => ({ ...c, style: { ...c.style, ...patch } }), key);

@@ -91,7 +91,7 @@ export function CardPanel({
         title={`${CARD_NAMES[card.type]} parts`}
         action={inspect}
         onBack={() => {
-          // This button goes away: keep the keyboard's place in the panel.
+          // What has the focus goes away: keep the keyboard's place in the panel.
           if (document.activeElement?.matches(":focus-visible"))
             inspectButton.current!.focus();
           onInspect(false);

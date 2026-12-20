@@ -24,7 +24,7 @@ const KEY_PX = 16;
 
 interface Props {
   title: string;
-  /** Adds a button before the title that goes back to the panel before this one. */
+  /** Adds a button before the title that goes back to the panel before this one, like Esc does in the panel. */
   onBack?: () => void;
   /** Buttons before the collapse button. */
   action?: ComponentChildren;
@@ -146,6 +146,11 @@ export function Panel({ title, onBack, action, children }: Props) {
           maxHeight: MAX_HEIGHT,
         }}
         aria-label={`Properties: ${title}`}
+        onKeyDown={(e) => {
+          if (!onBack || !isShortcut(e, SHORTCUTS.back)) return;
+          e.stopPropagation();
+          onBack();
+        }}
       >
         <header
           class={clsx(

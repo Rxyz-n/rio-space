@@ -51,7 +51,7 @@ export function Board({
     H,
     scroller,
     onSelect,
-    onClick: (id, e) => onPick(id, partAt(e), modHeld(e)),
+    onClick: (id, e) => onPick(id, partAt(e, id), modHeld(e)),
   });
   const hovered = useHoveredPart(editing, inspecting ? selected : null);
   const startHold = useHold({ cards: doc.cards, editing, onHold, startDrag });
@@ -97,7 +97,7 @@ export function Board({
               picked={c.id === selected ? part : null}
               hovered={!drag && hovered?.card === c.id ? hovered.part : null}
               onSelect={() => onSelect(c.id)}
-              onDblClick={(e) => onPick(c.id, partAt(e), true)}
+              onDblClick={(e) => onPick(c.id, partAt(e, c.id), true)}
               onDragStart={(e) => startDrag(e, c, null)}
             />
           ))}
@@ -108,6 +108,7 @@ export function Board({
               glide={!drag && !jumping}
               faint={inspecting}
               onResizeStart={(e, handle) => startDrag(e, active, handle)}
+              onDblClick={(e) => onPick(active.id, partAt(e, active.id), true)}
             />
           )}
           {drag && <Guides guides={drag.guides} />}

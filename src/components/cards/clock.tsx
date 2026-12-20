@@ -2,7 +2,7 @@ import type { ComponentProps } from "preact";
 
 import { useNow } from "@/hooks/use-now";
 import { LED_FONT } from "@/model/constants";
-import { cardLook, places } from "@/model/parts";
+import { cardLook, hasFont, places } from "@/model/parts";
 import type { CardData, CardOf, PartLook } from "@/model/types";
 import { clsx, two } from "@/utils";
 import { FLEX, partCss } from "@/utils/style";
@@ -49,7 +49,12 @@ export function Clock({ card }: Props) {
               id,
               opacity: look.opacity,
               trim: look.trim,
-              style: partCss(own),
+              // A font chosen for another face is kept, but doesn't show on this one.
+              style: partCss(
+                hasFont(card, id)
+                  ? own
+                  : { ...own, font: undefined, weight: undefined },
+              ),
             };
             if (id === "date")
               return (
@@ -59,7 +64,6 @@ export function Clock({ card }: Props) {
                     "text-[length:calc(clamp(10px,min(6.4cqw,12.8cqh),34px)*var(--ts))] leading-[calc(1.2*var(--lh))] first-letter:uppercase",
                     gapY === null &&
                       (i > 0 ? "mt-[0.4em]" : stack.length > 1 && "mb-[0.4em]"),
-                    data.face === "led" && "font-normal",
                   )}
                 >
                   {dateFormat.format(now)}
