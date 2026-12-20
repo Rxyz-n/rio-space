@@ -75,6 +75,8 @@ export interface Style {
     width: number;
     /** Used by "solid", and by "image" while it has no image. */
     color: string;
+    /** Color the image is tinted with, keeping its whites. "": not tinted. Only used by "image". */
+    tint: string;
     /** Colors of the lights, at least 2. Only used by "rgb" and "bar", like `glow`. */
     stops: Stop[];
     /** Light cast around the card, in percent. */

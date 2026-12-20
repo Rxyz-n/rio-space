@@ -660,6 +660,7 @@ describe("parseDoc", () => {
       glow: 0,
       side: "left",
       image: "frame-1",
+      tint: "#e58aa8",
       ratio: 1.5,
       corner: 20,
       edges: "repeat",
@@ -676,10 +677,18 @@ describe("parseDoc", () => {
       read({ ...border, stops: [border.stops[0]], glow: "x", side: "middle" }),
     ).toEqual({ ...border, stops, glow, side });
     expect(
-      read({ ...border, image: 'x") url(', ratio: 0, corner: 90, edges: "x" }),
+      read({
+        ...border,
+        image: 'x") url(',
+        tint: "pink",
+        ratio: 0,
+        corner: 90,
+        edges: "x",
+      }),
     ).toEqual({
       ...border,
       image: "",
+      tint: "",
       ratio: 0.01,
       corner: 50,
       edges: "stretch",

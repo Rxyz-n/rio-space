@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300">
+<title>Jelly glass</title>
+<defs>
+<linearGradient id="o" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c8691"/><stop offset=".35" stop-color="#a6afb7"/><stop offset=".55" stop-color="#b6bec6"/><stop offset=".8" stop-color="#a1b2c2"/><stop offset="1" stop-color="#8ea5ba"/></linearGradient>
+<linearGradient id="bot" gradientUnits="userSpaceOnUse" x1="86" y1="0" x2="236" y2="0"><stop offset="0" stop-color="#86a0b8" stop-opacity="0"/><stop offset=".15" stop-color="#86a0b8" stop-opacity=".9"/><stop offset=".8" stop-color="#86a0b8" stop-opacity=".9"/><stop offset="1" stop-color="#86a0b8" stop-opacity="0"/></linearGradient>
+<linearGradient id="top" gradientUnits="userSpaceOnUse" x1="70" y1="0" x2="230" y2="0"><stop offset="0" stop-color="#aeb7c0" stop-opacity="0"/><stop offset=".2" stop-color="#aeb7c0" stop-opacity=".7"/><stop offset=".8" stop-color="#aeb7c0" stop-opacity=".7"/><stop offset="1" stop-color="#aeb7c0" stop-opacity="0"/></linearGradient>
+<linearGradient id="br" gradientUnits="userSpaceOnUse" x1="140" y1="289" x2="289" y2="140"><stop offset="0" stop-color="#9fb4c8" stop-opacity="0"/><stop offset=".3" stop-color="#9fb4c8" stop-opacity=".6"/><stop offset=".7" stop-color="#9fb4c8" stop-opacity=".6"/><stop offset="1" stop-color="#9fb4c8" stop-opacity="0"/></linearGradient>
+<filter id="s" filterUnits="userSpaceOnUse" x="0" y="0" width="300" height="300"><feGaussianBlur stdDeviation=".5"/></filter>
+<filter id="m" filterUnits="userSpaceOnUse" x="0" y="0" width="300" height="300"><feGaussianBlur stdDeviation="2.2"/></filter>
+<filter id="l" filterUnits="userSpaceOnUse" x="0" y="0" width="300" height="300"><feGaussianBlur stdDeviation="9"/></filter>
+<clipPath id="c"><rect x="1.5" y="1.5" width="297" height="297" rx="84"/></clipPath>
+</defs>
+<g clip-path="url(#c)" fill="none">
+<path d="M30.2 72.8A88 88 0 0 1 72.8 30.2" stroke="#f8fafc" stroke-opacity=".75" stroke-width="22" stroke-linecap="round" filter="url(#l)"/>
+<path d="M214 264.3A104 104 0 0 0 264.3 214" stroke="#f8fafc" stroke-opacity=".75" stroke-width="22" stroke-linecap="round" filter="url(#l)"/>
+<rect x="5.5" y="5.5" width="289" height="289" rx="80" stroke="#f8fafc" stroke-opacity=".55" stroke-width="5" filter="url(#m)"/>
+<path d="M249 280.5A86 86 0 0 0 280.5 249" stroke="#f8fafc" stroke-width="7" stroke-linecap="round" filter="url(#m)"/>
+<path d="M70 11H230" stroke="url(#top)" stroke-width="3.5" filter="url(#m)"/>
+<path d="M140 289H214A75 75 0 0 0 289 214V140" stroke="url(#br)" stroke-width="1.2" filter="url(#s)"/>
+</g>
+<rect x="2" y="2" width="296" height="296" rx="83.5" fill="none" stroke="url(#o)" stroke-width="2.8" filter="url(#s)"/>
+<path fill="none" d="M86 298H214" stroke="url(#bot)" stroke-width="2.6" filter="url(#s)"/>
+<path fill="none" d="M228 294A84 84 0 0 0 294 228" stroke="#dde5ec" stroke-width="3.2" filter="url(#s)"/>
+</svg>

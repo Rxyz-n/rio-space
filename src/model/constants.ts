@@ -309,6 +309,7 @@ export const DEFAULT_STYLE: Style = {
     glow: 65,
     side: "bottom",
     image: "",
+    tint: "",
     ratio: 1,
     corner: 30,
     edges: "stretch",
@@ -356,6 +357,29 @@ export const BUILT_IN: Component[] = [
       border: { ...DEFAULT_STYLE.border, look: "rgb", width: 2 },
       radius: [12, 12, 12, 12],
       padding: [16, 16, 16, 16],
+    },
+  },
+  {
+    id: "jelly-glass",
+    name: "Jelly glass",
+    style: {
+      ...DEFAULT_STYLE,
+      // Opaque enough for dark text over a dark wallpaper.
+      fills: [solid("#e3ebf2", 72)],
+      // The picture draws the rim of the glass. Its curve has the radius below at this width; the content only moves in past the rim.
+      border: {
+        ...DEFAULT_STYLE.border,
+        look: "image",
+        width: 48,
+        image: "jelly-glass",
+        corner: 33,
+        inset: 10,
+      },
+      radius: [40, 40, 40, 40],
+      shadow: { x: 5, y: 8, blur: 16, color: "#5a6f84", opacity: 45 },
+      blur: 6,
+      padding: [16, 20, 16, 20],
+      text: { ...DEFAULT_STYLE.text, color: DARK },
     },
   },
 ];

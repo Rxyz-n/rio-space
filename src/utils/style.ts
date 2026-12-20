@@ -78,19 +78,37 @@ export function fillsCss(fills: Fill[]): string {
   );
 }
 
-/** The sides of a card drawn with a picture of a frame. `url`: '' shows one color instead. */
-export function frameCss({ border, radius, opacity }: Style, url: string) {
-  const { width, color, ratio, corner, edges } = border;
+/** The picture of a frame as CSS: its corners, width and sides. The width goes to the picture, not to a border: on a card too small for it, CSS scales the picture down, where a border would make the frame overflow. */
+function frameImage(
+  { width, ratio, corner, edges }: Style["border"],
+  url: string,
+) {
   // Percentages are of each side: these make the corners square in the image, as they are on the card.
   const x = corner * Math.min(1, 1 / ratio);
   const y = corner * Math.min(1, ratio);
+  return `url("${url}") ${y}% ${x}% / ${width}px ${edges === "repeat" ? "round" : "stretch"}`;
+}
+
+/** The sides of a card drawn with a picture of a frame. `url`: '' shows one color instead. */
+export function frameCss({ border, radius, opacity }: Style, url: string) {
+  const base = {
+    opacity: opacity / 100,
+    borderRadius: radius.map((r) => `${r}px`).join(" "),
+  };
+  return url
+    ? { ...base, borderImage: frameImage(border, url) }
+    : { ...base, border: `${border.width}px solid ${border.color}` };
+}
+
+/** A color over the picture of a frame, cut to its shape. "color" blending keeps how light each part is, so whites stay white. null: not tinted. */
+export function tintCss({ border, opacity }: Style, url: string) {
+  if (!url || !border.tint) return null;
   return {
     opacity: opacity / 100,
-    border: `${width}px solid ${color}`,
-    borderRadius: radius.map((r) => `${r}px`).join(" "),
-    borderImage: url
-      ? `url("${url}") ${y}% ${x}% ${edges === "repeat" ? "round" : "stretch"}`
-      : "none",
+    background: border.tint,
+    mixBlendMode: "color",
+    // Chrome doesn't have mask-border yet.
+    WebkitMaskBoxImage: frameImage(border, url),
   };
 }
 

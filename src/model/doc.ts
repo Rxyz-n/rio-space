@@ -177,6 +177,7 @@ function cleanStyle(raw: unknown): Style {
       glow: percent(border.glow, def.border.glow),
       side: oneOf(border.side, BORDER_SIDES, def.border.side),
       image: isId(border.image) ? border.image : "",
+      tint: color(border.tint, def.border.tint),
       ratio: num(border.ratio, def.border.ratio, 0.01, 100),
       corner: num(border.corner, def.border.corner, 1, 50),
       edges: oneOf(border.edges, BORDER_EDGES, def.border.edges),

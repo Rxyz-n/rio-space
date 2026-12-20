@@ -107,6 +107,13 @@ export function BorderSection({ border, onChange, onReset }: Props) {
                 value={border.inset}
                 onChange={(inset) => onChange({ ...border, inset }, "inset")}
               />
+              <ColorField
+                label="Tint: a color for the image, which keeps its whites; clear it for Auto"
+                value={border.tint || border.color}
+                auto={!border.tint}
+                onAuto={() => onChange({ ...border, tint: "" })}
+                onChange={(tint) => onChange({ ...border, tint }, "tint")}
+              />
             </>
           )}
           {border.look === "bar" && (
