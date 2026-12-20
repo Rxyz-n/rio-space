@@ -4,16 +4,20 @@ import type { Reading, Sample } from "./system";
 import {
   addSample,
   cpuUsage,
-  graphPoints,
+  graphLines,
+  lastSamples,
+  memoryBlocks,
   memoryText,
   ramUsage,
   SPAN,
+  tileColumns,
 } from "./system";
 
 const GB = 1024 ** 3;
 const reading = (patch: Partial<Reading>): Reading => ({
   idle: 0,
   total: 0,
+  threads: [],
   free: 4 * GB,
   capacity: 16 * GB,
   ...patch,
@@ -42,12 +46,56 @@ it("addSample: keeps just enough to fill the graph", () => {
   expect(addSample(samples, sample(SPAN * 5))).toEqual([sample(SPAN * 5)]);
 });
 
-it("graphPoints: places samples by time, the newest at the right", () => {
-  const samples = [sample(1000, 10, 50), sample(31_000, 100, 60)];
-  expect(graphPoints(samples, "cpu")).toEqual([
-    [30, 90],
-    [60, 0],
+it("graphLines: places samples by time, the newest at the right", () => {
+  const samples = [sample(1000, 10, 50), sample(6000, 100, 60)];
+  expect(graphLines(samples, "cpu")).toEqual([
+    [
+      [55, 90],
+      [60, 0],
+    ],
   ]);
-  expect(graphPoints(samples, "ram")[1]).toEqual([60, 40]);
-  expect(graphPoints([], "cpu")).toEqual([]);
+  expect(graphLines(samples, "ram")[0][1]).toEqual([60, 40]);
+  expect(graphLines([], "cpu")).toEqual([]);
+});
+
+it("graphLines: no line over the time the tab was hidden", () => {
+  const samples = [0, 2000, 32_000, 34_000].map((at) => sample(at));
+  const places = graphLines(samples, "cpu").map((l) => l.map(([x]) => x));
+  expect(places).toEqual([
+    [26, 28],
+    [58, 60],
+  ]);
+});
+
+it("lastSamples: one place for each period, empty where nothing was measured", () => {
+  // The tab was hidden between the second and the third.
+  const samples = [sample(1000, 10), sample(3004, 20), sample(11_001, 30)];
+  expect(lastSamples(samples, "cpu", 7)).toEqual([
+    undefined,
+    10,
+    20,
+    undefined,
+    undefined,
+    undefined,
+    30,
+  ]);
+  expect(lastSamples(samples, "cpu", 2)).toEqual([undefined, 30]);
+  expect(lastSamples([], "cpu", 2)).toEqual([undefined, undefined]);
+});
+
+it("lastSamples: no gap before a sample that came a little late", () => {
+  const samples = [sample(0, 10), sample(5600, 20), sample(7600, 30)];
+  expect(lastSamples(samples, "cpu", 5)).toEqual([10, 20, 20, 20, 30]);
+});
+
+it("tileColumns: full rows for common processors", () => {
+  const columns = [4, 8, 12, 16, 24, 32, 64].map(tileColumns);
+  expect(columns).toEqual([4, 4, 6, 8, 12, 11, 16]);
+});
+
+it("memoryBlocks: one for each GB built in, fewer when there is a lot", () => {
+  const blocks = [7.9, 15.7, 31.8, 63.9, 127.7].map((n) =>
+    memoryBlocks(n * GB),
+  );
+  expect(blocks).toEqual([8, 16, 32, 32, 32]);
 });

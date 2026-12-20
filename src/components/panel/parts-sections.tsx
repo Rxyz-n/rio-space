@@ -16,6 +16,7 @@ import {
   hasColor,
   hasFont,
   hasLines,
+  hasValign,
   isRow,
   movePart,
   PART_NAMES,
@@ -101,7 +102,7 @@ export function PartsSections({ card, picked }: Props) {
                 key && `part.${part.id}.${key}`,
               )
             }
-            valign={at[i]}
+            valign={hasValign(card) ? at[i] : undefined}
             onPlace={(valign) => save(placePart(card, i, valign))}
             onMove={(by) => press(part.id, movePart(card, i, by))}
             onReset={() => press(part.id, resetPart(card, i))}
@@ -125,8 +126,8 @@ interface PartProps {
   isLast: boolean;
   /** `key` merges consecutive changes from the same field into one undo step. */
   onChange: (part: WidgetPart<PartId>, key?: string) => void;
-  /** Where it shows, which can depend on the other parts. */
-  valign: Align;
+  /** Where it shows, which can depend on the other parts. Missing when it can't go up or down by itself. */
+  valign: Align | undefined;
   onPlace: (valign: Align) => void;
   onMove: (by: 1 | -1) => void;
   onReset: () => void;
@@ -148,8 +149,9 @@ function PartSection({
   onReset,
 }: PartProps) {
   const name = PART_NAMES[part.id];
+  const lower = /^[A-Z]+$/.test(name) ? name : name.toLowerCase();
   // Only this goes away: the box can still be typed in.
-  const hides = part.id === "text" ? "placeholder" : name.toLowerCase();
+  const hides = part.id === "text" ? "placeholder" : lower;
   const look = { ...card, ...part.own };
   const set = (patch: Partial<PartLook>, key?: string) =>
     onChange(changeLook(part, patch, card), key);
@@ -162,13 +164,13 @@ function PartSection({
         <>
           <IconButton
             icon={row ? "left" : "up"}
-            label={`Move ${name.toLowerCase()} ${row ? "left" : "up"}`}
+            label={`Move ${lower} ${row ? "left" : "up"}`}
             disabled={isFirst}
             onClick={() => onMove(-1)}
           />
           <IconButton
             icon={row ? "right" : "down"}
-            label={`Move ${name.toLowerCase()} ${row ? "right" : "down"}`}
+            label={`Move ${lower} ${row ? "right" : "down"}`}
             disabled={isLast}
             onClick={() => onMove(1)}
           />
@@ -224,7 +226,7 @@ function PartSection({
       {hasAlign(part.id) && (
         <AlignButtons
           aligns={[look.align]}
-          valigns={row ? undefined : [valign]}
+          valigns={valign && [valign]}
           onChange={(patch) =>
             "valign" in patch ? onPlace(patch.valign) : set(patch)
           }

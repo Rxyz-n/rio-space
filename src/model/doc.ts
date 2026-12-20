@@ -34,6 +34,7 @@ import {
   PICTURES_LOOKS,
   PROGRESS_LOOKS,
   SEARCH_ICONS,
+  SYSTEM_LOOKS,
   TODO_FILTERS,
 } from "./constants";
 import { MAX_MINUTES, MAX_ROUNDS } from "./focus";
@@ -367,6 +368,12 @@ function cleanData(raw: unknown, type: CardType): object {
       look: oneOf(src.look, PICTURES_LOOKS, "full"),
       images: cleanPictures(src.images),
       every: oneOf(src.every, PICTURES_EVERY, "tab"),
+    };
+  // Saved without anything before there were several looks.
+  if (type === "system")
+    return {
+      look: oneOf(src.look, SYSTEM_LOOKS, "graph"),
+      parts: cleanParts(src.parts, DEFAULT_DATA.system.parts),
     };
   if (type === "search")
     return {

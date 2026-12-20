@@ -180,6 +180,26 @@ describe("parseDoc", () => {
     expect(doc.cards[0].data).toEqual({});
   });
 
+  it("system: cards saved before there were looks stay as graphs", () => {
+    const parts = [
+      { id: "ram", visible: false, own: { color: "#ffc857" } },
+      { id: "cpu", visible: true, own: {} },
+    ];
+    const doc = parseDoc({
+      version: 3,
+      cards: [
+        { type: "system", data: {} },
+        { type: "system", data: { look: "cores", parts } },
+        { type: "system", data: { look: "bars" } },
+      ],
+    })!;
+    expect(doc.cards.map((c) => c.data)).toEqual([
+      DEFAULT_DATA.system,
+      { look: "cores", parts },
+      DEFAULT_DATA.system,
+    ]);
+  });
+
   it("search box: keeps a known icon, the placeholder and parts, repairs the rest", () => {
     const icon = { id: "icon", visible: false, own: { size: 150 } };
     const text = { id: "text", visible: true, own: {} };

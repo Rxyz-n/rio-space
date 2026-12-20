@@ -228,6 +228,10 @@ export type GamesLook = "list" | "covers" | "spotlight";
 /** The time left in large digits, one block for each minute, or water filling the card. */
 export type FocusLook = "digits" | "minutes" | "water";
 
+/** Graphs of the last minute, a tile for each thread of the processor and for each GB of memory, an LED panel, or a fan and memory sticks. */
+export type SystemLook = "graph" | "cores" | "led" | "hardware";
+export type SystemPart = "cpu" | "ram";
+
 /** One picture over the whole card, many at once, slanted panels like a page of manga, or one open beside thin strips. */
 export type PicturesLook = "full" | "grid" | "panels" | "accordion";
 /** When the pictures change: each time a tab is opened, every hour or every day. */
@@ -275,7 +279,8 @@ export interface CardData {
     every: PicturesEvery;
     shuffle: boolean;
   };
-  system: Record<string, never>;
+  /** parts: every one once, from top to bottom, or from left to right in the "hardware" look. */
+  system: { look: SystemLook; parts: WidgetPart<SystemPart>[] };
   /** placeholder: "" shows the default, SEARCH_PLACEHOLDER. parts: every one once, from left to right; hiding the text only hides the placeholder. */
   search: {
     icon: SearchIcon;

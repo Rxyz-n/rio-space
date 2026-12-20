@@ -22,6 +22,7 @@ import type {
   Rect,
   SearchIcon,
   Style,
+  SystemLook,
   TodoFilter,
 } from "./types";
 
@@ -138,6 +139,13 @@ export const FOCUS_LOOKS: Record<FocusLook, string> = {
   water: "Water",
 };
 
+export const SYSTEM_LOOKS: Record<SystemLook, string> = {
+  graph: "Graph",
+  cores: "Cores",
+  led: "LED",
+  hardware: "Hardware",
+};
+
 export const PICTURES_LOOKS: Record<PicturesLook, string> = {
   full: "Full",
   grid: "Grid",
@@ -219,7 +227,13 @@ export const DEFAULT_DATA: CardData = {
   games: { look: "list" },
   focus: { look: "digits", work: 25, rest: 5, longRest: 15, rounds: 4 },
   pictures: { look: "full", images: [], every: "tab", shuffle: false },
-  system: {},
+  system: {
+    look: "graph",
+    parts: [
+      { id: "cpu", visible: true, own: {} },
+      { id: "ram", visible: true, own: {} },
+    ],
+  },
   search: {
     icon: "magnifier",
     placeholder: "",

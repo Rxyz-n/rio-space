@@ -49,7 +49,7 @@ export function CardContent({ card }: Props) {
     case "pictures":
       return <Pictures card={card} />;
     case "system":
-      return <System />;
+      return <System card={card} />;
     case "search":
       return <Search card={card} />;
   }

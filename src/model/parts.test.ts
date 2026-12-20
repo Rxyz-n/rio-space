@@ -6,6 +6,8 @@ import {
   changeText,
   followText,
   hasColor,
+  hasFont,
+  isRow,
   movePart,
   placePart,
   places,
@@ -14,7 +16,13 @@ import {
   textValues,
 } from "./parts";
 import { createCard } from "./templates";
-import type { CardOf, ClockFace, PartLook, SearchIcon } from "./types";
+import type {
+  CardOf,
+  ClockFace,
+  PartLook,
+  SearchIcon,
+  SystemLook,
+} from "./types";
 
 function clock(face: ClockFace, accent = "") {
   const card = createCard("clock", { x: 0, y: 0, w: 300, h: 200 });
@@ -276,4 +284,41 @@ it("search: the icon can go last, and the box stays without its placeholder", ()
   ]);
   card.data.parts = card.data.parts.map((p) => ({ ...p, visible: false }));
   expect(shownParts(card).map((p) => p.id)).toEqual(["text"]);
+});
+
+const systemCard = (look: SystemLook, accent = "") => {
+  const card = createCard("system", { x: 0, y: 0, w: 240, h: 156 });
+  const text = { ...card.style.text, accent };
+  return {
+    ...card,
+    style: { ...card.style, text },
+    data: { ...card.data, look },
+  } as CardOf<"system">;
+};
+
+it("system: the processor has the main color, and memory only in the graph", () => {
+  const { color } = systemCard("cores").style.text;
+  expect(cardLook(systemCard("cores", "#ffc857"), "cpu").color).toBe("#ffc857");
+  expect(cardLook(systemCard("cores", "#ffc857"), "ram").color).toBe(color);
+  expect(cardLook(systemCard("graph", "#ffc857"), "ram").color).toBe("#ffc857");
+  // Blue until a color is chosen.
+  expect(cardLook(systemCard("cores"), "cpu").color).not.toBe(color);
+});
+
+it("system: a text color chosen for the card reaches both parts", () => {
+  const green = changeText(systemCard("cores"), { color: "#00ff00" });
+  expect(textValues(green).color).toEqual(["#00ff00"]);
+});
+
+it("system: the LED look has its own font, the hardware look is a row", () => {
+  expect(hasFont(systemCard("led"), "cpu")).toBe(false);
+  expect(hasFont(systemCard("cores"), "cpu")).toBe(true);
+  expect(isRow(systemCard("hardware"))).toBe(true);
+  expect(isRow(systemCard("cores"))).toBe(false);
+});
+
+it("system: the LED look still shows the card's font, which its names have", () => {
+  const card = systemCard("led");
+  const { font, weight } = card.style.text;
+  expect(textValues(card)).toMatchObject({ font: [font], weight: [weight] });
 });

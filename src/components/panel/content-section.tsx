@@ -14,6 +14,7 @@ import {
   GREETING_LOOKS,
   PROGRESS_LOOKS,
   SEARCH_PLACEHOLDER,
+  SYSTEM_LOOKS,
   WIDGET_NAMES,
 } from "@/model/constants";
 import { MAX_MINUTES, MAX_ROUNDS } from "@/model/focus";
@@ -29,7 +30,7 @@ interface Props {
   card: Card;
 }
 
-/** The widget in a card, plus its settings. Calendars and system monitors have none; nor do notes and to-do lists, which are filled in right on the card. */
+/** The widget in a card, plus its settings. Calendars have none; nor do notes and to-do lists, which are filled in right on the card. */
 export function ContentSection({ card }: Props) {
   return (
     <Section
@@ -115,6 +116,17 @@ export function ContentSection({ card }: Props) {
       {card.type === "pictures" && (
         // Keyed so a message about one card's files doesn't carry over to another card.
         <PicturesFields key={card.id} id={card.id} data={card.data} />
+      )}
+      {card.type === "system" && (
+        <Select
+          label="Look"
+          value={card.data.look}
+          options={SYSTEM_LOOKS}
+          // Like another component: nothing changed on the parts is kept.
+          onChange={(look) =>
+            setData(card.id, { look, parts: DEFAULT_DATA.system.parts })
+          }
+        />
       )}
       {card.type === "search" && (
         <div class="flex gap-2">

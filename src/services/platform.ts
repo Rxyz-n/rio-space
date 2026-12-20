@@ -140,11 +140,13 @@ export async function readSystem(): Promise<Reading | null> {
     chrome.system.cpu.getInfo(),
     chrome.system.memory.getInfo(),
   ]);
+  const threads = processors.map(({ usage }) => usage);
   const sum = (key: "idle" | "total") =>
-    processors.reduce((n, { usage }) => n + usage[key], 0);
+    threads.reduce((n, t) => n + t[key], 0);
   return {
     idle: sum("idle"),
     total: sum("total"),
+    threads,
     free: memory.availableCapacity,
     capacity: memory.capacity,
   };
