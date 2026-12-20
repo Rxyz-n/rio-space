@@ -9,7 +9,8 @@ import { useDoc } from "@/hooks/use-doc";
 import { useShortcuts } from "@/hooks/use-shortcuts";
 import { useToast } from "@/hooks/use-toast";
 import { useWindowSize } from "@/hooks/use-window-size";
-import { handleSaveError, setEditing as lockStore } from "@/store";
+import type { Doc } from "@/model/types";
+import { getDoc, handleSaveError, setEditing as lockStore } from "@/store";
 
 export function App() {
   const { pages, page, doc, canUndo, canRedo } = useDoc();
@@ -17,6 +18,8 @@ export function App() {
   const scroller = useRef<HTMLDivElement>(null);
   const [editing, setEditingState] = useState(false);
   const [selected, select] = useState<string | null>(null);
+  /** The layout as last left by the Position fields; any other change makes a new one. */
+  const [placed, setPlaced] = useState<Doc | null>(null);
   const { toast, showError, closeToast } = useToast();
 
   const setEditing = (on: boolean, id: string | null = null) => {
@@ -54,7 +57,7 @@ export function App() {
         H={H}
         editing={editing}
         selected={selected}
-        nudging={nudging}
+        jumping={nudging || doc === placed}
         scroller={scroller}
         onSelect={select}
         onHold={(id) => setEditing(true, id)}
@@ -64,7 +67,11 @@ export function App() {
         // Around both, so they only fade in on entering edit mode, not each time another card brings its own panel.
         <div class="transition-opacity duration-150 ease-out motion-reduce:transition-none starting:opacity-0">
           {card ? (
-            <CardPanel doc={doc} card={card} />
+            <CardPanel
+              doc={doc}
+              card={card}
+              onPlace={() => setPlaced(getDoc())}
+            />
           ) : (
             <FramePanel doc={doc} />
           )}

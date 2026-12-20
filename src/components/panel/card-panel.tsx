@@ -38,9 +38,11 @@ function showsTextColor(card: Card) {
 interface Props {
   doc: Doc;
   card: Card;
+  /** Called after the card's place or size is changed here. */
+  onPlace: () => void;
 }
 
-export function CardPanel({ doc, card }: Props) {
+export function CardPanel({ doc, card, onPlace }: Props) {
   const component = doc.components.find((c) => c.id === card.component);
   const own = component ? ownParts(card.style, component.style) : [];
   const { fills, text, border, radius, padding, shadow, ...style } = card.style;
@@ -67,7 +69,7 @@ export function CardPanel({ doc, card }: Props) {
       <ContentSection card={card} />
       <Separator />
 
-      <PositionSection card={card} />
+      <PositionSection card={card} onPlace={onPlace} />
       <Separator />
 
       {/* Keyed so the color selected on a gradient doesn't carry over to another card. */}

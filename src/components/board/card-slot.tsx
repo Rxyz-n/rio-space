@@ -17,7 +17,7 @@ interface Props {
   z: number;
   editing: boolean;
   dragging: boolean;
-  /** Slides to a new place. Off while moved by keyboard, or it would lag behind the keys. */
+  /** Slides to a new place. Off while moved by keyboard or from the properties panel, or it would lag behind. */
   glide: boolean;
   onSelect: () => void;
   onDragStart: (e: PointerEvent) => void;

@@ -15,8 +15,8 @@ interface Props {
   H: number;
   editing: boolean;
   selected: string | null;
-  /** The selected card is being moved with the arrow keys. */
-  nudging: boolean;
+  /** The selected card jumps to its new place: it is being moved with the arrow keys or the properties panel. */
+  jumping: boolean;
   scroller: RefObject<HTMLDivElement | null>;
   onSelect: (id: string | null) => void;
   onHold: (id: string | null) => void;
@@ -28,7 +28,7 @@ export function Board({
   H,
   editing,
   selected,
-  nudging,
+  jumping,
   scroller,
   onSelect,
   onHold,
@@ -73,7 +73,7 @@ export function Board({
               z={i + 1}
               editing={editing}
               dragging={drag?.id === c.id}
-              glide={!(nudging && c.id === selected)}
+              glide={!(jumping && c.id === selected)}
               onSelect={() => onSelect(c.id)}
               onDragStart={(e) => startDrag(e, c, null)}
             />
@@ -82,7 +82,7 @@ export function Board({
             <Selection
               key={`selection-${active.id}`}
               rect={rect(active)}
-              glide={!drag && !nudging}
+              glide={!drag && !jumping}
               onResizeStart={(e, handle) => startDrag(e, active, handle)}
             />
           )}
