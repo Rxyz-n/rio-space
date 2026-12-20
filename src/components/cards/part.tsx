@@ -14,19 +14,29 @@ export const PartMarks = createContext<{
 interface Props {
   id: PartId;
   opacity: number;
+  trim: boolean;
   class?: string;
   style: Record<string, string | number>;
   children: ComponentChildren;
 }
 
 /** A part of a widget that can be changed on its own. Found by its `data-part` when the card is clicked: see hooks/use-hovered-part.ts. */
-export function Part({ id, opacity, class: look, style, children }: Props) {
+export function Part({
+  id,
+  opacity,
+  trim,
+  class: look,
+  style,
+  children,
+}: Props) {
   const { picked, hovered } = useContext(PartMarks);
   return (
     <div
       data-part={id}
       class={clsx(
         look,
+        // Chrome 133+; older versions keep the room.
+        trim && "[text-box:trim-both_cap_alphabetic]",
         (picked === id || hovered === id) &&
           "outline-2 outline-offset-2 outline-accent",
         picked !== id && hovered === id && "outline-dashed",

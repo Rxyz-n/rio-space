@@ -103,7 +103,7 @@ export function isDark(hex: string) {
 const fontCss = (font: string) =>
   `${JSON.stringify(font)}, "Segoe UI", system-ui, sans-serif`;
 
-/** What a part of a widget changes in the text of its card, except for its opacity and valign. */
+/** What a part of a widget changes in the text of its card, except for its opacity, valign and trim. */
 export const partCss = ({
   font,
   weight,
@@ -111,7 +111,6 @@ export const partCss = ({
   size,
   lineHeight,
   align,
-  trim,
 }: Partial<PartLook>): Record<string, string | number> => ({
   ...(font && { fontFamily: fontCss(font) }),
   ...(weight && { fontWeight: weight }),
@@ -119,8 +118,6 @@ export const partCss = ({
   ...(size && { "--ts": size / 100 }),
   ...(lineHeight && { "--lh": lineHeight / 100 }),
   ...(align && { textAlign: align, alignSelf: FLEX[align] }),
-  // Chrome 133+; older versions keep the room.
-  ...(trim && { textBox: "trim-both cap alphabetic" }),
 });
 
 export function cardCss(s: Style): Record<string, string | number> {

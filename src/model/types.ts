@@ -102,7 +102,7 @@ export interface Style {
   /** Frosted glass: blurs whatever is behind the card. */
   blur: number;
   padding: Four;
-  /** size: percentage of the font size computed from the card. lineHeight: percentage of the widget's own line height. */
+  /** size: percentage of the font size computed from the card. lineHeight: percentage of the widget's own line height. trim: no room above the capitals and below the baseline, as if the box were cut to the letters; only for widgets with parts. */
   text: {
     font: string;
     size: number;
@@ -113,6 +113,7 @@ export interface Style {
     accent: string;
     align: Align;
     valign: Align;
+    trim: boolean;
   };
   overflow: Overflow;
 }
@@ -128,7 +129,7 @@ export interface Component {
 export type ClockFace = "text" | "led" | "analog";
 export type ClockPart = "time" | "date";
 
-/** How one part of a widget looks. font, weight, color, size, lineHeight, align, valign: as in the card's text; parts with the same valign are stacked there. trim: no room above the capitals and below the baseline, as if the box were cut to the letters. */
+/** How one part of a widget looks. All but the opacity is as in the card's text; parts with the same valign are stacked there. */
 export interface PartLook {
   font: string;
   weight: number;

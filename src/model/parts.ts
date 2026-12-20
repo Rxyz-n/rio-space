@@ -31,7 +31,7 @@ export const hasLines = ({ data }: CardWithParts, id: PartId) =>
 /** How a part looks as long as nothing is changed on it. */
 export function cardLook({ style, data }: CardWithParts, id: PartId): PartLook {
   const { accent, ...text } = style.text;
-  const look = { ...text, opacity: 100, trim: false };
+  const look = { ...text, opacity: 100 };
   if (id === "time")
     return {
       ...look,
@@ -93,7 +93,7 @@ export function movePart(card: CardWithParts, index: number, by: 1 | -1) {
   return withPlaces(card, parts, places(card));
 }
 
-/** The different values a card's text has: more than one when its parts don't all look the same. */
+/** The different values a card's text has: more than one when its parts don't all look the same, none for what its widget doesn't have. */
 export function textValues(card: Card) {
   const { text } = card.style;
   if (!hasParts(card))
@@ -105,6 +105,7 @@ export function textValues(card: Card) {
       lineHeight: [text.lineHeight],
       align: [text.align],
       valign: [text.valign],
+      trim: [],
     };
   const { parts } = card.data;
   const withFont = parts.filter((p) => hasFont(card, p.id));
@@ -122,10 +123,15 @@ export function textValues(card: Card) {
     ),
     align: unique(parts.map((p) => p.own.align ?? text.align)),
     valign: unique(places(card)),
+    trim: unique(
+      parts
+        .filter((p) => hasLines(card, p.id))
+        .map((p) => p.own.trim ?? text.trim),
+    ),
   };
 }
 
-/** What a part takes from its card's text. Not its opacity, which comes on top of the card's, nor its trim, which a card doesn't have. */
+/** What a part takes from its card's text. Not its opacity, which comes on top of the card's. */
 const SHARED = [
   "font",
   "weight",
@@ -134,6 +140,7 @@ const SHARED = [
   "lineHeight",
   "align",
   "valign",
+  "trim",
 ];
 
 /** Makes the parts of a card follow it again in what was changed on the card. */

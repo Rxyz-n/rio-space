@@ -76,6 +76,7 @@ it("textValues: several when the parts differ", () => {
     lineHeight: [100],
     align: ["start"],
     valign: ["end"],
+    trim: [false],
   };
   expect(textValues(clock("text"))).toEqual(same);
   // The date of a digital display is lighter by itself.
@@ -192,4 +193,15 @@ it("movePart: the two trade places", () => {
     "date center",
     "time end",
   ]);
+});
+
+it("trim: set on the card for every part, unless a part differs", () => {
+  const trimmed = changeText(clock("text"), { trim: true }) as CardOf<"clock">;
+  expect(textValues(trimmed).trim).toEqual([true]);
+  const date = withDate(trimmed, { trim: false });
+  expect(textValues(date).trim).toEqual([true, false]);
+  expect(textValues(changeText(date, { trim: true })).trim).toEqual([true]);
+  // Other widgets can't be trimmed.
+  const note = createCard("note", { x: 0, y: 0, w: 300, h: 200 });
+  expect(textValues(note).trim).toEqual([]);
 });

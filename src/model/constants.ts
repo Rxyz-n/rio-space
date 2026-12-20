@@ -291,6 +291,7 @@ export const DEFAULT_STYLE: Style = {
     accent: "",
     align: "start",
     valign: "end",
+    trim: false,
   },
   overflow: "clip",
 };

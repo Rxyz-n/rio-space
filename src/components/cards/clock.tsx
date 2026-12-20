@@ -44,6 +44,7 @@ export function Clock({ card }: Props) {
               key: id,
               id,
               opacity: look.opacity,
+              trim: look.trim,
               style: partCss(own),
             };
             if (id === "date")

@@ -203,6 +203,7 @@ function cleanStyle(raw: unknown): Style {
       accent: color(text.accent, def.text.accent),
       align: oneOf(text.align, ALIGNS, def.text.align),
       valign: oneOf(text.valign, ALIGNS, def.text.valign),
+      trim: text.trim === true,
     },
     overflow: oneOf(r.overflow, OVERFLOWS, def.overflow),
   };
@@ -279,7 +280,7 @@ function cleanOwn(raw: unknown): Partial<PartLook> {
     own.lineHeight = num(lineHeight, 100, 50, 300);
   if (isAlign(align)) own.align = align;
   if (isAlign(valign)) own.valign = valign;
-  if (trim === true) own.trim = true;
+  if (typeof trim === "boolean") own.trim = trim;
   return own;
 }
 

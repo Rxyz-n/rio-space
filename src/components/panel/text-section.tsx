@@ -1,3 +1,4 @@
+import { Checkbox } from "@/components/ui/checkbox";
 import { ColorField } from "@/components/ui/color-field";
 import { FieldGrid } from "@/components/ui/field-grid";
 import { Icon } from "@/components/ui/icon";
@@ -60,6 +61,14 @@ export function TextSection({ values, showsColor, onChange, onReset }: Props) {
         valigns={values.valign}
         onChange={onChange}
       />
+      {values.trim.length > 0 && (
+        <Checkbox
+          label="Vertical trim"
+          checked={values.trim[0]}
+          mixed={values.trim.length > 1}
+          onChange={(trim) => onChange({ trim })}
+        />
+      )}
     </Section>
   );
 }
