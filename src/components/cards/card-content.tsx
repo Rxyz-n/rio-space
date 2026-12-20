@@ -25,7 +25,7 @@ export function CardContent({ card }: Props) {
     case "clock":
       return <Clock card={card} />;
     case "calendar":
-      return <Calendar />;
+      return <Calendar trim={card.style.text.trim} />;
     case "countdown":
       return <Countdown card={card} />;
     case "weather":
@@ -33,7 +33,7 @@ export function CardContent({ card }: Props) {
     case "greeting":
       return <Greeting data={card.data} text={card.style.text} />;
     case "link":
-      return <Link data={card.data} valign={card.style.text.valign} />;
+      return <Link data={card.data} style={card.style} />;
     case "note":
       return <Note card={card} />;
     case "todo":
@@ -41,11 +41,9 @@ export function CardContent({ card }: Props) {
     case "progress":
       return <Progress card={card} />;
     case "games":
-      return <Games data={card.data} />;
+      return <Games card={card} />;
     case "focus":
-      return (
-        <Focus id={card.id} data={card.data} font={card.style.text.font} />
-      );
+      return <Focus card={card} />;
     case "pictures":
       return <Pictures card={card} />;
     case "system":

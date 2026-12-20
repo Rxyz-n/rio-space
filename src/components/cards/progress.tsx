@@ -119,9 +119,9 @@ export function Progress({ card }: Props) {
           {addBox}
         </UpNext>
       ) : (
-        <div class="flex size-full flex-col gap-[0.75em]">
+        <div class="flex size-full flex-col gap-[var(--gy,0.75em)]">
           {addBox}
-          <ScrollList class="flex min-h-0 flex-1 flex-col gap-[0.8em]">
+          <ScrollList class="flex min-h-0 flex-1 flex-col gap-[var(--gy,0.8em)]">
             {sorted.map((item) => (
               <Row
                 key={item.id}
@@ -308,9 +308,9 @@ function UpNext({ item, others, actions, onPick, children }: UpNextProps) {
   return (
     <div
       class={clsx(
-        "flex size-full flex-col gap-[0.75em]",
+        "flex size-full flex-col gap-[var(--gy,0.75em)]",
         wide &&
-          "@min-[330px]:grid @min-[330px]:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] @min-[330px]:gap-[1.2em]",
+          "@min-[330px]:grid @min-[330px]:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] @min-[330px]:gap-[calc(var(--gx,2.4em)/2)]",
       )}
     >
       <div
@@ -397,14 +397,14 @@ function UpNext({ item, others, actions, onPick, children }: UpNextProps) {
       </div>
       <div
         class={clsx(
-          "flex min-h-0 flex-1 flex-col gap-[0.6em]",
+          "flex min-h-0 flex-1 flex-col gap-[var(--gy,0.6em)]",
           wide
-            ? "border-0 border-solid border-current/18 @min-[330px]:border-l @min-[330px]:pl-[1.2em] [@container(width<330px)_and_(height<170px)]:hidden"
+            ? "border-0 border-solid border-current/18 @min-[330px]:border-l @min-[330px]:pl-[calc(var(--gx,2.4em)/2)] [@container(width<330px)_and_(height<170px)]:hidden"
             : "[@container(height<170px)]:hidden",
         )}
       >
         {children}
-        <ScrollList class="flex min-h-0 flex-1 flex-col gap-[0.35em]">
+        <ScrollList class="flex min-h-0 flex-1 flex-col gap-[var(--gy,0.35em)]">
           {others.map((other) => (
             <li key={other.id} class="group flex flex-none">
               <TitleLine

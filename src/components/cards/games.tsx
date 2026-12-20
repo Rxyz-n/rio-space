@@ -8,7 +8,7 @@ import { useNow } from "@/hooks/use-now";
 import type { Offer } from "@/model/games";
 import { leftText, offers } from "@/model/games";
 import { toDay } from "@/model/todo";
-import type { CardData } from "@/model/types";
+import type { CardOf } from "@/model/types";
 import { clsx } from "@/utils";
 import { ScrollList } from "./list-parts";
 import { ACTION, BUTTON, Message } from "./message";
@@ -20,10 +20,11 @@ const FOCUS =
   "rounded-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-current";
 
 interface Props {
-  data: CardData["games"];
+  card: CardOf<"games">;
 }
 
-export function Games({ data }: Props) {
+export function Games({ card }: Props) {
+  const { look } = card.data;
   const now = useNow(false);
   const { games, loading, failed, load } = useGames();
   const current = offers(games, toDay(now));
@@ -61,9 +62,11 @@ export function Games({ data }: Props) {
   return (
     // A container of its own, so that sizes in em follow the card's text size.
     <div class="size-full text-[length:calc(15px*var(--ts))] leading-[calc(1.35*var(--lh))] [container-type:size]">
-      {data.look === "list" && <List games={current} />}
-      {data.look === "covers" && <Covers games={current} />}
-      {data.look === "spotlight" && <Spotlight games={current} />}
+      {look === "list" && <List games={current} />}
+      {look === "covers" && <Covers games={current} />}
+      {look === "spotlight" && (
+        <Spotlight games={current} together={card.style.gapY !== null} />
+      )}
     </div>
   );
 }
@@ -74,7 +77,7 @@ interface LookProps {
 
 /** The smallest cards have no room for the pictures, nor narrow ones for the shop and the price. */
 const List = ({ games }: LookProps) => (
-  <ScrollList class="flex h-full flex-col gap-[1.2em] [@container(width<13.4em)]:gap-[0.85em]">
+  <ScrollList class="flex h-full flex-col gap-[var(--gy,1.2em)] [@container(width<13.4em)]:gap-[var(--gy,0.85em)]">
     {games.map((game) => (
       <li key={game.id} class="flex-none">
         <GameLink
@@ -100,7 +103,7 @@ const List = ({ games }: LookProps) => (
 );
 
 const Covers = ({ games }: LookProps) => (
-  <ScrollList class="grid h-full grid-cols-[repeat(auto-fill,minmax(min(7.4em,100%),1fr))] content-start gap-x-[0.8em] gap-y-[0.85em]">
+  <ScrollList class="grid h-full grid-cols-[repeat(auto-fill,minmax(min(7.4em,100%),1fr))] content-start gap-x-[var(--gx,0.8em)] gap-y-[var(--gy,0.85em)]">
     {games.map((game) => (
       <li key={game.id} class="min-w-0">
         <GameLink game={game} class="block">
@@ -117,8 +120,13 @@ const Covers = ({ games }: LookProps) => (
   </ScrollList>
 );
 
+interface SpotlightProps extends LookProps {
+  /** The picture, the text and the buttons are kept together by the card's gap. Otherwise the buttons are at the bottom. */
+  together: boolean;
+}
+
 /** One game at a time. Short cards have the picture beside the text, the smallest only the text. */
-function Spotlight({ games }: LookProps) {
+function Spotlight({ games, together }: SpotlightProps) {
   /** `turn` counts the arrow presses, forward minus back; `step`: the last one, 0 before any. */
   const [{ id, turn, step }, setShown] = useState({
     id: games[0].id,
@@ -135,10 +143,15 @@ function Spotlight({ games }: LookProps) {
   const go = (by: number) =>
     setShown({ id: beside(by).id, turn: turn + by, step: by });
   return (
-    <div class="flex size-full flex-col gap-[0.75em]">
+    <div
+      class={clsx(
+        "flex size-full flex-col gap-[var(--gy,0.75em)]",
+        together && "[justify-content:var(--ay)]",
+      )}
+    >
       <GameLink
         game={game}
-        class="flex min-h-0 flex-col gap-[0.5em] [@container(height<10em)_and_(width>=17em)]:flex-1 [@container(height<10em)_and_(width>=17em)]:flex-row [@container(height<10em)_and_(width>=17em)]:gap-[0.8em] [@container(height<10em)_and_(width>=17em)]:items-center"
+        class="flex min-h-0 flex-col gap-[var(--gy,0.5em)] [@container(height<10em)_and_(width>=17em)]:flex-1 [@container(height<10em)_and_(width>=17em)]:flex-row [@container(height<10em)_and_(width>=17em)]:gap-[var(--gx,0.8em)] [@container(height<10em)_and_(width>=17em)]:items-center"
       >
         <Frame class="min-h-0 [@container(height<5.4em)]:hidden [@container(height<10em)_and_(width>=17em)]:max-h-full [@container(height<10em)_and_(width>=17em)]:w-[45%] [@container(height<10em)_and_(width>=17em)]:flex-none">
           {/* The games before and after wait on each side, already loaded; 1px further, or their edge can show. Keyed by turn, so that each picture slides on from where it is. */}
@@ -180,7 +193,12 @@ function Spotlight({ games }: LookProps) {
           </About>
         </span>
       </GameLink>
-      <div class="@container mt-auto flex-none [@container(width<11em)]:hidden [@container(height<10em)]:hidden">
+      <div
+        class={clsx(
+          "@container flex-none [@container(width<11em)]:hidden [@container(height<10em)]:hidden",
+          !together && "mt-auto",
+        )}
+      >
         <div class="flex items-center gap-[0.4em]">
           <a
             class={clsx(ACTION, "mr-auto min-w-0")}

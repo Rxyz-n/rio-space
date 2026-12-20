@@ -5,6 +5,7 @@ import { Icon } from "@/components/ui/icon";
 import { Separator } from "@/components/ui/separator";
 import { useNow } from "@/hooks/use-now";
 import { clsx } from "@/utils";
+import { TRIM, TRIM_START } from "./styles";
 
 const WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 const monthFormat = new Intl.DateTimeFormat("en-US", {
@@ -24,8 +25,12 @@ function weeksOf(first: Date) {
   );
 }
 
+interface Props {
+  trim: boolean;
+}
+
 /** One month, from the top of the card. */
-export function Calendar() {
+export function Calendar({ trim }: Props) {
   const now = useNow(false);
   /** Months away from the current one. */
   const [offset, setOffset] = useState(0);
@@ -33,8 +38,17 @@ export function Calendar() {
   const weeks = weeksOf(first);
   return (
     <div class="flex size-full flex-col text-[length:calc(max(10px,min(100cqw/17,100cqh/16))*var(--ts))] leading-[calc(1.5*var(--lh))]">
-      <div class="flex flex-none items-center">
-        <div class="min-w-0 flex-1 font-semibold" aria-live="polite">
+      <div
+        class={clsx(
+          "flex flex-none items-center",
+          // Only as tall as the name of the month: the buttons reach over both sides.
+          trim && "*:[button]:-my-[1em]",
+        )}
+      >
+        <div
+          class={clsx("min-w-0 flex-1 font-semibold", trim && TRIM)}
+          aria-live="polite"
+        >
           {monthFormat.format(first)}
         </div>
         <MonthButton
@@ -48,8 +62,8 @@ export function Calendar() {
           onClick={() => setOffset(offset + 1)}
         />
       </div>
-      {/* In the text color, to suit any card. */}
-      <Separator class="mt-[0.5em] mb-[0.6em] bg-current/20" />
+      {/* In the text color, to suit any card. In the middle of the gap. */}
+      <Separator class="mt-[calc(var(--gy,1em)/2)] mb-[calc(var(--gy,1.2em)/2)] bg-current/20" />
       {/* Rows 2.2em apart, closer when the card is too short for that. */}
       <table
         class="h-[calc(1.7em+var(--weeks)*2.2em)] min-h-0 w-full table-fixed border-collapse text-center font-normal tabular-nums"
@@ -60,7 +74,10 @@ export function Calendar() {
             {WEEKDAYS.map((name) => (
               <th
                 key={name}
-                class="p-0 pb-[0.4em] text-[max(10px,0.85em)] font-normal opacity-70"
+                class={clsx(
+                  "p-0 pb-[0.4em] text-[max(10px,0.85em)] font-normal opacity-70",
+                  trim && TRIM_START,
+                )}
               >
                 {name}
               </th>

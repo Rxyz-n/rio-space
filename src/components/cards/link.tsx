@@ -1,8 +1,9 @@
 import { useState } from "preact/hooks";
 
-import type { Align, CardData } from "@/model/types";
+import type { CardData, Style } from "@/model/types";
 import { faviconUrl } from "@/services/platform";
 import { clsx, isImageUrl, safeUrl } from "@/utils";
+import { ONE_LINE, TRIM } from "./styles";
 
 function linkTitle(data: CardData["link"]) {
   if (data.title) return data.title;
@@ -25,10 +26,14 @@ const WHOLE_CARD =
 
 interface Props {
   data: CardData["link"];
-  valign: Align;
+  /** The card's look. */
+  style: Style;
 }
 
-export function Link({ data, valign }: Props) {
+export function Link({ data, style }: Props) {
+  const { valign, trim } = style.text;
+  /** The icon and the title are kept together by the card's gap. */
+  const together = data.showTitle && style.gapY !== null;
   const url = safeUrl(data.url);
   const title = linkTitle(data);
   const custom = data.icon.trim();
@@ -37,7 +42,8 @@ export function Link({ data, valign }: Props) {
   return (
     <a
       class={clsx(
-        "flex size-full flex-col justify-center gap-1 text-inherit no-underline [align-items:var(--ax)]",
+        "flex size-full flex-col gap-[var(--gy,4px)] text-inherit no-underline [align-items:var(--ax)]",
+        together ? "[justify-content:var(--ay)]" : "justify-center",
         WHOLE_CARD,
       )}
       href={url || undefined}
@@ -48,7 +54,7 @@ export function Link({ data, valign }: Props) {
       <span
         class={clsx(
           "grid min-h-0 place-items-center self-center text-[length:calc(min(46cqw,46cqh)*var(--ts))] leading-[1.1] whitespace-nowrap",
-          data.showTitle && valign !== "center" && "flex-1",
+          data.showTitle && !together && valign !== "center" && "flex-1",
         )}
       >
         {image && image !== failed ? (
@@ -69,7 +75,9 @@ export function Link({ data, valign }: Props) {
       {data.showTitle && (
         <span
           class={clsx(
-            "max-w-full flex-none overflow-x-clip text-ellipsis whitespace-nowrap text-[length:calc(15px*var(--ts))] leading-[calc(1.3*var(--lh))]",
+            "max-w-full flex-none text-[length:calc(15px*var(--ts))] leading-[calc(1.3*var(--lh))]",
+            ONE_LINE,
+            trim && TRIM,
             valign === "start" && "-order-1",
           )}
         >

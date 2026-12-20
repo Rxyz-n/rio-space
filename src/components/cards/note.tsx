@@ -6,6 +6,7 @@ import { clsx } from "@/utils";
 import { cleanHtml } from "@/utils/rich-text";
 import type { Marks } from "./note-toolbar";
 import { NoteToolbar } from "./note-toolbar";
+import { TRIM } from "./styles";
 
 const NO_MARKS: Marks = {
   heading: false,
@@ -23,7 +24,7 @@ interface Props {
 
 export function Note({ card }: Props) {
   const { html } = card.data;
-  const { color } = card.style.text;
+  const { color, trim } = card.style.text;
   const editor = useRef<HTMLDivElement>(null);
   /** What the editor shows. While typing it is already up to date, and filling it again would lose the caret. */
   const shown = useRef({ html: "", color });
@@ -118,8 +119,11 @@ export function Note({ card }: Props) {
         ref={editor}
         class={clsx(
           "rich-text min-h-0 flex-1 cursor-text self-stretch overflow-y-auto text-[length:calc(15px*var(--ts))] leading-[calc(1.45*var(--lh))] outline-none select-text [overflow-wrap:anywhere] [scrollbar-width:thin]",
+          // The padding keeps the accents of the first line and the tails of the last from being cut off.
+          trim && clsx(TRIM, "-my-[0.4em] py-[0.4em]"),
           !html &&
             "before:pointer-events-none before:absolute before:italic before:content-[attr(aria-placeholder)]",
+          !html && trim && "before:[text-box:inherit]",
         )}
         contentEditable
         role="textbox"

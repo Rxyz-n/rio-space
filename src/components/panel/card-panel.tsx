@@ -7,7 +7,6 @@ import { Separator } from "@/components/ui/separator";
 import type { Part } from "@/model/component";
 import { ownParts, TEXT_PARTS } from "@/model/component";
 import { CARD_NAMES, OVERFLOWS } from "@/model/constants";
-import { hasGap, hasTrim } from "@/model/spacing";
 import type { Card, Doc, Style } from "@/model/types";
 import { resetCard, setStyle, setText } from "@/store/actions";
 import { BorderSection } from "./border-section";
@@ -86,7 +85,6 @@ export function CardPanel({ doc, card, onPlace }: Props) {
       <TextSection
         text={text}
         showsColor={showsTextColor(card)}
-        showsTrim={hasTrim(card)}
         onReset={reset(...TEXT_PARTS)}
         onChange={(patch, key) => setText(card.id, patch, key && `text.${key}`)}
       />
@@ -100,14 +98,12 @@ export function CardPanel({ doc, card, onPlace }: Props) {
         onReset={reset("padding")}
         onChange={(next, key) => set({ padding: next }, `padding.${key}`)}
       />
-      {hasGap(card) && (
-        <GapSection
-          gapX={style.gapX}
-          gapY={style.gapY}
-          onReset={reset("gapX", "gapY")}
-          onChange={set}
-        />
-      )}
+      <GapSection
+        gapX={style.gapX}
+        gapY={style.gapY}
+        onReset={reset("gapX", "gapY")}
+        onChange={set}
+      />
       <FourSection
         title="Radius"
         of="corners"

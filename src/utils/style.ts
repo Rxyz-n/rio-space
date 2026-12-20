@@ -124,6 +124,9 @@ export function cardCss(s: Style): Record<string, string | number> {
     "--pr": `${right}px`,
     "--pb": `${bottom}px`,
     "--pl": `${left}px`,
+    // Missing while automatic: widgets then use their own.
+    ...(s.gapX !== null && { "--gx": `${s.gapX}px` }),
+    ...(s.gapY !== null && { "--gy": `${s.gapY}px` }),
     "--ts": text.size / 100,
     // Share of a widget's own color when mixed with the text color. Less on light cards, where bright colors are hard to read.
     "--tint": isDark(text.color) ? "35%" : "70%",

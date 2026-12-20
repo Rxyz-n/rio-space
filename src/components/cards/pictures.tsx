@@ -13,7 +13,7 @@ import { useSize } from "@/hooks/use-size";
 import type { Box, Point, Size } from "@/model/pictures";
 import {
   bringIn,
-  GAP,
+  gapBetween,
   mosaicOf,
   OPEN_GROW,
   ontoTile,
@@ -27,7 +27,7 @@ import {
   tileBox,
   wholeBox,
 } from "@/model/pictures";
-import type { CardOf, ImageFill, PicturesLook } from "@/model/types";
+import type { CardOf, ImageFill, PicturesLook, Style } from "@/model/types";
 import { CARD_SIDE, imageSize, imageUrl } from "@/services/images";
 import { addPictures, setData } from "@/store/actions";
 import { clsx } from "@/utils";
@@ -116,6 +116,7 @@ export function Pictures({ card }: Props) {
           look={look}
           pictures={picturesAt(shown, step, seed)}
           edited={edited}
+          style={card.style}
           radius={Math.min(8, Math.max(...card.style.radius) / 2)}
         />
       )}
@@ -208,18 +209,20 @@ interface ManyProps {
   pictures: ImageFill[];
   /** See FullProps. */
   edited: string;
+  /** The card's look. */
+  style: Style;
   /** Of the corners of each picture, px. */
   radius: number;
 }
 
 /** The looks that show several pictures at once, as many as fit in the card. */
-function Many({ look, pictures, edited, radius }: ManyProps) {
+function Many({ look, pictures, edited, style, radius }: ManyProps) {
   const { ref, size } = useSize();
   const Look = { grid: Grid, panels: Panels, accordion: Accordion }[look];
   return (
     <div ref={ref} class="relative size-full" style={{ "--r": `${radius}px` }}>
       {size && size.w > 0 && size.h > 0 && (
-        <Look pictures={pictures} edited={edited} size={size} />
+        <Look pictures={pictures} edited={edited} style={style} size={size} />
       )}
     </div>
   );
@@ -228,11 +231,12 @@ function Many({ look, pictures, edited, radius }: ManyProps) {
 interface LookProps {
   pictures: ImageFill[];
   edited: string;
+  style: Style;
   size: Size;
 }
 
 /** Like an album: a click on a picture makes it grow out of its tile, another one sends it back. */
-function Grid({ pictures, edited, size }: LookProps) {
+function Grid({ pictures, edited, style, size }: LookProps) {
   const mosaic = mosaicOf(pictures.length, size);
   const { cols, rows, tiles } = mosaic;
   const shown = bringIn(pictures, edited, tiles.length);
@@ -246,7 +250,8 @@ function Grid({ pictures, edited, size }: LookProps) {
       <div
         class="grid size-full"
         style={{
-          gap: `${GAP}px`,
+          columnGap: `${gapBetween(style.gapX, cols, size.w)}px`,
+          rowGap: `${gapBetween(style.gapY, rows, size.h)}px`,
           gridTemplate: `repeat(${rows}, minmax(0, 1fr)) / repeat(${cols}, minmax(0, 1fr))`,
         }}
       >
@@ -274,7 +279,7 @@ function Grid({ pictures, edited, size }: LookProps) {
         <Large
           key={large.image}
           picture={shown[at]}
-          tile={tiles[at] && tileBox(mosaic, tiles[at], size)}
+          tile={tiles[at] && tileBox(mosaic, tiles[at], size, style)}
           size={size}
           open={large.open}
           onClose={() => {
@@ -379,10 +384,10 @@ function Large({ picture, tile, size, open, onClose, onClosed }: LargeProps) {
 }
 
 /** Cut at a slant, like a page of manga. A click on a panel brings another picture. */
-function Panels({ pictures, edited, size }: LookProps) {
+function Panels({ pictures, edited, style, size }: LookProps) {
   /** Image ids. The first ones show, the others wait for their turn. */
   const [line, setLine] = useState(() => pictures.map((p) => p.image));
-  const panels = panelsOf(pictures.length, size);
+  const panels = panelsOf(pictures.length, size, style);
   const shown = bringIn(
     line.map((id) => pictures.find((p) => p.image === id)!),
     edited,
@@ -460,8 +465,9 @@ function Panel({ points, onClick, children }: PanelProps) {
 }
 
 /** One picture open, the others as thin strips beside it, or below it on a tall card. */
-function Accordion({ pictures, edited, size: { w, h } }: LookProps) {
-  const strips = stripsOf(pictures.length, Math.max(w, h));
+function Accordion({ pictures, edited, style, size: { w, h } }: LookProps) {
+  const side = Math.max(w, h);
+  const strips = stripsOf(pictures.length, side);
   const shown = bringIn(pictures, edited, strips).slice(0, strips);
   const [picked, setPicked] = useState(pictures[0].image);
   const find = (id: string) => shown.find((p) => p.image === id);
@@ -469,11 +475,12 @@ function Accordion({ pictures, edited, size: { w, h } }: LookProps) {
   const open = find(edited) ?? find(picked) ?? shown[0];
   if (shown.length === 1) return <Alone picture={open} />;
   const tall = h > w;
-  const length = `${openLength(strips, Math.max(w, h))}px`;
+  const gap = gapBetween(tall ? style.gapY : style.gapX, strips, side);
+  const length = `${openLength(strips, side, gap)}px`;
   return (
     <div
       class={clsx("flex size-full", tall && "flex-col")}
-      style={{ gap: `${GAP}px` }}
+      style={{ gap: `${gap}px` }}
     >
       {shown.map((picture, i) => (
         <button

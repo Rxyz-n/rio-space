@@ -50,21 +50,13 @@ interface Props {
   text: Style["text"];
   /** Whether the text color shows on this card; its field is hidden if not. */
   showsColor: boolean;
-  /** Whether this widget can be trimmed, see hasTrim. */
-  showsTrim: boolean;
   /** `key` merges consecutive changes from the same field into one undo step. */
   onChange: (patch: Partial<Style["text"]>, key?: string) => void;
   /** See Section. */
   onReset?: () => void;
 }
 
-export function TextSection({
-  text,
-  showsColor,
-  showsTrim,
-  onChange,
-  onReset,
-}: Props) {
+export function TextSection({ text, showsColor, onChange, onReset }: Props) {
   const installed = useFonts().filter((f) => !FONTS.includes(f));
   const known = [...FONTS, ...installed];
   // A layout can come with a font that isn't on this computer.
@@ -139,13 +131,11 @@ export function TextSection({
           ))}
         </div>
       </div>
-      {showsTrim && (
-        <Checkbox
-          label="Vertical trim"
-          checked={text.trim}
-          onChange={(trim) => onChange({ trim })}
-        />
-      )}
+      <Checkbox
+        label="Vertical trim"
+        checked={text.trim}
+        onChange={(trim) => onChange({ trim })}
+      />
     </Section>
   );
 }

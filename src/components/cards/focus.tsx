@@ -11,10 +11,10 @@ import {
   roundOf,
   timeText,
 } from "@/model/focus";
-import type { CardData } from "@/model/types";
+import type { CardOf } from "@/model/types";
 import { clamp, clsx } from "@/utils";
 import { BUTTON } from "./message";
-import { ACCENT_OR_BLUE, WHOLE_CARD } from "./styles";
+import { ACCENT_OR_BLUE, LED_TRIM, ONE_LINE, TRIM, WHOLE_CARD } from "./styles";
 
 const ICON_BUTTON = clsx(
   BUTTON,
@@ -28,19 +28,20 @@ const TIGHT =
   "[@container(width>=11em)_and_(height>=10em)]:hidden [@container(height<5.4em)_and_(width<5.5em)]:hidden";
 /** As large as it fits. The shortest cards have everything on one line. */
 const LARGE =
-  "my-auto [@container(height<5.4em)]:flex-1 text-[length:calc(min(100cqw/var(--w),44cqh)*var(--ts))] [@container(height<5.4em)]:text-[length:calc(min((100cqw-2.7em)/var(--w),85cqh)*var(--ts))] [@container(height<5.4em)_and_(width<5.5em)]:text-[length:calc(min(100cqw/var(--w),85cqh)*var(--ts))]";
+  "[@container(height<5.4em)]:flex-1 text-[length:calc(min(100cqw/var(--w),44cqh)*var(--ts))] [@container(height<5.4em)]:text-[length:calc(min((100cqw-2.7em)/var(--w),85cqh)*var(--ts))] [@container(height<5.4em)_and_(width<5.5em)]:text-[length:calc(min(100cqw/var(--w),85cqh)*var(--ts))]";
 
 interface Props {
-  /** The card's id: each one has its own timer. */
-  id: string;
-  data: CardData["focus"];
-  /** The card's font. */
-  font: string;
+  card: CardOf<"focus">;
 }
 
-export function Focus({ id, data, font }: Props) {
+export function Focus({ card }: Props) {
+  const { data, style } = card;
   const { look } = data;
-  const timer = useFocus(id, data);
+  const { font, trim } = style.text;
+  /** Everything is kept together by the card's gap. Otherwise the time is in the middle of the room left. */
+  const together = style.gapY !== null;
+  // Each card has its own timer.
+  const timer = useFocus(card.id, data);
   const { step, running, started, length, left } = timer;
   const done = clamp(1 - left / length, 0, 1);
   // Not dimmed over water, where it would be too faint to read.
@@ -51,7 +52,9 @@ export function Focus({ id, data, font }: Props) {
         "leading-none whitespace-nowrap tabular-nums",
         look === "minutes"
           ? "text-[1.75em] font-semibold [@container(width<11em)]:text-[length:min(1.4em,100cqw/var(--w))] [@container(height<10em)]:text-[length:min(1.4em,100cqw/var(--w))]"
-          : LARGE,
+          : clsx(LARGE, !together && "my-auto"),
+        trim && TRIM,
+        trim && font === LED_FONT && LED_TRIM,
       )}
       role="timer"
       // Estimated width in em, so the time always fits the card.
@@ -88,19 +91,42 @@ export function Focus({ id, data, font }: Props) {
     // A container of its own, so that sizes in em follow the card's text size.
     <div class="size-full text-[length:calc(15px*var(--ts))] leading-[calc(1.35*var(--lh))] [container-type:size]">
       {look === "water" && <Water level={done} still={!running} />}
-      <div class="relative flex size-full flex-col [@container(height<5.4em)]:flex-row [@container(height<5.4em)]:items-center [@container(height<5.4em)]:gap-[0.6em]">
-        <div class="flex min-h-[max(24px,1.6em)] flex-none items-center gap-[0.6em] [@container(height<5.4em)]:contents">
-          <span class="min-w-0 flex-1 truncate text-start font-semibold [@container(width<5em)]:sr-only [@container(height<5.4em)]:sr-only">
+      <div
+        class={clsx(
+          "relative flex size-full flex-col gap-y-[var(--gy,0px)] [@container(height<5.4em)]:flex-row [@container(height<5.4em)]:items-center [@container(height<5.4em)]:gap-x-[var(--gx,0.6em)]",
+          together && "[@container(height>=5.4em)]:[justify-content:var(--ay)]",
+        )}
+      >
+        <div
+          class={clsx(
+            "flex flex-none items-center gap-[0.6em] [@container(height<5.4em)]:contents",
+            !trim && "min-h-[max(24px,1.6em)]",
+          )}
+        >
+          <span
+            class={clsx(
+              "min-w-0 flex-1 text-start font-semibold [@container(width<5em)]:sr-only [@container(height<5.4em)]:sr-only",
+              ONE_LINE,
+              trim && TRIM,
+            )}
+          >
             {nameOf(step, data.rounds)}
           </span>
-          <span class={clsx("whitespace-nowrap tabular-nums", dim, ROOMY)}>
+          <span
+            class={clsx(
+              "whitespace-nowrap tabular-nums",
+              dim,
+              ROOMY,
+              trim && TRIM,
+            )}
+          >
             {roundOf(step)} of {data.rounds}
           </span>
           <Toggle mini running={running} onClick={timer.toggle} />
         </div>
         {look === "minutes" ? (
           <>
-            <Blocks length={length} spent={length - left} />
+            <Blocks length={length} spent={length - left} together={together} />
             <div class="flex flex-none items-center gap-[0.4em] [@container(height<5.4em)]:-order-1">
               <div class="mr-auto">{time}</div>
               {buttons}
@@ -125,7 +151,8 @@ export function Focus({ id, data, font }: Props) {
             )}
             <div
               class={clsx(
-                "mt-[0.95em] flex flex-none items-center gap-[0.4em]",
+                "flex flex-none items-center gap-[0.4em]",
+                !together && "mt-[0.95em]",
                 ROOMY,
               )}
             >
@@ -186,14 +213,19 @@ interface BlocksProps {
   /** Both in ms. */
   length: number;
   spent: number;
+  /** See Focus. */
+  together: boolean;
 }
 
 /** One block for each minute, filling up one by one. Hidden from screen readers: the time says the same. */
-function Blocks({ length, spent }: BlocksProps) {
+function Blocks({ length, spent, together }: BlocksProps) {
   const minutes = Math.round(length / 60_000);
   return (
     <div
-      class="my-[0.6em] grid min-h-0 flex-1 auto-rows-fr gap-[clamp(2px,1.6cqh,4px)] [@container(height<5.4em)]:my-0 [@container(height<5.4em)]:h-full [@container(height<5.4em)_and_(width<11em)]:hidden"
+      class={clsx(
+        "grid min-h-0 flex-1 auto-rows-fr gap-[clamp(2px,1.6cqh,4px)] [@container(height<5.4em)]:h-full [@container(height<5.4em)_and_(width<11em)]:hidden",
+        !together && "[@container(height>=5.4em)]:my-[0.6em]",
+      )}
       style={{ gridTemplateColumns: `repeat(${columnsOf(minutes)}, 1fr)` }}
       aria-hidden="true"
     >

@@ -4,7 +4,7 @@ import { newPicture } from "./constants";
 import type { Point, Size } from "./pictures";
 import {
   bringIn,
-  GAP,
+  gapBetween,
   mosaicOf,
   OPEN_GROW,
   ontoTile,
@@ -21,6 +21,7 @@ import {
 
 const names = (count: number) =>
   Array.from({ length: count }, (_, i) => `p${i}`);
+const AUTO = { gapX: null, gapY: null };
 const SIZES: Size[] = [
   { w: 30, h: 30 },
   { w: 168, h: 114 },
@@ -137,12 +138,19 @@ const areaOf = (points: Point[]) =>
       return sum + x * nextY - nextX * y;
     }, 0),
   ) / 2;
+/** Which way each corner turns: another way than usual once two sides cross. */
+const turnsOf = (points: Point[]) =>
+  points.map(([x, y], i) => {
+    const [bx, by] = points[(i + 1) % points.length];
+    const [cx, cy] = points[(i + 2) % points.length];
+    return Math.sign((bx - x) * (cy - by) - (by - y) * (cx - bx));
+  });
 
 describe("panelsOf", () => {
   it("stays inside the card and fills it, but for the gaps", () => {
     for (const size of SIZES)
       for (const count of [1, 2, 3, 9]) {
-        const panels = panelsOf(count, size);
+        const panels = panelsOf(count, size, AUTO);
         expect(panels.length).toBeLessThanOrEqual(count);
         for (const [x, y] of panels.flat()) {
           expect(x).toBeGreaterThanOrEqual(0);
@@ -158,8 +166,24 @@ describe("panelsOf", () => {
       }
   });
 
+  it("keeps the gap between panels side by side, or one above the other", () => {
+    const gaps = { gapX: 20, gapY: 30 };
+    const [left, right] = panelsOf(2, { w: 400, h: 200 }, gaps);
+    expect(right[0][0] - left[1][0]).toBeCloseTo(20);
+    const [top, bottom] = panelsOf(2, { w: 200, h: 400 }, gaps);
+    expect(bottom[0][1] - top[1][1]).toBeCloseTo(30);
+  });
+
+  it("panels never cross, however large the gap", () => {
+    const gaps = { gapX: 1000, gapY: 1000 };
+    for (const size of SIZES)
+      expect(panelsOf(9, size, gaps).map(turnsOf)).toEqual(
+        panelsOf(9, size, AUTO).map(turnsOf),
+      );
+  });
+
   it("fewer panels on small cards", () => {
-    expect(SIZES.map((size) => panelsOf(9, size).length)).toEqual([
+    expect(SIZES.map((size) => panelsOf(9, size, AUTO).length)).toEqual([
       1, 2, 3, 3, 3, 3, 3, 3,
     ]);
   });
@@ -211,17 +235,25 @@ describe("ontoTile", () => {
     expect(box.y).toBeCloseTo(85);
   });
 
-  it("tiles end at the edges of the card", () => {
-    for (const card of SIZES) {
-      const mosaic = mosaicOf(12, card);
-      const boxes = mosaic.tiles.map((t) => tileBox(mosaic, t, card));
-      expect(Math.max(...boxes.map((b) => b.x + b.w))).toBeCloseTo(card.w);
-      expect(Math.max(...boxes.map((b) => b.y + b.h))).toBeCloseTo(card.h);
-    }
+  it("tiles end at the edges of the card, whatever the gap", () => {
+    for (const card of SIZES)
+      for (const gaps of [AUTO, { gapX: 0, gapY: 30 }]) {
+        const mosaic = mosaicOf(12, card);
+        const boxes = mosaic.tiles.map((t) => tileBox(mosaic, t, card, gaps));
+        expect(Math.max(...boxes.map((b) => b.x + b.w))).toBeCloseTo(card.w);
+        expect(Math.max(...boxes.map((b) => b.y + b.h))).toBeCloseTo(card.h);
+      }
   });
 });
 
 it("openLength: the open strip and the others fill the accordion", () => {
-  const open = openLength(5, 400);
-  expect(open + 4 * (open / OPEN_GROW) + 4 * GAP).toBeCloseTo(400);
+  const open = openLength(5, 400, 12);
+  expect(open + 4 * (open / OPEN_GROW) + 4 * 12).toBeCloseTo(400);
+});
+
+it("gapBetween: the card's gap, but never more than half of the room", () => {
+  expect(gapBetween(null, 4, 400)).toBe(5);
+  expect(gapBetween(0, 4, 400)).toBe(0);
+  expect(gapBetween(20, 4, 400)).toBe(20);
+  expect(gapBetween(1000, 4, 400)).toBe(50);
 });

@@ -1,5 +1,5 @@
 import { clamp } from "@/utils";
-import type { ImageFill, PicturesEvery } from "./types";
+import type { ImageFill, PicturesEvery, Style } from "./types";
 
 /** Seeded, so that an order doesn't have to be saved: the same text always gives the same numbers, from 0 to 1. */
 function randomFrom(text: string) {
@@ -156,8 +156,18 @@ export function mosaicOf(count: number, { w, h }: Size): Mosaic {
   return best;
 }
 
-/** Space between two tiles or two strips, px. */
+/** Space between two tiles or two strips while the card's gap is automatic, px. */
 export const GAP = 5;
+
+type Gaps = Pick<Style, "gapX" | "gapY">;
+
+/** Space between `count` pictures that share this length, px: `gap`, or `usual` while it is automatic. The pictures keep at least half of the length. */
+export const gapBetween = (
+  gap: number | null,
+  count: number,
+  length: number,
+  usual = GAP,
+) => Math.min(gap ?? usual, length / (2 * count));
 
 /** In px. */
 export interface Box extends Size {
@@ -166,14 +176,21 @@ export interface Box extends Size {
 }
 
 /** Place of a tile in a card of this size. */
-export function tileBox({ cols, rows }: Mosaic, tile: Tile, size: Size): Box {
-  const w = (size.w + GAP) / cols;
-  const h = (size.h + GAP) / rows;
+export function tileBox(
+  { cols, rows }: Mosaic,
+  tile: Tile,
+  size: Size,
+  { gapX, gapY }: Gaps,
+): Box {
+  const x = gapBetween(gapX, cols, size.w);
+  const y = gapBetween(gapY, rows, size.h);
+  const w = (size.w + x) / cols;
+  const h = (size.h + y) / rows;
   return {
     x: tile.x * w,
     y: tile.y * h,
-    w: tile.w * w - GAP,
-    h: tile.h * h - GAP,
+    w: tile.w * w - x,
+    h: tile.h * h - y,
   };
 }
 
@@ -205,11 +222,15 @@ export function ontoTile(
 
 export type Point = [x: number, y: number];
 
-/** Half the space between two panels, px. */
-const HALF_GAP = 3;
+/** Space between two panels while the card's gap is automatic, px. */
+const PANEL_GAP = 6;
 
 /** Cuts a card of this size, in px, into slanted panels like a page of manga: side by side on a wide card, stacked on a tall one, otherwise one over two. Never more than `count`. */
-export function panelsOf(count: number, { w, h }: Size): Point[][] {
+export function panelsOf(
+  count: number,
+  { w, h }: Size,
+  { gapX, gapY }: Gaps,
+): Point[][] {
   const most = Math.max(w, h) < 100 ? 1 : w * h < 25_000 ? 2 : 3;
   const panels = Math.min(count, most);
   if (panels < 2)
@@ -222,16 +243,23 @@ export function panelsOf(count: number, { w, h }: Size): Point[][] {
       ],
     ];
   const ratio = w / h;
-  if (panels === 3 && ratio > 0.9 && ratio < 1.5) return page(w, h);
-  if (ratio >= 1) return strips(panels, w, h);
+  if (panels === 3 && ratio > 0.9 && ratio < 1.5) return page(w, h, gapX, gapY);
+  if (ratio >= 1) return strips(panels, w, h, gapX);
   // The same, lying on its side.
-  return strips(panels, h, w, true).map((panel) =>
+  return strips(panels, h, w, gapY, true).map((panel) =>
     panel.map(([x, y]): Point => [y, x]),
   );
 }
 
 /** Cuts from top to bottom. `fan`: each one slants the other way than the one before. */
-function strips(panels: number, w: number, h: number, fan = false): Point[][] {
+function strips(
+  panels: number,
+  w: number,
+  h: number,
+  gap: number | null,
+  fan = false,
+): Point[][] {
+  const half = gapBetween(gap, panels, w, PANEL_GAP) / 2;
   const lean = Math.min(w * (panels === 2 ? 0.2 : 0.14), h * 0.3) / 2;
   const cuts = Array.from({ length: panels - 1 }, (_, i) => {
     const middle = (w * (i + 1)) / panels;
@@ -242,16 +270,23 @@ function strips(panels: number, w: number, h: number, fan = false): Point[][] {
     const left = cuts[i - 1];
     const right = cuts[i];
     return [
-      [left ? left.top + HALF_GAP : 0, 0],
-      [right ? right.top - HALF_GAP : w, 0],
-      [right ? right.bottom - HALF_GAP : w, h],
-      [left ? left.bottom + HALF_GAP : 0, h],
+      [left ? left.top + half : 0, 0],
+      [right ? right.top - half : w, 0],
+      [right ? right.bottom - half : w, h],
+      [left ? left.bottom + half : 0, h],
     ];
   });
 }
 
 /** One panel over two. */
-function page(w: number, h: number): Point[][] {
+function page(
+  w: number,
+  h: number,
+  gapX: number | null,
+  gapY: number | null,
+): Point[][] {
+  const halfX = gapBetween(gapX, 2, w, PANEL_GAP) / 2;
+  const halfY = gapBetween(gapY, 2, h, PANEL_GAP) / 2;
   const across = (x: number) => h * (0.6 - (0.13 * x) / w);
   const down = (y: number) => w * (0.62 - (0.18 * y) / h);
   const x = down(across(w / 2));
@@ -259,20 +294,20 @@ function page(w: number, h: number): Point[][] {
     [
       [0, 0],
       [w, 0],
-      [w, across(w) - HALF_GAP],
-      [0, across(0) - HALF_GAP],
+      [w, across(w) - halfY],
+      [0, across(0) - halfY],
     ],
     [
-      [0, across(0) + HALF_GAP],
-      [x - HALF_GAP, across(x) + HALF_GAP],
-      [down(h) - HALF_GAP, h],
+      [0, across(0) + halfY],
+      [x - halfX, across(x) + halfY],
+      [down(h) - halfX, h],
       [0, h],
     ],
     [
-      [x + HALF_GAP, across(x) + HALF_GAP],
-      [w, across(w) + HALF_GAP],
+      [x + halfX, across(x) + halfY],
+      [w, across(w) + halfY],
       [w, h],
-      [down(h) + HALF_GAP, h],
+      [down(h) + halfX, h],
     ],
   ];
 }
@@ -285,5 +320,5 @@ export const stripsOf = (count: number, length: number) =>
 export const OPEN_GROW = 7;
 
 /** Length of the open strip, px. */
-export const openLength = (strips: number, length: number) =>
-  ((length - GAP * (strips - 1)) * OPEN_GROW) / (strips - 1 + OPEN_GROW);
+export const openLength = (strips: number, length: number, gap: number) =>
+  ((length - gap * (strips - 1)) * OPEN_GROW) / (strips - 1 + OPEN_GROW);

@@ -3,7 +3,6 @@ import { freeSpot, reachable, rectOf, sameRect } from "@/layout/place";
 import type { Part } from "@/model/component";
 import { ownParts, takeParts } from "@/model/component";
 import { DEFAULT_DATA, DEFAULT_SIZE, newPicture } from "@/model/constants";
-import { hasTrim } from "@/model/spacing";
 import { createCard } from "@/model/templates";
 import type {
   Card,
@@ -73,6 +72,16 @@ const editCard = (id: string, edit: (c: Card) => Card, key = "") =>
 export const setStyle = (id: string, patch: Partial<Style>, key?: string) =>
   editCard(id, (c) => ({ ...c, style: { ...c.style, ...patch } }), key);
 
+/** Widgets whose main text is in the accent color. */
+const ACCENT_TEXT: CardType[] = [
+  "clock",
+  "countdown",
+  "greeting",
+  "search",
+  "system",
+  "weather",
+];
+
 export const setText = (
   id: string,
   patch: Partial<Style["text"]>,
@@ -83,7 +92,7 @@ export const setText = (
     (c) => {
       const text = { ...c.style.text, ...patch };
       // The accent has no field of its own, and would keep the time in another color. The numbers of processor and memory have a blue of their own without one.
-      if (patch.color && hasTrim(c))
+      if (patch.color && ACCENT_TEXT.includes(c.type))
         text.accent = c.type === "system" ? patch.color : "";
       return { ...c, style: { ...c.style, text } };
     },
