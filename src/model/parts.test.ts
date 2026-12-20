@@ -1,0 +1,195 @@
+import { expect, it } from "vitest";
+
+import {
+  cardLook,
+  changeLook,
+  changeText,
+  followText,
+  movePart,
+  placePart,
+  places,
+  textValues,
+} from "./parts";
+import { createCard } from "./templates";
+import type { CardOf, ClockFace, PartLook } from "./types";
+
+function clock(face: ClockFace, accent = "") {
+  const card = createCard("clock", { x: 0, y: 0, w: 300, h: 200 });
+  const { text } = card.style;
+  return {
+    ...card,
+    style: { ...card.style, text: { ...text, weight: 600, accent } },
+    data: { ...card.data, face },
+  } as CardOf<"clock">;
+}
+
+it("cardLook: follows the card, with the widget's own touches", () => {
+  const { font, color } = clock("text").style.text;
+  const look = {
+    font,
+    weight: 600,
+    color,
+    opacity: 100,
+    size: 100,
+    lineHeight: 100,
+    align: "start",
+    valign: "end",
+    trim: false,
+  };
+  expect(cardLook(clock("text"), "date")).toEqual(look);
+  expect(cardLook(clock("text"), "time")).toEqual(look);
+  expect(cardLook(clock("text", "#ffc857"), "time").color).toBe("#ffc857");
+  expect(cardLook(clock("text", "#ffc857"), "date").color).toBe(color);
+  expect(cardLook(clock("led"), "date")).toMatchObject({
+    weight: 400,
+    opacity: 70,
+  });
+});
+
+it("changeLook: keeps only what differs from the card", () => {
+  const card = cardLook(clock("text"), "date");
+  const date = { id: "date", visible: true, own: {} } as const;
+  const bigger = changeLook(date, { size: 120 }, card);
+  expect(bigger.own).toEqual({ size: 120 });
+  const both = changeLook(bigger, { color: "#ffc857" }, card);
+  expect(both.own).toEqual({ size: 120, color: "#ffc857" });
+  expect(changeLook(both, { size: 100 }, card).own).toEqual({
+    color: "#ffc857",
+  });
+});
+
+/** A clock whose date has these changes. */
+function withDate(card: CardOf<"clock">, own: Partial<PartLook>) {
+  const parts = card.data.parts.map((p) =>
+    p.id === "date" ? { ...p, own } : p,
+  );
+  return { ...card, data: { ...card.data, parts } };
+}
+
+it("textValues: several when the parts differ", () => {
+  const { font, color } = clock("text").style.text;
+  const same = {
+    font: [font],
+    weight: [600],
+    color: [color],
+    size: [100],
+    lineHeight: [100],
+    align: ["start"],
+    valign: ["end"],
+  };
+  expect(textValues(clock("text"))).toEqual(same);
+  // The date of a digital display is lighter by itself.
+  expect(textValues(clock("led"))).toEqual(same);
+  expect(
+    textValues(withDate(clock("text"), { font: "Arial", color: "#ffc857" })),
+  ).toEqual({ ...same, font: [font, "Arial"], color: [color, "#ffc857"] });
+  const tall = { lineHeight: 150 };
+  expect(textValues(withDate(clock("text"), tall)).lineHeight).toEqual([
+    100, 150,
+  ]);
+  expect(textValues(withDate(clock("analog"), tall)).lineHeight).toEqual([150]);
+  // The only part with letters decides.
+  expect(textValues(withDate(clock("analog"), { font: "Arial" })).font).toEqual(
+    ["Arial"],
+  );
+  expect(textValues(clock("text", "#ffc857")).color).toEqual([
+    "#ffc857",
+    color,
+  ]);
+});
+
+it("a dial is in the middle by itself, the rest is placed by the card", () => {
+  expect(cardLook(clock("analog"), "time").align).toBe("center");
+  expect(textValues(clock("analog")).align).toEqual(["start"]);
+  const card = withDate(clock("text"), { align: "center" });
+  expect(textValues(card)).toMatchObject({
+    align: ["start", "center"],
+    valign: ["end"],
+  });
+  const right = changeText(card, { align: "end" });
+  expect(textValues(right)).toMatchObject({
+    align: ["end"],
+    valign: ["end"],
+  });
+});
+
+it("changeText: reaches every part, but only for what was changed", () => {
+  const own = { color: "#ffc857", weight: 700, size: 120, opacity: 80 };
+  const card = withDate(clock("text", "#ff0000"), own);
+  const green = changeText(card, { color: "#00ff00" }) as CardOf<"clock">;
+  expect(textValues(green).color).toEqual(["#00ff00"]);
+  expect(green.data.parts[1].own).toEqual({
+    weight: 700,
+    size: 120,
+    opacity: 80,
+  });
+  const bigger = changeText(card, { size: 150 }) as CardOf<"clock">;
+  expect(textValues(card).size).toEqual([100, 120]);
+  expect(textValues(bigger).size).toEqual([150]);
+  expect(bigger.data.parts[1].own).toEqual({
+    color: "#ffc857",
+    weight: 700,
+    opacity: 80,
+  });
+  expect(bigger.style.text.accent).toBe("#ff0000");
+});
+
+it("followText: a part's opacity is its own, not the card's", () => {
+  const own = { weight: 700, size: 120, opacity: 80 };
+  const card = withDate(clock("text"), own);
+  const reset = (...changed: string[]) =>
+    (followText(card, changed) as CardOf<"clock">).data.parts[1].own;
+  expect(reset("opacity", "blur")).toEqual(own);
+  expect(reset("opacity", "weight")).toEqual({ size: 120, opacity: 80 });
+});
+
+/** The places of the time and the date, after a change to a clock with both at the bottom. */
+const after = (
+  change: (card: CardOf<"clock">) => CardOf<"clock">["data"]["parts"],
+  card = clock("text"),
+) => {
+  const next = { ...card, data: { ...card.data, parts: change(card) } };
+  return next.data.parts.map((p, i) => `${p.id} ${places(next)[i]}`);
+};
+
+it("placePart: never changes the order", () => {
+  const [time, date] = [0, 1];
+  expect(after((c) => placePart(c, time, "center"))).toEqual([
+    "time center",
+    "date end",
+  ]);
+  // The time comes along, or the date would be above it.
+  expect(after((c) => placePart(c, date, "center"))).toEqual([
+    "time center",
+    "date center",
+  ]);
+  const apart = withDate(clock("text"), {});
+  apart.data.parts = placePart(apart, time, "start");
+  expect(after((c) => placePart(c, date, "center"), apart)).toEqual([
+    "time start",
+    "date center",
+  ]);
+  expect(after((c) => placePart(c, time, "end"), apart)).toEqual([
+    "time end",
+    "date end",
+  ]);
+  // Back with the card: nothing of its own is left.
+  expect(placePart(apart, time, "end")).toEqual(clock("text").data.parts);
+});
+
+it("places: keeps the order when the card moves a part past another", () => {
+  expect(places(withDate(clock("text"), { valign: "start" }))).toEqual([
+    "end",
+    "end",
+  ]);
+});
+
+it("movePart: the two trade places", () => {
+  expect(after((c) => movePart(c, 0, 1))).toEqual(["date end", "time end"]);
+  const apart = clock("text");
+  apart.data.parts = placePart(apart, 0, "center");
+  expect(after((c) => movePart(c, 1, -1), apart)).toEqual([
+    "date center",
+    "time end",
+  ]);
+});

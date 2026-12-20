@@ -1,22 +1,33 @@
 import { useLayoutEffect, useState } from "preact/hooks";
 
+import type { PartId } from "@/model/parts";
+import { hasParts } from "@/model/parts";
 import { getDoc, redo, undo } from "@/store";
-import { duplicate, nudge, remove } from "@/store/actions";
+import { duplicate, hidePart, nudge, remove } from "@/store/actions";
 import { isShortcut, SHORTCUTS } from "@/utils/shortcuts";
 
 interface Options {
   editing: boolean;
   selected: string | null;
+  /** The parts of the selected card are being edited. */
+  inspecting: boolean;
+  /** The part picked on it. */
+  part: PartId | null;
   onSelect: (id: string | null) => void;
   onEditing: (on: boolean) => void;
+  /** Goes back from the parts of the selected card to the card. */
+  onInspectEnd: () => void;
 }
 
 /** Runs the keyboard shortcuts, except the panel's own. Returns whether the selected card is being moved with the arrow keys. */
 export function useShortcuts({
   editing,
   selected,
+  inspecting,
+  part,
   onSelect,
   onEditing,
+  onInspectEnd,
 }: Options) {
   const [nudging, setNudging] = useState(false);
   // Layout effect: a key pressed right after selecting a card must see the new selection, not the old one.
@@ -35,8 +46,10 @@ export function useShortcuts({
           onEditing(!editing);
         });
       if (!editing) return;
-      if (isShortcut(e, SHORTCUTS.back))
+      if (isShortcut(e, SHORTCUTS.back)) {
+        if (inspecting) return onInspectEnd();
         return selected ? onSelect(null) : onEditing(false);
+      }
       if (isShortcut(e, SHORTCUTS.undo)) return run(undo);
       if (isShortcut(e, SHORTCUTS.redo)) return run(redo);
       const card = getDoc().cards.find((c) => c.id === selected);
@@ -46,6 +59,8 @@ export function useShortcuts({
         return run(() => onSelect(duplicate(card)));
       if (isShortcut(e, SHORTCUTS.delete)) {
         return run(() => {
+          // Only what has the outline goes away, not the whole card.
+          if (part && hasParts(card)) return hidePart(card, part);
           remove(card.id);
           onSelect(null);
         });
@@ -71,6 +86,6 @@ export function useShortcuts({
       removeEventListener("keyup", onKeyUp);
       setNudging(false);
     };
-  }, [editing, selected]);
+  }, [editing, selected, inspecting, part]);
   return nudging;
 }

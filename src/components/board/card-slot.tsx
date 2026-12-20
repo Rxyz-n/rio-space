@@ -1,5 +1,7 @@
 import { CardContent } from "@/components/cards/card-content";
+import { PartMarks } from "@/components/cards/part";
 import { CARD_NAMES } from "@/model/constants";
+import type { PartId } from "@/model/parts";
 import type { Card, Rect } from "@/model/types";
 import { clsx } from "@/utils";
 import { cardCss, px } from "@/utils/style";
@@ -19,8 +21,12 @@ interface Props {
   dragging: boolean;
   /** Slides to a new place. Off while moved by keyboard or from the properties panel, or it would lag behind. */
   glide: boolean;
+  /** The part of its widget being edited, and the one a click would pick. */
+  picked: PartId | null;
+  hovered: PartId | null;
   onSelect: () => void;
   onDragStart: (e: PointerEvent) => void;
+  onDblClick: (e: MouseEvent) => void;
 }
 
 /** One card on the frame: position, look and content. */
@@ -31,8 +37,11 @@ export function CardSlot({
   editing,
   dragging,
   glide,
+  picked,
+  hovered,
   onSelect,
   onDragStart,
+  onDblClick,
 }: Props) {
   const { border } = card.style;
   const lights = border.look === "rgb" || border.look === "bar";
@@ -56,6 +65,7 @@ export function CardSlot({
       aria-label={editing ? CARD_NAMES[card.type] : undefined}
       onFocus={() => editing && onSelect()}
       onPointerDown={editing ? onDragStart : undefined}
+      onDblClick={editing ? onDblClick : undefined}
     >
       {lights && border.width > 0 && border.glow > 0 && (
         <RgbGlow card={card.style} />
@@ -85,7 +95,9 @@ export function CardSlot({
           inert={editing}
         >
           <div class="absolute inset-[var(--pt)_var(--pr)_var(--pb)_var(--pl)] flex flex-col [align-items:var(--ax)] [justify-content:var(--ay)] [container-type:size]">
-            <CardContent card={card} />
+            <PartMarks.Provider value={{ picked, hovered }}>
+              <CardContent card={card} />
+            </PartMarks.Provider>
           </div>
         </div>
       </div>

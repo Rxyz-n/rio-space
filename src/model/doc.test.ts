@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   BUILT_IN,
   DARK,
+  DEFAULT_DATA,
   DEFAULT_FRAME,
   DEFAULT_SIZE,
   DEFAULT_STYLE,
@@ -21,7 +22,7 @@ import {
   toSaved,
 } from "./doc";
 import { blankPage, createCard } from "./templates";
-import type { CardType, Doc } from "./types";
+import type { CardOf, CardType, Doc } from "./types";
 
 const size = { W: 1440, H: 810 };
 const parseDoc = (raw: unknown) => parse(raw, size);
@@ -431,9 +432,84 @@ describe("parseDoc", () => {
         face,
         seconds: true,
         hour12: false,
-        showDate: true,
+        parts: DEFAULT_DATA.clock.parts,
       })),
     );
+  });
+
+  it("clock: turns the old switch for the date into a hidden part", () => {
+    const doc = parseDoc({
+      version: 3,
+      cards: [true, false].map((showDate) => ({
+        type: "clock",
+        data: { showDate },
+      })),
+    })!;
+    const visible = (i: number) =>
+      (doc.cards[i] as CardOf<"clock">).data.parts.map((p) => [
+        p.id,
+        p.visible,
+      ]);
+    expect(visible(0)).toEqual([
+      ["time", true],
+      ["date", true],
+    ]);
+    expect(visible(1)).toEqual([
+      ["time", true],
+      ["date", false],
+    ]);
+  });
+
+  it("clock: keeps the order and look of its parts, and repairs broken ones", () => {
+    const own = {
+      font: "Arial",
+      weight: 700,
+      color: "#ffc857",
+      opacity: 80,
+      size: 120,
+      lineHeight: 150,
+      align: "center",
+      valign: "start",
+      trim: true,
+    };
+    const doc = parseDoc({
+      version: 3,
+      cards: [
+        {
+          type: "clock",
+          data: {
+            parts: [
+              { id: "date", visible: false, own },
+              { id: "time", visible: true, own: {} },
+            ],
+          },
+        },
+        {
+          type: "clock",
+          data: {
+            parts: [
+              5,
+              { id: "moon" },
+              {
+                id: "date",
+                own: { color: "red", size: 9000, opacity: "x", align: "top" },
+              },
+              { id: "date", own },
+            ],
+          },
+        },
+      ],
+    })!;
+    expect(doc.cards.map((c) => (c as CardOf<"clock">).data.parts)).toEqual([
+      [
+        { id: "date", visible: false, own },
+        { id: "time", visible: true, own: {} },
+      ],
+      [
+        { id: "date", visible: true, own: { size: 500 } },
+        { id: "time", visible: true, own: {} },
+      ],
+    ]);
   });
 
   it("greeting: keeps a known look, and stays as text without one", () => {

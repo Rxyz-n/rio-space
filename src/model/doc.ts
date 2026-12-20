@@ -43,6 +43,7 @@ import type {
   Align,
   Card,
   CardType,
+  ClockPart,
   Component,
   CountdownDate,
   Doc,
@@ -50,12 +51,14 @@ import type {
   Four,
   Frame,
   ImageFill,
+  PartLook,
   ProgressItem,
   Rect,
   Size,
   Stop,
   Style,
   Task,
+  WidgetPart,
 } from "./types";
 
 // ---- Reading untrusted data (imported files, data saved by older versions) ----
@@ -79,6 +82,8 @@ const four = (v: unknown, def: Four): Four =>
   ) as Four;
 
 const ALIGNS: Record<Align, true> = { start: true, center: true, end: true };
+const isAlign = (v: unknown): v is Align =>
+  typeof v === "string" && Object.hasOwn(ALIGNS, v);
 export const isId = (v: unknown): v is string =>
   typeof v === "string" && /^[\w-]{1,40}$/.test(v);
 
@@ -252,6 +257,50 @@ function cleanPictures(raw: unknown): ImageFill[] {
   return [...pictures.values()];
 }
 
+function cleanOwn(raw: unknown): Partial<PartLook> {
+  const {
+    font,
+    weight,
+    color: hex,
+    opacity,
+    size,
+    lineHeight,
+    align,
+    valign,
+    trim,
+  } = obj(raw);
+  const own: Partial<PartLook> = {};
+  if (typeof font === "string") own.font = font;
+  if (typeof weight === "number") own.weight = num(weight, 400, 100, 900);
+  if (color(hex, "")) own.color = color(hex, "");
+  if (typeof opacity === "number") own.opacity = percent(opacity, 100);
+  if (typeof size === "number") own.size = num(size, 100, 10, 500);
+  if (typeof lineHeight === "number")
+    own.lineHeight = num(lineHeight, 100, 50, 300);
+  if (isAlign(align)) own.align = align;
+  if (isAlign(valign)) own.valign = valign;
+  if (trim === true) own.trim = true;
+  return own;
+}
+
+/** Clocks used to have only a switch for their date, saved as `showDate`. */
+function cleanClockParts({ parts, showDate }: Obj): WidgetPart<ClockPart>[] {
+  const saved = (Array.isArray(parts) ? parts : []).map(obj);
+  const known = DEFAULT_DATA.clock.parts;
+  const order = new Set([...saved, ...known].map((p) => p.id));
+  return [...order].flatMap((id) => {
+    const def = known.find((p) => p.id === id);
+    const part = saved.find((p) => p.id === id);
+    if (!def) return [];
+    if (!part) return { ...def, visible: id !== "date" || showDate !== false };
+    return {
+      id: def.id,
+      visible: part.visible !== false,
+      own: cleanOwn(part.own),
+    };
+  });
+}
+
 /** Picks from `raw` the keys a widget has, when they have the right type. */
 function cleanData(raw: unknown, type: CardType): object {
   const src = obj(raw);
@@ -262,7 +311,11 @@ function cleanData(raw: unknown, type: CardType): object {
     ]),
   );
   if (type === "clock")
-    return { ...data, face: oneOf(src.face, CLOCK_FACES, "text") };
+    return {
+      ...data,
+      face: oneOf(src.face, CLOCK_FACES, "text"),
+      parts: cleanClockParts(src),
+    };
   if (type === "countdown")
     return {
       look: oneOf(src.look, COUNTDOWN_LOOKS, "number"),

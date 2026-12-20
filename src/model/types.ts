@@ -126,6 +126,26 @@ export interface Component {
 
 /** How the clock shows the time: plain text, digits of a digital display, or a dial with hands. */
 export type ClockFace = "text" | "led" | "analog";
+export type ClockPart = "time" | "date";
+
+/** How one part of a widget looks. font, weight, color, size, lineHeight, align, valign: as in the card's text; parts with the same valign are stacked there. trim: no room above the capitals and below the baseline, as if the box were cut to the letters. */
+export interface PartLook {
+  font: string;
+  weight: number;
+  color: string;
+  opacity: number;
+  size: number;
+  lineHeight: number;
+  align: Align;
+  valign: Align;
+  trim: boolean;
+}
+/** own: only what was changed on this part; the rest follows the card. */
+export interface WidgetPart<Id extends string> {
+  id: Id;
+  visible: boolean;
+  own: Partial<PartLook>;
+}
 
 /** Just the words, or over a landscape that follows the time of day. */
 export type GreetingLook = "text" | "scene";
@@ -182,12 +202,12 @@ export type PicturesEvery = "tab" | "hour" | "day";
 export interface CardData {
   /** No widget yet. */
   empty: Record<string, never>;
-  /** hour12: unused by the "analog" face. */
+  /** hour12: unused by the "analog" face. parts: every one once, from top to bottom. */
   clock: {
     face: ClockFace;
     seconds: boolean;
     hour12: boolean;
-    showDate: boolean;
+    parts: WidgetPart<ClockPart>[];
   };
   calendar: Record<string, never>;
   /** dates: in the order they were added. */

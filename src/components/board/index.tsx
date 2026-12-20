@@ -2,8 +2,11 @@ import type { RefObject } from "preact";
 
 import { useCardDrag } from "@/hooks/use-card-drag";
 import { useHold } from "@/hooks/use-hold";
+import { partAt, useHoveredPart } from "@/hooks/use-hovered-part";
 import { scrollSize } from "@/layout/place";
+import type { PartId } from "@/model/parts";
 import type { Card, Doc } from "@/model/types";
+import { modHeld } from "@/utils/shortcuts";
 import { Background } from "./background";
 import { CardSlot } from "./card-slot";
 import { Guides } from "./guides";
@@ -15,10 +18,16 @@ interface Props {
   H: number;
   editing: boolean;
   selected: string | null;
+  /** The parts of the selected card are being edited. */
+  inspecting: boolean;
+  /** The part picked on it. */
+  part: PartId | null;
   /** The selected card jumps to its new place: it is being moved with the arrow keys or the properties panel. */
   jumping: boolean;
   scroller: RefObject<HTMLDivElement | null>;
   onSelect: (id: string | null) => void;
+  /** A card was clicked. `part`: what is under the pointer, null between the parts. `direct`: goes to the part even when the card's parts aren't being edited yet. */
+  onPick: (id: string, part: PartId | null, direct: boolean) => void;
   onHold: (id: string | null) => void;
 }
 
@@ -28,12 +37,23 @@ export function Board({
   H,
   editing,
   selected,
+  inspecting,
+  part,
   jumping,
   scroller,
   onSelect,
+  onPick,
   onHold,
 }: Props) {
-  const { drag, startDrag } = useCardDrag({ doc, W, H, scroller, onSelect });
+  const { drag, startDrag } = useCardDrag({
+    doc,
+    W,
+    H,
+    scroller,
+    onSelect,
+    onClick: (id, e) => onPick(id, partAt(e), modHeld(e)),
+  });
+  const hovered = useHoveredPart(editing, inspecting ? selected : null);
   const startHold = useHold({ cards: doc.cards, editing, onHold, startDrag });
   const { frame, cards } = doc;
 
@@ -74,7 +94,10 @@ export function Board({
               editing={editing}
               dragging={drag?.id === c.id}
               glide={!(jumping && c.id === selected)}
+              picked={c.id === selected ? part : null}
+              hovered={!drag && hovered?.card === c.id ? hovered.part : null}
               onSelect={() => onSelect(c.id)}
+              onDblClick={(e) => onPick(c.id, partAt(e), true)}
               onDragStart={(e) => startDrag(e, c, null)}
             />
           ))}
@@ -83,6 +106,7 @@ export function Board({
               key={`selection-${active.id}`}
               rect={rect(active)}
               glide={!drag && !jumping}
+              faint={inspecting}
               onResizeStart={(e, handle) => startDrag(e, active, handle)}
             />
           )}

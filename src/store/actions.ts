@@ -3,6 +3,8 @@ import { freeSpot, reachable, rectOf, sameRect } from "@/layout/place";
 import type { Part } from "@/model/component";
 import { ownParts, takeParts } from "@/model/component";
 import { DEFAULT_DATA, DEFAULT_SIZE, newPicture } from "@/model/constants";
+import type { CardWithParts, PartId } from "@/model/parts";
+import { changeText, followText } from "@/model/parts";
 import { createCard } from "@/model/templates";
 import type {
   Card,
@@ -71,6 +73,12 @@ const editCard = (id: string, edit: (c: Card) => Card, key = "") =>
 export const setStyle = (id: string, patch: Partial<Style>, key?: string) =>
   editCard(id, (c) => ({ ...c, style: { ...c.style, ...patch } }), key);
 
+export const setText = (
+  id: string,
+  patch: Partial<Style["text"]>,
+  key?: string,
+) => editCard(id, (c) => changeText(c, patch), key);
+
 /** Turns a card's look into a new component, used by that card. Returns the component's id. */
 export function createComponent(card: Card): string {
   const id = newId();
@@ -117,7 +125,9 @@ export const updateComponent = ({ component: id, style }: Card) =>
 
 /** Makes some parts of a card follow its component again. */
 export const resetCard = (id: string, { style }: Component, parts: Part[]) =>
-  editCard(id, (c) => ({ ...c, style: takeParts(c.style, style, parts) }));
+  editCard(id, (c) =>
+    followText({ ...c, style: takeParts(c.style, style, parts) }, parts),
+  );
 
 /** The cards that use it keep their look. */
 export const deleteComponent = (id: string) =>
@@ -143,6 +153,13 @@ export const setData = <T extends CardType>(
   key?: string,
 ) =>
   editCard(id, (c) => ({ ...c, data: { ...c.data, ...patch } }) as Card, key);
+
+export const hidePart = ({ id, data }: CardWithParts, part: PartId) =>
+  setData<"clock">(id, {
+    parts: data.parts.map((p) =>
+      p.id === part ? { ...p, visible: false } : p,
+    ),
+  });
 
 /** Changes a focus timer's settings, which starts it over, even while it runs. */
 export function setFocus(

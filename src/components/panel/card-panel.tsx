@@ -1,5 +1,8 @@
+import { useRef } from "preact/hooks";
+
 import { linkImage } from "@/components/cards/link";
 import { FieldGrid } from "@/components/ui/field-grid";
+import { IconButton } from "@/components/ui/icon-button";
 import { NumberField } from "@/components/ui/number-field";
 import { Section } from "@/components/ui/section";
 import { Select } from "@/components/ui/select";
@@ -7,14 +10,17 @@ import { Separator } from "@/components/ui/separator";
 import type { Part } from "@/model/component";
 import { ownParts, TEXT_PARTS } from "@/model/component";
 import { CARD_NAMES, OVERFLOWS } from "@/model/constants";
+import type { PartId } from "@/model/parts";
+import { hasParts, textValues } from "@/model/parts";
 import type { Card, Doc, Style } from "@/model/types";
-import { resetCard, setStyle } from "@/store/actions";
+import { resetCard, setStyle, setText } from "@/store/actions";
 import { BorderSection } from "./border-section";
 import { ComponentSection } from "./component-section";
 import { ContentSection } from "./content-section";
 import { FillsSection } from "./fills-section";
 import { FourSection } from "./four-section";
 import { Panel } from "./index";
+import { PartsSections } from "./parts-sections";
 import { PositionSection } from "./position-section";
 import { ShadowSection } from "./shadow-section";
 import { TextSection } from "./text-section";
@@ -40,22 +46,62 @@ interface Props {
   card: Card;
   /** Called after the card's place or size is changed here. */
   onPlace: () => void;
+  /** Shows the parts of the widget instead of the card. */
+  inspecting: boolean;
+  /** The part picked on the card. */
+  part: PartId | null;
+  onInspect: (on: boolean) => void;
 }
 
-export function CardPanel({ doc, card, onPlace }: Props) {
+export function CardPanel({
+  doc,
+  card,
+  onPlace,
+  inspecting,
+  part,
+  onInspect,
+}: Props) {
+  const inspectButton = useRef<HTMLButtonElement>(null);
   const component = doc.components.find((c) => c.id === card.component);
   const own = component ? ownParts(card.style, component.style) : [];
   const { fills, text, border, radius, padding, shadow, ...style } = card.style;
   const set = (patch: Partial<Style>, key?: string) =>
     setStyle(card.id, patch, key);
   /** For a section that edits these parts: how to undo what was changed on this card, if anything was. */
-  const reset = (...parts: Part[]) =>
-    component && parts.some((p) => own.includes(p))
-      ? () => resetCard(card.id, component, parts)
+  const reset = (...parts: Part[]) => {
+    const changed = parts.filter((p) => own.includes(p));
+    return component && changed.length
+      ? () => resetCard(card.id, component, changed)
       : undefined;
+  };
+
+  const inspect = hasParts(card) && (
+    <IconButton
+      ref={inspectButton}
+      icon="inspect"
+      label="Edit parts"
+      pressed={inspecting}
+      onClick={() => onInspect(!inspecting)}
+    />
+  );
+  if (inspecting && hasParts(card))
+    return (
+      <Panel
+        title={`${CARD_NAMES[card.type]} parts`}
+        action={inspect}
+        onBack={() => {
+          // This button goes away: keep the keyboard's place in the panel.
+          if (document.activeElement?.matches(":focus-visible"))
+            inspectButton.current!.focus();
+          onInspect(false);
+        }}
+      >
+        <PartsSections key={card.id} card={card} picked={part} />
+      </Panel>
+    );
 
   return (
-    <Panel title={CARD_NAMES[card.type]}>
+    <Panel title={CARD_NAMES[card.type]} action={inspect}>
       {/* Keyed so a name being typed doesn't carry over to another card. */}
       <ComponentSection
         key={card.id}
@@ -82,10 +128,10 @@ export function CardPanel({ doc, card, onPlace }: Props) {
       <Separator />
 
       <TextSection
-        text={text}
+        values={textValues(card)}
         showsColor={showsTextColor(card)}
         onReset={reset(...TEXT_PARTS)}
-        onChange={(next, key) => set({ text: next }, key && `text.${key}`)}
+        onChange={(patch, key) => setText(card.id, patch, key && `text.${key}`)}
       />
       <Separator />
 

@@ -10,6 +10,8 @@ const POPUP =
 interface Props<T extends string> {
   label: string;
   value: T;
+  /** It stands for several things with different values: shows "Mixed" until one is picked for all of them. */
+  mixed?: boolean;
   /** Value → displayed text, in list order. */
   options: Record<T, string>;
   /** Splits the list under titles: title → values, in order. */
@@ -22,6 +24,7 @@ interface Props<T extends string> {
 export function Select<T extends string>({
   label,
   value,
+  mixed,
   options,
   groups,
   class: place = "",
@@ -34,7 +37,7 @@ export function Select<T extends string>({
       class="flex h-7 cursor-pointer items-center justify-between gap-3 rounded-md px-2 outline-none hover:bg-field focus-visible:bg-field active:bg-line [&::checkmark]:hidden"
     >
       {options[key]}
-      {key === value && <Icon name="check" />}
+      {key === value && !mixed && <Icon name="check" />}
     </option>
   );
   return (
@@ -46,7 +49,7 @@ export function Select<T extends string>({
         place,
       )}
       aria-label={label}
-      value={value}
+      value={mixed ? "" : value}
       onChange={(e) => onChange(e.currentTarget.value as T)}
       onKeyDown={(e) => {
         // Focus is on an option while the popup is open: Esc only closes the popup, it doesn't leave edit mode.
@@ -58,9 +61,12 @@ export function Select<T extends string>({
         type="button"
         class="flex w-full min-w-0 cursor-pointer items-center justify-between border-0 bg-transparent p-0 pl-1 text-dim [&>svg]:shrink-0"
       >
-        <span class="min-w-0 truncate text-ink">{options[value]}</span>
+        <span class="min-w-0 truncate text-ink">
+          {mixed ? "Mixed" : options[value]}
+        </span>
         <Icon name="down" />
       </button>
+      {mixed && <option value="" hidden />}
       {groups
         ? Object.entries(groups).map(([title, keys]) => (
             // The label is for the browser's own popup, the legend for the styled one.

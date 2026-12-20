@@ -23,7 +23,7 @@ export function CardContent({ card }: Props) {
     case "empty":
       return null;
     case "clock":
-      return <Clock data={card.data} font={card.style.text.font} />;
+      return <Clock card={card} />;
     case "calendar":
       return <Calendar />;
     case "countdown":

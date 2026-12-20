@@ -173,7 +173,15 @@ export const SEARCH_SITES: Record<Exclude<SearchIcon, "magnifier">, string> = {
 
 export const DEFAULT_DATA: CardData = {
   empty: {},
-  clock: { face: "text", seconds: false, hour12: false, showDate: true },
+  clock: {
+    face: "text",
+    seconds: false,
+    hour12: false,
+    parts: [
+      { id: "time", visible: true, own: {} },
+      { id: "date", visible: true, own: {} },
+    ],
+  },
   calendar: {},
   // An example to start from: the next New Year.
   countdown: {

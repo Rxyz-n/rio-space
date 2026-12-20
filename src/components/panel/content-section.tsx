@@ -170,11 +170,6 @@ function ClockFields({ id, data }: FieldsProps<"clock">) {
         onChange={(face) => set({ face })}
       />
       <Checkbox
-        label="Show date"
-        checked={data.showDate}
-        onChange={(showDate) => set({ showDate })}
-      />
-      <Checkbox
         label="Show seconds"
         checked={data.seconds}
         onChange={(seconds) => set({ seconds })}

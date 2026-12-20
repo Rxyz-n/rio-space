@@ -1,0 +1,201 @@
+import { useLayoutEffect, useRef } from "preact/hooks";
+
+import { Checkbox } from "@/components/ui/checkbox";
+import { ColorField } from "@/components/ui/color-field";
+import { FieldGrid } from "@/components/ui/field-grid";
+import { Icon } from "@/components/ui/icon";
+import { IconButton } from "@/components/ui/icon-button";
+import { NumberField } from "@/components/ui/number-field";
+import { Section } from "@/components/ui/section";
+import { Separator } from "@/components/ui/separator";
+import type { CardWithParts, PartId } from "@/model/parts";
+import {
+  cardLook,
+  changeLook,
+  hasFont,
+  hasLines,
+  movePart,
+  PART_NAMES,
+  placePart,
+  places,
+} from "@/model/parts";
+import type { Align, PartLook, WidgetPart } from "@/model/types";
+import { setData } from "@/store/actions";
+import { clsx } from "@/utils";
+import { AlignButtons } from "./align-buttons";
+import { FontFields } from "./font-fields";
+
+interface Props {
+  card: CardWithParts;
+  picked: PartId | null;
+}
+
+/** Every part of a card's widget, in the order they show, each with its own fields. */
+export function PartsSections({ card, picked }: Props) {
+  const { parts } = card.data;
+  const at = places(card);
+  const root = useRef<HTMLDivElement>(null);
+  // Also when nothing is picked: the panel may have been scrolled down before these came in.
+  useLayoutEffect(() => {
+    const el = root.current!;
+    (el.querySelector("[aria-current]") ?? el).scrollIntoView({
+      block: picked ? "nearest" : "start",
+    });
+  }, [picked]);
+
+  const save = (next: typeof parts, key?: string) =>
+    setData<"clock">(card.id, { parts: next }, key);
+  return (
+    <div ref={root}>
+      {parts.map((part, i) => (
+        <div
+          key={part.id}
+          aria-current={picked === part.id || undefined}
+          class={clsx(
+            picked === part.id &&
+              "bg-field/60 shadow-[inset_3px_0] shadow-accent",
+          )}
+        >
+          {i > 0 && <Separator />}
+          <PartSection
+            part={part}
+            card={cardLook(card, part.id)}
+            showsFont={hasFont(card, part.id)}
+            showsLines={hasLines(card, part.id)}
+            isFirst={i === 0}
+            isLast={i === parts.length - 1}
+            onChange={(next, key) =>
+              save(
+                parts.map((p) => (p.id === part.id ? next : p)),
+                key && `part.${part.id}.${key}`,
+              )
+            }
+            valign={at[i]}
+            onPlace={(valign) => save(placePart(card, i, valign))}
+            onMove={(by) => save(movePart(card, i, by))}
+          />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+interface PartProps {
+  part: WidgetPart<PartId>;
+  /** What it looks like without changes of its own. */
+  card: PartLook;
+  showsFont: boolean;
+  showsLines: boolean;
+  isFirst: boolean;
+  isLast: boolean;
+  /** `key` merges consecutive changes from the same field into one undo step. */
+  onChange: (part: WidgetPart<PartId>, key?: string) => void;
+  /** Where it shows, which can depend on the other parts. */
+  valign: Align;
+  onPlace: (valign: Align) => void;
+  onMove: (by: 1 | -1) => void;
+}
+
+function PartSection({
+  part,
+  card,
+  showsFont,
+  showsLines,
+  isFirst,
+  isLast,
+  onChange,
+  valign,
+  onPlace,
+  onMove,
+}: PartProps) {
+  const name = PART_NAMES[part.id];
+  const look = { ...card, ...part.own };
+  const set = (patch: Partial<PartLook>, key?: string) =>
+    onChange(changeLook(part, patch, card), key);
+  return (
+    <Section
+      title={name}
+      resetTo="the card's"
+      onReset={
+        Object.keys(part.own).length
+          ? () => onChange({ ...part, own: {} })
+          : undefined
+      }
+      action={
+        <>
+          <IconButton
+            icon="up"
+            label={`Move ${name.toLowerCase()} up`}
+            disabled={isFirst}
+            onClick={() => onMove(-1)}
+          />
+          <IconButton
+            icon="down"
+            label={`Move ${name.toLowerCase()} down`}
+            disabled={isLast}
+            onClick={() => onMove(1)}
+          />
+          <IconButton
+            icon={part.visible ? "eye" : "eyeOff"}
+            label={`${part.visible ? "Hide" : "Show"} ${name.toLowerCase()}`}
+            onClick={() => onChange({ ...part, visible: !part.visible })}
+          />
+        </>
+      }
+    >
+      <FieldGrid>
+        {showsFont && (
+          <FontFields
+            fonts={[look.font]}
+            weights={[look.weight]}
+            onChange={set}
+          />
+        )}
+        <ColorField
+          label={`${name} color`}
+          value={look.color}
+          onChange={(color) => set({ color }, "color")}
+        />
+        <NumberField
+          tag="%"
+          label={`${name} opacity`}
+          max={100}
+          value={look.opacity}
+          onChange={(opacity) => set({ opacity }, "opacity")}
+        />
+        <NumberField
+          tag={<Icon name="textSize" />}
+          label="Text size (%)"
+          min={10}
+          max={500}
+          value={look.size}
+          onChange={(size) => set({ size }, "size")}
+        />
+        {showsLines && (
+          <NumberField
+            tag={<Icon name="lineHeight" />}
+            label="Line height (%)"
+            min={50}
+            max={300}
+            value={look.lineHeight}
+            onChange={(lineHeight) => set({ lineHeight }, "lineHeight")}
+          />
+        )}
+      </FieldGrid>
+      <AlignButtons
+        aligns={[look.align]}
+        valigns={[valign]}
+        onChange={(patch) =>
+          "valign" in patch ? onPlace(patch.valign) : set(patch)
+        }
+      />
+      {showsLines && (
+        <Checkbox
+          label="Vertical trim"
+          checked={look.trim}
+          onChange={(trim) => set({ trim })}
+        />
+      )}
+    </Section>
+  );
+}

@@ -24,11 +24,15 @@ const KEY_PX = 16;
 
 interface Props {
   title: string;
+  /** Adds a button before the title that goes back to the panel before this one. */
+  onBack?: () => void;
+  /** Buttons before the collapse button. */
+  action?: ComponentChildren;
   children: ComponentChildren;
 }
 
 /** Floating properties panel: moved by its title (drag or arrow keys), collapsible, remembers its place, always fully inside the window. */
-export function Panel({ title, children }: Props) {
+export function Panel({ title, onBack, action, children }: Props) {
   // Measured from the right edge, so the collapse and reopen buttons are in the same spot.
   const [state, setState] = useUi("panel", {
     right: 16,
@@ -143,7 +147,15 @@ export function Panel({ title, children }: Props) {
         }}
         aria-label={`Properties: ${title}`}
       >
-        <header class="flex flex-none items-center px-3 py-1">
+        <header
+          class={clsx(
+            "flex flex-none items-center py-1 pr-3",
+            onBack ? "pl-1.5" : "pl-3",
+          )}
+        >
+          {onBack && (
+            <IconButton icon="left" label="Back to the card" onClick={onBack} />
+          )}
           <h2 class="m-0 flex-1 text-sm">
             <button
               type="button"
@@ -155,6 +167,7 @@ export function Panel({ title, children }: Props) {
               {title}
             </button>
           </h2>
+          {action}
           <IconButton
             ref={collapseButton}
             icon="collapse"
