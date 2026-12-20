@@ -29,7 +29,7 @@ export function CardContent({ card }: Props) {
     case "countdown":
       return <Countdown card={card} />;
     case "weather":
-      return <Weather data={card.data} />;
+      return <Weather card={card} />;
     case "greeting":
       return <Greeting data={card.data} text={card.style.text} />;
     case "link":
