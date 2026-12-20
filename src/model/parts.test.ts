@@ -368,9 +368,6 @@ it("system: the parts have fixed places, and the gap is between the rows", () =>
     false,
   ]);
   expect(hasGap(card)).toBe(true);
-  const [cpu, ram] = card.data.rows;
-  const rows = [cpu, { ...ram, visible: false }];
-  expect(hasGap({ ...card, data: { ...card.data, rows } })).toBe(false);
 });
 
 const countdown = (

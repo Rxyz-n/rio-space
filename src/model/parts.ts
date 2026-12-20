@@ -85,9 +85,7 @@ export const shownParts = <C extends CardWithParts>(card: C) =>
 
 /** Whether there is anything to keep apart: parts, or the rows they are on. */
 export const hasGap = (card: CardWithParts) =>
-  card.type === "system"
-    ? card.data.rows.every((r) => r.visible)
-    : shownParts(card).length > (isList(card) ? 0 : 1);
+  card.type === "system" || shownParts(card).length > (isList(card) ? 0 : 1);
 
 /** The blue of ACCENT_OR_BLUE in components/cards/styles.ts, for the color field: mixed with the default text color of dark and of light cards. */
 const BLUE = { onDark: "#80b7fd", onLight: "#273e5d" };

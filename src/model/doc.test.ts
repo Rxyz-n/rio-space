@@ -186,22 +186,23 @@ describe("parseDoc", () => {
       cards: data.map((d) => ({ type: "system", data: d })),
     })!.cards.map((c) => (c as CardOf<"system">).data);
 
-  it("system: keeps known rows and parts, and stays a graph without a look", () => {
+  it("system: keeps known parts, and stays a graph without a look", () => {
     const saved = {
       look: "cores",
-      rows: [
-        { id: "ram", visible: false },
-        { id: "cpu", visible: true },
-      ],
       parts: [
         { id: "label", visible: false, own: { color: "#ffc857" } },
         { id: "number", visible: true, own: { size: 120 } },
         { id: "graph", visible: true, own: {} },
       ],
     };
-    expect(systems({}, saved, { look: "bars", rows: [{ id: "gpu" }] })).toEqual(
-      [DEFAULT_DATA.system, saved, DEFAULT_DATA.system],
-    );
+    expect(systems({}, saved, { look: "bars", parts: [5] })).toEqual([
+      DEFAULT_DATA.system,
+      saved,
+      DEFAULT_DATA.system,
+    ]);
+    // Processor or memory could once be hidden: now both always show.
+    const rows = [{ id: "ram", visible: false }];
+    expect(systems({ ...saved, rows })).toEqual([saved]);
   });
 
   it("system: the look that processor and memory each had goes to all they show", () => {
@@ -226,13 +227,9 @@ describe("parseDoc", () => {
     expect(own({ parts: [{ ...green, visible: false }, ram] })[1].color).toBe(
       "#ffc857",
     );
-    expect(systems({ parts: [{ ...ram, visible: false }, cpu] })[0]).toEqual({
-      ...DEFAULT_DATA.system,
-      rows: [
-        { id: "ram", visible: false },
-        { id: "cpu", visible: true },
-      ],
-    });
+    expect(systems({ parts: [{ ...ram, visible: false }, cpu] })).toEqual([
+      DEFAULT_DATA.system,
+    ]);
   });
 
   it("countdown: cards saved before they had parts get both", () => {

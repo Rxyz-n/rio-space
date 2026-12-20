@@ -159,7 +159,7 @@ export const PICTURES_EVERY: Record<PicturesEvery, string> = {
   day: "Change every day",
 };
 
-export const ROW_NAMES: Record<SystemRow["id"], string> = {
+export const ROW_NAMES: Record<SystemRow, string> = {
   cpu: "CPU",
   ram: "RAM",
 };
@@ -205,10 +205,6 @@ export const DEFAULT_DATA: CardData = {
   pictures: { look: "full", images: [], every: "tab", shuffle: false },
   system: {
     look: "graph",
-    rows: [
-      { id: "cpu", visible: true },
-      { id: "ram", visible: true },
-    ],
     parts: [
       { id: "label", visible: true, own: {} },
       { id: "number", visible: true, own: {} },

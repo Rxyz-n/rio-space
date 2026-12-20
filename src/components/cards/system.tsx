@@ -23,6 +23,8 @@ import { ACCENT_OR_BLUE } from "./styles";
 
 /** Percent from which numbers and drawings turn red. */
 const HIGH = 90;
+/** From top to bottom, or from left to right in the "hardware" look. */
+const ROWS = ["cpu", "ram"] as const;
 /** Mixed with the card's text color, not with one chosen for a part. */
 const HOT = "text-[color-mix(in_oklab,#ff5a52_var(--tint),var(--text))]";
 
@@ -71,11 +73,10 @@ interface Props {
 
 /** Processor and memory usage. */
 export function System({ card }: Props) {
-  const { look, rows, parts } = card.data;
+  const { look, parts } = card.data;
   const { gapX, gapY, text } = card.style;
   const { reading, samples, threads } = useSystem();
   const { ref, size } = useSize();
-  const shown = rows.filter((r) => r.visible);
   const [label, number, graph] = (["label", "number", "graph"] as const).map(
     (id): Shown => {
       const { visible, own } = parts.find((p) => p.id === id)!;
@@ -118,7 +119,7 @@ export function System({ card }: Props) {
     );
     const gap = pitch + (gapY ?? Math.max(6, size.h / 20));
     const words = worded ? line + 0.35 * px : 0;
-    return shown.length * words + 3 * pitch + (shown.length - 1) * gap;
+    return 2 * words + 3 * pitch + gap;
   };
   // The same on both rows.
   const place: Place = size && size.h >= tall() ? "below" : "beside";
@@ -130,7 +131,7 @@ export function System({ card }: Props) {
   /** Digits of the longest number, to give both the same room. */
   const digits = Math.max(
     2,
-    ...shown.map(({ id }) => `${Math.round(usage[id] ?? 0)}`.length),
+    ...ROWS.map((id) => `${Math.round(usage[id] ?? 0)}`.length),
   );
   const titles = {
     cpu:
@@ -145,7 +146,7 @@ export function System({ card }: Props) {
       `${threads.length} thread${threads.length > 1 ? "s" : ""}`,
     ram: reading && memoryText(reading),
   };
-  const drawing = (id: SystemRow["id"], line: boolean) => {
+  const drawing = (id: SystemRow, line: boolean) => {
     const value = usage[id];
     switch (look) {
       case "graph":
@@ -196,11 +197,10 @@ export function System({ card }: Props) {
         rowGap: gapY === null ? undefined : `${gapY}px`,
       }}
     >
-      {shown.map(({ id }) => {
-        const alone = shown.length === 1;
+      {ROWS.map((id) => {
         const value = usage[id];
         const percent = value === undefined ? undefined : Math.round(value);
-        const low = id === "ram" && !alone && graph.visible && LOW[look];
+        const low = id === "ram" && graph.visible && LOW[look];
         const usual = (id === "cpu" || look === "graph") && ACCENT_OR_BLUE;
         const color = percent !== undefined && percent >= HIGH ? HOT : usual;
         // These have a color for each tile or moment.
@@ -587,7 +587,7 @@ const Blocks = ({ used, count }: BlocksProps) => (
 );
 
 interface LightsProps {
-  id: SystemRow["id"];
+  id: SystemRow;
   samples: Sample[];
   /** Percent. */
   value: number | undefined;

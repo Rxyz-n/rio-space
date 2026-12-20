@@ -1,9 +1,6 @@
-import { Fragment } from "preact";
-
 import { Checkbox } from "@/components/ui/checkbox";
 import { FieldGrid } from "@/components/ui/field-grid";
 import { FieldGroup } from "@/components/ui/field-group";
-import { IconButton } from "@/components/ui/icon-button";
 import { NumberField } from "@/components/ui/number-field";
 import { Section } from "@/components/ui/section";
 import { Select } from "@/components/ui/select";
@@ -16,7 +13,6 @@ import {
   GAMES_LOOKS,
   GREETING_LOOKS,
   PROGRESS_LOOKS,
-  ROW_NAMES,
   SEARCH_PLACEHOLDER,
   SYSTEM_LOOKS,
   WIDGET_NAMES,
@@ -238,50 +234,14 @@ function FocusFields({ id, data }: FieldsProps<"focus">) {
 }
 
 function SystemFields({ id, data }: FieldsProps<"system">) {
-  const { look, rows } = data;
-  const set = (patch: Partial<CardData["system"]>) => setData(id, patch);
-  const sides = look === "hardware" ? (["right", "left"] as const) : null;
   return (
-    <>
-      <Select
-        label="Look"
-        value={look}
-        options={SYSTEM_LOOKS}
-        // Like another component: nothing changed on the rows and parts is kept.
-        onChange={(next) => set({ ...DEFAULT_DATA.system, look: next })}
-      />
-      <FieldGroup>
-        {rows.map((row, i) => {
-          const name = ROW_NAMES[row.id];
-          const to = (sides ?? (["down", "up"] as const))[i];
-          return (
-            // Keyed by place, so the button just pressed keeps the focus.
-            <Fragment key={i}>
-              {i > 0 && <Separator />}
-              <div class="flex h-7 items-center pl-2">
-                <span class="flex-1">{name}</span>
-                <IconButton
-                  icon={to}
-                  label={`Move ${name} ${to}`}
-                  onClick={() => set({ rows: rows.toReversed() })}
-                />
-                <IconButton
-                  icon={row.visible ? "eye" : "eyeOff"}
-                  label={`${row.visible ? "Hide" : "Show"} ${name}`}
-                  onClick={() =>
-                    set({
-                      rows: rows.map((r) =>
-                        r === row ? { ...r, visible: !r.visible } : r,
-                      ),
-                    })
-                  }
-                />
-              </div>
-            </Fragment>
-          );
-        })}
-      </FieldGroup>
-    </>
+    <Select
+      label="Look"
+      value={data.look}
+      options={SYSTEM_LOOKS}
+      // Like another component: nothing changed on the parts is kept.
+      onChange={(look) => setData(id, { ...DEFAULT_DATA.system, look })}
+    />
   );
 }
 

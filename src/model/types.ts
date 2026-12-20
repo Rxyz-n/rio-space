@@ -203,10 +203,7 @@ export type SystemLook = "graph" | "cores" | "led" | "hardware";
 /** label: the names, and what is written beside the numbers. graph: the drawing. */
 export type SystemPart = "label" | "number" | "graph";
 /** The processor or the memory. */
-export interface SystemRow {
-  id: "cpu" | "ram";
-  visible: boolean;
-}
+export type SystemRow = "cpu" | "ram";
 
 /** One picture over the whole card, many at once, slanted panels like a page of manga, or one open beside thin strips. */
 export type PicturesLook = "full" | "grid" | "panels" | "accordion";
@@ -259,10 +256,9 @@ export interface CardData {
     every: PicturesEvery;
     shuffle: boolean;
   };
-  /** rows: both once, from top to bottom, or from left to right in the "hardware" look. parts: every one once; each is on both rows, in a fixed place. */
+  /** parts: every one once; each is on both rows, in a fixed place. */
   system: {
     look: SystemLook;
-    rows: SystemRow[];
     parts: WidgetPart<SystemPart>[];
   };
   /** icon: a key of SEARCH_ICONS. placeholder: "" shows the default, SEARCH_PLACEHOLDER. parts: every one once, from left to right; hiding the text only hides the placeholder. */

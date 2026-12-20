@@ -331,26 +331,22 @@ function splitLook(
 }
 
 function cleanSystem(src: Obj): CardData["system"] {
-  const { rows: known, parts } = DEFAULT_DATA.system;
   // Saved without anything before there were several looks.
   const look = oneOf(src.look, SYSTEM_LOOKS, "graph");
-  const rows = cleanParts(
-    src.rows ?? src.parts,
-    known.map((r) => ({ ...r, own: {} })),
-  );
+  const { parts } = DEFAULT_DATA.system;
+  const old = (Array.isArray(src.parts) ? src.parts : [])
+    .map(obj)
+    .filter((p) => p.id === "cpu" || p.id === "ram");
+  if (!old.length) return { look, parts: cleanParts(src.parts, parts) };
   // Where both had a change, the first one shown wins.
   const own = Object.assign(
     {},
-    ...rows
-      .filter((r) => r.visible)
-      .map((r) => r.own)
+    ...old
+      .filter((p) => p.visible !== false)
+      .map((p) => cleanOwn(p.own))
       .reverse(),
   );
-  return {
-    look,
-    rows: rows.map(({ id, visible }) => ({ id, visible })),
-    parts: src.rows ? cleanParts(src.parts, parts) : splitLook(own, look),
-  };
+  return { look, parts: splitLook(own, look) };
 }
 
 /** Picks from `raw` the keys a widget has, when they have the right type. */
