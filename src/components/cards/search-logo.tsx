@@ -1,16 +1,9 @@
 import { Icon } from "@/components/ui/icon";
-import type { SearchIcon } from "@/model/types";
+import { logoUrl } from "@/model/search";
 import { clsx } from "@/utils";
 
-/** Addresses of the logos, by path. Their file name is their SearchIcon. */
-const LOGOS = import.meta.glob<string>("../../assets/brand-logos/*.svg", {
-  eager: true,
-  query: "?url",
-  import: "default",
-});
-
 interface Props {
-  icon: SearchIcon;
+  icon: string;
   /** Its size. */
   class: string;
 }
@@ -24,7 +17,7 @@ export const SearchLogo = ({ icon, class: size }: Props) =>
   ) : (
     <img
       class={clsx("block object-contain", size)}
-      src={LOGOS[`../../assets/brand-logos/${icon}.svg`]}
+      src={logoUrl(icon)}
       alt=""
       draggable={false}
     />

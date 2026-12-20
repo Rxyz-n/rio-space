@@ -1,7 +1,6 @@
 import { expect, it } from "vitest";
 
-import { SEARCH_ICONS } from "./constants";
-import { findIcons } from "./search";
+import { findIcons, SEARCH_ICONS } from "./search";
 
 it("findIcons: ignores accents, capitals and spaces", () => {
   expect(findIcons("")).toEqual(Object.keys(SEARCH_ICONS));
@@ -11,10 +10,10 @@ it("findIcons: ignores accents, capitals and spaces", () => {
   expect(findIcons("nothing")).toEqual([]);
 });
 
-it("every icon has its file, and the other way around", () => {
-  const files = Object.keys(import.meta.glob("../assets/brand-logos/*.svg"));
-  const names = files.map((path) => path.split("/").at(-1)!.slice(0, -4));
-  expect(["magnifier", ...names].sort()).toEqual(
-    Object.keys(SEARCH_ICONS).sort(),
+it("every logo has a title, which is its name", () => {
+  const untitled = Object.entries(SEARCH_ICONS).filter(
+    ([id, name]) => id === name,
   );
+  expect(untitled).toEqual([]);
+  expect(SEARCH_ICONS.coccoc).toBe("Cốc Cốc");
 });

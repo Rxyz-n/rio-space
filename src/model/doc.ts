@@ -33,12 +33,12 @@ import {
   PICTURES_EVERY,
   PICTURES_LOOKS,
   PROGRESS_LOOKS,
-  SEARCH_ICONS,
   SYSTEM_LOOKS,
   TODO_FILTERS,
 } from "./constants";
 import { MAX_MINUTES, MAX_ROUNDS } from "./focus";
 import { MAX_COUNT } from "./progress";
+import { SEARCH_ICONS } from "./search";
 import { isDay } from "./todo";
 import type {
   Align,

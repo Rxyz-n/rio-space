@@ -25,7 +25,6 @@ import type {
   ClockFace,
   CountdownLook,
   PartLook,
-  SearchIcon,
   SystemLook,
 } from "./types";
 
@@ -243,7 +242,7 @@ it("trim: set on the card for every part, unless a part differs", () => {
   expect(textValues(createCard("note", rect)).trim).toEqual([]);
 });
 
-const searchCard = (icon: SearchIcon = "magnifier") => {
+const searchCard = (icon = "magnifier") => {
   const card = createCard("search", { x: 0, y: 0, w: 492, h: 54 });
   return { ...card, data: { ...card.data, icon } } as CardOf<"search">;
 };

@@ -5,13 +5,11 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { FieldBox } from "@/components/ui/field-box";
 import { Icon } from "@/components/ui/icon";
-import { SEARCH_ICONS } from "@/model/constants";
-import { findIcons } from "@/model/search";
-import type { SearchIcon } from "@/model/types";
+import { findIcons, SEARCH_ICONS } from "@/model/search";
 
 interface Props {
-  icon: SearchIcon;
-  onChange: (icon: SearchIcon) => void;
+  icon: string;
+  onChange: (icon: string) => void;
 }
 
 /** Square button with the icon of a search box; opens the list of icons. */

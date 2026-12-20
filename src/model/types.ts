@@ -165,38 +165,6 @@ export interface CountdownDate {
   day: string;
 }
 
-/** The search box's icon: the magnifier, or a logo in assets/brand-logos. */
-export type SearchIcon =
-  | "magnifier"
-  | "google"
-  | "bing"
-  | "coccoc"
-  | "yahoo"
-  | "duckduckgo"
-  | "brave"
-  | "ecosia"
-  | "startpage"
-  | "qwant"
-  | "kagi"
-  | "mojeek"
-  | "searxng"
-  | "baidu"
-  | "naver"
-  | "chatgpt"
-  | "claude"
-  | "gemini"
-  | "perplexity"
-  | "youtube"
-  | "wikipedia"
-  | "googlemaps"
-  | "github"
-  | "reddit"
-  | "facebook"
-  | "pinterest"
-  | "chrome"
-  | "edge"
-  | "firefox"
-  | "opera";
 /** text: what is typed, and the placeholder until then. */
 export type SearchPart = "icon" | "text";
 
@@ -287,9 +255,9 @@ export interface CardData {
   };
   /** parts: every one once, from top to bottom, or from left to right in the "hardware" look. */
   system: { look: SystemLook; parts: WidgetPart<SystemPart>[] };
-  /** placeholder: "" shows the default, SEARCH_PLACEHOLDER. parts: every one once, from left to right; hiding the text only hides the placeholder. */
+  /** icon: a key of SEARCH_ICONS. placeholder: "" shows the default, SEARCH_PLACEHOLDER. parts: every one once, from left to right; hiding the text only hides the placeholder. */
   search: {
-    icon: SearchIcon;
+    icon: string;
     placeholder: string;
     parts: WidgetPart<SearchPart>[];
   };

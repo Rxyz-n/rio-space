@@ -20,7 +20,6 @@ import type {
   PicturesLook,
   ProgressLook,
   Rect,
-  SearchIcon,
   Style,
   SystemLook,
   TodoFilter,
@@ -159,39 +158,6 @@ export const PICTURES_EVERY: Record<PicturesEvery, string> = {
   day: "Change every day",
 };
 
-/** In the order they are offered. */
-export const SEARCH_ICONS: Record<SearchIcon, string> = {
-  magnifier: "Magnifier",
-  google: "Google",
-  bing: "Bing",
-  coccoc: "Cốc Cốc",
-  yahoo: "Yahoo",
-  duckduckgo: "DuckDuckGo",
-  brave: "Brave",
-  ecosia: "Ecosia",
-  startpage: "Startpage",
-  qwant: "Qwant",
-  kagi: "Kagi",
-  mojeek: "Mojeek",
-  searxng: "SearXNG",
-  baidu: "Baidu",
-  naver: "Naver",
-  chatgpt: "ChatGPT",
-  claude: "Claude",
-  gemini: "Gemini",
-  perplexity: "Perplexity",
-  youtube: "YouTube",
-  wikipedia: "Wikipedia",
-  googlemaps: "Google Maps",
-  github: "GitHub",
-  reddit: "Reddit",
-  facebook: "Facebook",
-  pinterest: "Pinterest",
-  chrome: "Chrome",
-  edge: "Edge",
-  firefox: "Firefox",
-  opera: "Opera",
-};
 /** Shown in an empty search box when the user hasn't set their own text. */
 export const SEARCH_PLACEHOLDER = "What are you looking for?";
 
