@@ -1,0 +1,150 @@
+import { linkImage } from "@/components/cards/link";
+import { FieldGrid } from "@/components/ui/field-grid";
+import { NumberField } from "@/components/ui/number-field";
+import { Section } from "@/components/ui/section";
+import { Select } from "@/components/ui/select";
+import { Separator } from "@/components/ui/separator";
+import type { Part } from "@/model/component";
+import { ownParts, TEXT_PARTS } from "@/model/component";
+import { CARD_NAMES, OVERFLOWS } from "@/model/constants";
+import type { Card, Doc, Style } from "@/model/types";
+import { resetCard, setStyle } from "@/store/actions";
+import { BorderSection } from "./border-section";
+import { ComponentSection } from "./component-section";
+import { ContentSection } from "./content-section";
+import { FillsSection } from "./fills-section";
+import { FourSection } from "./four-section";
+import { Panel } from "./index";
+import { PositionSection } from "./position-section";
+import { ShadowSection } from "./shadow-section";
+import { TextSection } from "./text-section";
+
+/** Whether the text color shows on a card. Pictures and emoji keep their own colors. */
+function showsTextColor(card: Card) {
+  switch (card.type) {
+    case "pictures":
+      // Only the message shown instead of pictures has text.
+      return !card.data.images.some((p) => p.visible);
+    case "link": {
+      const emoji = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u;
+      const letter = !linkImage(card.data) && !emoji.test(card.data.icon);
+      return card.data.showTitle || letter;
+    }
+    default:
+      return true;
+  }
+}
+
+interface Props {
+  doc: Doc;
+  card: Card;
+}
+
+export function CardPanel({ doc, card }: Props) {
+  const component = doc.components.find((c) => c.id === card.component);
+  const own = component ? ownParts(card.style, component.style) : [];
+  const { fills, text, border, radius, padding, shadow, ...style } = card.style;
+  const set = (patch: Partial<Style>, key?: string) =>
+    setStyle(card.id, patch, key);
+  /** For a section that edits these parts: how to undo what was changed on this card, if anything was. */
+  const reset = (...parts: Part[]) =>
+    component && parts.some((p) => own.includes(p))
+      ? () => resetCard(card.id, component, parts)
+      : undefined;
+
+  return (
+    <Panel title={CARD_NAMES[card.type]}>
+      {/* Keyed so a name being typed doesn't carry over to another card. */}
+      <ComponentSection
+        key={card.id}
+        doc={doc}
+        card={card}
+        component={component}
+        own={own}
+      />
+      <Separator />
+
+      <ContentSection card={card} />
+      <Separator />
+
+      <PositionSection card={card} />
+      <Separator />
+
+      {/* Keyed so the color selected on a gradient doesn't carry over to another card. */}
+      <FillsSection
+        key={card.id}
+        fills={fills}
+        onReset={reset("fills")}
+        onChange={(next, key) => set({ fills: next }, key && `fills.${key}`)}
+      />
+      <Separator />
+
+      <TextSection
+        text={text}
+        showsColor={showsTextColor(card)}
+        onReset={reset(...TEXT_PARTS)}
+        onChange={(next, key) => set({ text: next }, key && `text.${key}`)}
+      />
+      <Separator />
+
+      <FourSection
+        title="Padding"
+        of="sides"
+        lockKey="cardPaddingLocked"
+        value={padding}
+        onReset={reset("padding")}
+        onChange={(next, key) => set({ padding: next }, `padding.${key}`)}
+      />
+      <FourSection
+        title="Radius"
+        of="corners"
+        lockKey="radiusLocked"
+        value={radius}
+        onReset={reset("radius")}
+        onChange={(next, key) => set({ radius: next }, `radius.${key}`)}
+      />
+      <Separator />
+
+      <BorderSection
+        key={`border-${card.id}`}
+        border={border}
+        onReset={reset("border")}
+        onChange={(next, key) => set({ border: next }, key && `border.${key}`)}
+      />
+      <Separator />
+
+      <ShadowSection
+        shadow={shadow}
+        onReset={reset("shadow")}
+        onChange={(next, key) => set({ shadow: next }, key && `shadow.${key}`)}
+      />
+      <Separator />
+
+      <Section title="Card" onReset={reset("opacity", "blur", "overflow")}>
+        <FieldGrid>
+          <NumberField
+            tag="%"
+            label="Card opacity"
+            max={100}
+            value={style.opacity}
+            onChange={(opacity) => set({ opacity }, "opacity")}
+          />
+          <NumberField
+            tag="Glass"
+            label="Glass: blurs what is behind the card, visible when the fill is see-through"
+            max={100}
+            value={style.blur}
+            onChange={(blur) => set({ blur }, "blur")}
+          />
+          <Select
+            class="col-span-2"
+            label="When the content doesn't fit"
+            value={style.overflow}
+            options={OVERFLOWS}
+            onChange={(overflow) => set({ overflow })}
+          />
+        </FieldGrid>
+      </Section>
+    </Panel>
+  );
+}

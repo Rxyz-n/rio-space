@@ -1,0 +1,71 @@
+import type { Day, Hour, Place } from "@/model/weather";
+import { HOUR, parseForecast, pickPlace, splitCity } from "@/model/weather";
+import { loadUi, saveUi } from "./platform";
+
+export interface Forecast {
+  place: Place;
+  /** When it was downloaded, in ms. */
+  at: number;
+  /** The place's time zone: ms ahead of UTC. */
+  offset: number;
+  hours: Hour[];
+  days: Day[];
+}
+
+/** Forecasts by city as typed, shared by all tabs. */
+const loadSaved = () => loadUi<Record<string, Forecast>>("forecast", {});
+
+/** The last forecast downloaded for a city, maybe an old one. */
+export const savedForecast = (city: string): Forecast | undefined =>
+  loadSaved()[city];
+
+async function getJson(
+  url: string,
+  params: Record<string, string>,
+): Promise<unknown> {
+  const response = await fetch(`${url}?${new URLSearchParams(params)}`);
+  if (!response.ok) throw new Error(`Open-Meteo: ${response.status}`);
+  return response.json();
+}
+
+async function findPlace(city: string): Promise<Place | null> {
+  const [name, area] = splitCity(city);
+  const raw = await getJson("https://geocoding-api.open-meteo.com/v1/search", {
+    name,
+    count: area ? "100" : "1",
+    language: "en",
+  });
+  return pickPlace(raw, area);
+}
+
+/** Downloads the next 24 hours, unless the saved ones are recent. Null if there is no such city. */
+export async function loadForecast(city: string): Promise<Forecast | null> {
+  const saved = savedForecast(city);
+  if (saved && Date.now() - saved.at < HOUR / 2) return saved;
+  try {
+    const place = saved?.place ?? (await findPlace(city));
+    if (!place) return null;
+    const raw = await getJson("https://api.open-meteo.com/v1/forecast", {
+      latitude: String(place.lat),
+      longitude: String(place.lon),
+      hourly:
+        "temperature_2m,weather_code,is_day,wind_speed_10m,wind_direction_10m",
+      daily: "temperature_2m_max,temperature_2m_min,sunrise,sunset",
+      forecast_hours: "24",
+      forecast_days: "2",
+      timeformat: "unixtime",
+      timezone: "auto",
+    });
+    const at = Date.now();
+    const forecast = { place, at, ...parseForecast(raw) };
+    const recent = Object.entries(loadSaved()).filter(
+      ([, f]) => at - f.at < 24 * HOUR,
+    );
+    saveUi("forecast", { ...Object.fromEntries(recent), [city]: forecast });
+    return forecast;
+  } catch (error) {
+    // Offline: the saved hours still tell the weather for now.
+    if (saved) return saved;
+    throw error;
+  }
+}

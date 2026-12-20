@@ -1,0 +1,56 @@
+export const clamp = (n: number, min: number, max: number) =>
+  Math.min(max, Math.max(min, n));
+
+/** Joins class names, skipping the ones whose condition is false. When two set the same property, the order here doesn't decide which wins. */
+export const clsx = (...classes: (string | false | undefined)[]) =>
+  classes.filter(Boolean).join(" ");
+
+export type Obj = Record<string, unknown>;
+/** Reads untrusted data as an object; {} if it isn't one. */
+export const obj = (v: unknown): Obj =>
+  v && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : {};
+
+/** Compares plain data: numbers, texts, arrays and objects of them. */
+export const isEqual = (a: unknown, b: unknown): boolean =>
+  a === b ||
+  (!!a &&
+    !!b &&
+    typeof a === "object" &&
+    typeof b === "object" &&
+    Object.keys(a).length === Object.keys(b).length &&
+    Object.entries(a).every(([key, v]) => isEqual(v, (b as Obj)[key])));
+
+export const newId = () => Math.random().toString(36).slice(2, 10);
+
+/** Returns an address that is safe to open, or '' if it's invalid (blocks javascript:, data:...). */
+export function safeUrl(raw: string): string {
+  const text = raw.trim();
+  if (!text) return "";
+  const hasScheme = /^[a-z][a-z\d+.-]*:(?!\d)/i.test(text);
+  try {
+    const url = new URL(hasScheme ? text : `https://${text}`);
+    return ["http:", "https:", "mailto:"].includes(url.protocol)
+      ? url.href
+      : "";
+  } catch {
+    return "";
+  }
+}
+
+export const isImageUrl = (s: string) => /^(https?:\/\/|data:image\/)/i.test(s);
+
+export const escapeHtml = (text: string) =>
+  text
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll('"', "&quot;");
+
+/** Plain text as HTML, one <div> per line. */
+export const textToHtml = (text: string) =>
+  text &&
+  escapeHtml(text)
+    // HTML shows several spaces, or one that starts a line, as if they weren't there.
+    .replace(/^ | (?= )/gm, "&nbsp;")
+    .split(/\r?\n/)
+    .map((line) => `<div>${line || "<br>"}</div>`)
+    .join("");

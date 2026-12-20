@@ -1,0 +1,58 @@
+import { KEEP_PX } from "@/model/constants";
+import type { Frame, Rect, Size } from "@/model/types";
+
+export const rectOf = ({ x, y, w, h }: Rect): Rect => ({ x, y, w, h });
+
+export const sameRect = (a: Rect, b: Rect) =>
+  a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
+
+const overlaps = (a: Rect, b: Rect) =>
+  a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+/** The frame scrolls right and down only, so part of a card must stay past its left and top edges. */
+export const reachable = (r: Rect): Rect => ({
+  ...r,
+  x: Math.max(r.x, KEEP_PX - r.w),
+  y: Math.max(r.y, KEEP_PX - r.h),
+});
+
+/** Size of the scrollable area: the window, or up to the farthest card and the padding after it. */
+export function scrollSize(cards: Rect[], frame: Frame, { W, H }: Size): Size {
+  const [, right, bottom] = frame.padding;
+  const x = Math.max(...cards.map((c) => c.x + c.w), 0);
+  const y = Math.max(...cards.map((c) => c.y + c.h), 0);
+  return { W: x > W ? x + right : W, H: y > H ? y + bottom : H };
+}
+
+/** First place, row by row, where a new card fits between the others: inside the padding, a gap away from them, below them all if needed. */
+export function freeSpot(
+  { w, h }: Pick<Rect, "w" | "h">,
+  cards: Rect[],
+  { padding, gapX, gapY }: Frame,
+  W: number,
+): Rect {
+  const [top, right, , left] = padding;
+  const ascending = (a: number, b: number) => a - b;
+  const xs = cards
+    .map((c) => c.x + c.w + gapX)
+    .filter((x) => x > left && x + w <= W - right)
+    .sort(ascending);
+  const ys = cards
+    .map((c) => c.y + c.h + gapY)
+    .filter((y) => y > top)
+    .sort(ascending);
+  const taken = cards.map((c) => ({
+    x: c.x - gapX,
+    y: c.y - gapY,
+    w: c.w + 2 * gapX,
+    h: c.h + 2 * gapY,
+  }));
+  for (const y of [top, ...ys]) {
+    for (const x of [left, ...xs]) {
+      const spot = { x, y, w, h };
+      if (!taken.some((t) => overlaps(spot, t))) return spot;
+    }
+  }
+  // Not reached: the last row is below every card.
+  return { x: left, y: ys.at(-1) ?? top, w, h };
+}

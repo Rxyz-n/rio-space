@@ -1,0 +1,114 @@
+import type { ComponentChildren } from "preact";
+import { useEffect, useRef } from "preact/hooks";
+
+import { Icon } from "@/components/ui/icon";
+import { clsx } from "@/utils";
+
+interface ScrollListProps {
+  class: string;
+  children: ComponentChildren;
+}
+
+/** A list that scrolls when it is too long. The 6px scrollbar sits in the card's padding, away from the text. Without padding, the items are made narrower instead. */
+export const ScrollList = ({ class: layout, children }: ScrollListProps) => (
+  <ul
+    class={clsx(
+      "m-0 w-[calc(100%+var(--out))] list-none overflow-x-hidden overflow-y-auto p-0 pr-[max(4px,var(--out)-6px)] [--out:min(12px,var(--pr))] [scrollbar-gutter:stable] slim-scrollbar",
+      layout,
+    )}
+  >
+    {children}
+  </ul>
+);
+
+// The rest is shared by the widgets whose list is edited right on the card: To-do and Progress.
+
+interface AddBoxProps {
+  label: string;
+  /** Tooltip: what can be typed. */
+  hint: string;
+  placeholder: string;
+  /** Returns whether the text was added, so the box can be emptied. */
+  onAdd: (text: string) => boolean;
+  /** Shown at the end of the box. */
+  children?: ComponentChildren;
+}
+
+export function AddBox({
+  label,
+  hint,
+  placeholder,
+  onAdd,
+  children,
+}: AddBoxProps) {
+  const onSubmit = (e: SubmitEvent) => {
+    e.preventDefault();
+    const form = e.currentTarget as HTMLFormElement;
+    if (onAdd(new FormData(form).get("text")!.toString())) form.reset();
+  };
+  return (
+    <form
+      class="flex h-[2.4em] min-w-0 flex-1 items-center gap-[0.5em] rounded-[0.6em] bg-current/10 px-[0.6em] [&>svg]:size-[1.3em] [&>svg]:flex-none [&>svg]:opacity-70"
+      onSubmit={onSubmit}
+    >
+      <Icon name="plus" />
+      <input
+        class="min-w-0 flex-1 border-0 bg-transparent p-0 outline-none placeholder:text-inherit placeholder:opacity-60"
+        name="text"
+        aria-label={label}
+        title={hint}
+        placeholder={placeholder}
+        autocomplete="off"
+        spellcheck={false}
+      />
+      {children}
+    </form>
+  );
+}
+
+interface ItemEditorProps {
+  label: string;
+  text: string;
+  onDone: (text: string) => void;
+}
+
+/** Enter or a click outside saves, Esc cancels. */
+export function ItemEditor({ label, text, onDone }: ItemEditorProps) {
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => input.current!.focus(), []);
+  return (
+    <input
+      ref={input}
+      class="min-w-0 flex-1 rounded-sm border-0 bg-current/10 p-0 outline-none"
+      aria-label={label}
+      defaultValue={text}
+      autocomplete="off"
+      spellcheck={false}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") e.currentTarget.value = text;
+        if (e.key === "Escape" || (e.key === "Enter" && !e.isComposing))
+          e.currentTarget.blur();
+      }}
+      onBlur={(e) => onDone(e.currentTarget.value)}
+    />
+  );
+}
+
+interface DeleteButtonProps {
+  /** Title of the item it deletes. */
+  name: string;
+  onClick: () => void;
+}
+
+/** Shown while the pointer is over the item, which needs the class "group". */
+export const DeleteButton = ({ name, onClick }: DeleteButtonProps) => (
+  <button
+    type="button"
+    class="grid size-[1.35em] flex-none cursor-pointer place-items-center rounded-sm border-0 bg-transparent p-0 opacity-0 group-hover:opacity-60 hover:bg-current/15 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-current [&>svg]:size-[1em]"
+    title="Delete"
+    aria-label={`Delete ${name}`}
+    onClick={onClick}
+  >
+    <Icon name="close" />
+  </button>
+);

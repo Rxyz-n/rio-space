@@ -1,0 +1,148 @@
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+
+import type { CardOf } from "@/model/types";
+import { write } from "@/store";
+import { clsx } from "@/utils";
+import { cleanHtml } from "@/utils/rich-text";
+import type { Marks } from "./note-toolbar";
+import { NoteToolbar } from "./note-toolbar";
+
+const NO_MARKS: Marks = {
+  heading: false,
+  bold: false,
+  italic: false,
+  list: false,
+  selected: false,
+  link: null,
+  cell: null,
+};
+
+interface Props {
+  card: CardOf<"note">;
+}
+
+export function Note({ card }: Props) {
+  const { html } = card.data;
+  const { color } = card.style.text;
+  const editor = useRef<HTMLDivElement>(null);
+  /** What the editor shows. While typing it is already up to date, and filling it again would lose the caret. */
+  const shown = useRef({ html: "", color });
+  /** Last selection inside the editor, to return to after using the toolbar. */
+  const range = useRef<Range | null>(null);
+  const [marks, setMarks] = useState(NO_MARKS);
+
+  useLayoutEffect(() => {
+    if (shown.current.html === html && shown.current.color === color) return;
+    shown.current = { html, color };
+    editor.current!.innerHTML = cleanHtml(html);
+  }, [html, color]);
+
+  const readMarks = () => {
+    const box = editor.current!;
+    const selection = getSelection()!;
+    if (!selection.rangeCount || !box.contains(selection.anchorNode)) {
+      // Keep the marks while a field of the toolbar has the focus.
+      if (!box.parentElement!.contains(document.activeElement))
+        setMarks(NO_MARKS);
+      return;
+    }
+    range.current = selection.getRangeAt(0).cloneRange();
+    const node = selection.anchorNode!;
+    const at = node instanceof Element ? node : node.parentElement!;
+    const heading = !!at.closest("h2");
+    setMarks({
+      heading,
+      bold: !heading && document.queryCommandState("bold"),
+      italic: document.queryCommandState("italic"),
+      list: document.queryCommandState("insertUnorderedList"),
+      selected: !selection.isCollapsed,
+      link: at.closest("a"),
+      cell: at.closest("td"),
+    });
+  };
+
+  useEffect(() => {
+    document.addEventListener("selectionchange", readMarks);
+    return () => document.removeEventListener("selectionchange", readMarks);
+  }, []);
+
+  const onInput = () => {
+    const next = cleanHtml(editor.current!.innerHTML, color);
+    shown.current = { html: next, color };
+    write((doc) => ({
+      ...doc,
+      cards: doc.cards.map((c) =>
+        c.id === card.id && c.type === "note"
+          ? { ...c, data: { html: next } }
+          : c,
+      ),
+    }));
+  };
+
+  const select = (to: Range) => {
+    const selection = getSelection()!;
+    selection.removeAllRanges();
+    selection.addRange(to);
+  };
+
+  /** On focus the browser puts the caret at the start; this returns it to where it was, or to the end the first time. A click then moves it as usual. */
+  const restoreCaret = () => {
+    const end = document.createRange();
+    end.selectNodeContents(editor.current!);
+    end.collapse(false);
+    select(range.current ?? end);
+  };
+
+  /** Runs an editing command on the selection, or on `target`. These commands are marked as deprecated, but nothing replaces them and they work with the browser's own undo. */
+  const run = (command: string, value?: string, target?: Element) => {
+    if (document.activeElement !== editor.current) editor.current!.focus();
+    if (target) {
+      const whole = document.createRange();
+      whole.selectNode(target);
+      select(whole);
+    }
+    document.execCommand("defaultParagraphSeparator", false, "div");
+    document.execCommand("styleWithCSS", false, "false");
+    document.execCommand(command, false, value);
+    readMarks();
+  };
+
+  return (
+    <>
+      <NoteToolbar marks={marks} textColor={color} run={run} />
+      {/* biome-ignore lint/a11y/useSemanticElements: a textarea can't hold formatted text */}
+      {/* biome-ignore lint/a11y/useKeyWithClickEvents: with the keyboard, links open from the toolbar */}
+      <div
+        ref={editor}
+        class={clsx(
+          "rich-text min-h-0 flex-1 cursor-text self-stretch overflow-y-auto text-[length:calc(15px*var(--ts))] leading-[calc(1.45*var(--lh))] outline-none select-text [overflow-wrap:anywhere] [scrollbar-width:thin]",
+          !html &&
+            "before:pointer-events-none before:absolute before:italic before:content-[attr(aria-placeholder)]",
+        )}
+        contentEditable
+        role="textbox"
+        tabIndex={0}
+        aria-multiline="true"
+        aria-label="Note"
+        aria-placeholder="Write something…"
+        spellcheck={false}
+        onInput={onInput}
+        onFocus={restoreCaret}
+        onClick={(e) => {
+          const link = (e.target as Element).closest("a");
+          if (link && (e.ctrlKey || e.metaKey))
+            open(link.href, "_blank", "noopener");
+        }}
+        onPaste={(e) => {
+          const data = e.clipboardData!;
+          const pasted = data.getData("text/html");
+          // The browser handles plain text well by itself. Anything else, like an image, can't be in a note.
+          if (!pasted && data.getData("text/plain")) return;
+          e.preventDefault();
+          if (pasted)
+            document.execCommand("insertHTML", false, cleanHtml(pasted));
+        }}
+      />
+    </>
+  );
+}

@@ -1,0 +1,700 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  BUILT_IN,
+  DARK,
+  DEFAULT_FRAME,
+  DEFAULT_SIZE,
+  DEFAULT_STYLE,
+  GLASS,
+  LED_FONT,
+  LIGHT,
+  MAX_FILLS,
+  MAX_STOPS,
+  newPicture,
+  solid,
+} from "./constants";
+import {
+  frameIds,
+  imageIds,
+  lookImageIds,
+  parseDoc as parse,
+  toSaved,
+} from "./doc";
+import { blankPage, createCard } from "./templates";
+import type { CardType, Doc } from "./types";
+
+const size = { W: 1440, H: 810 };
+const parseDoc = (raw: unknown) => parse(raw, size);
+/** A page with one card of every type. */
+const fullPage = (): Doc => ({
+  ...blankPage(),
+  cards: (Object.keys(DEFAULT_SIZE) as CardType[]).map((type, i) =>
+    createCard(type, { x: i * 20, y: 0, ...DEFAULT_SIZE[type] }),
+  ),
+});
+
+describe("parseDoc", () => {
+  it("keeps a valid layout unchanged", () => {
+    const doc = fullPage();
+    doc.cards[0] = {
+      ...doc.cards[0],
+      x: -30.5,
+      y: 12,
+      w: 300,
+      h: 200,
+    };
+    doc.frame = {
+      ...doc.frame,
+      fills: [
+        ...doc.frame.fills,
+        {
+          type: "gradient",
+          shape: "radial",
+          angle: 90,
+          stops: [
+            { color: "#112233", opacity: 30, at: 80 },
+            { color: "#445566", opacity: 100, at: 10 },
+            { color: "#778899", opacity: 0, at: 45 },
+          ],
+          opacity: 40,
+          visible: false,
+        },
+        {
+          type: "image",
+          image: "abc-123",
+          fit: "tile",
+          x: 0,
+          y: 80,
+          blur: 12,
+          opacity: 70,
+          visible: true,
+        },
+      ],
+    };
+    expect(parseDoc(JSON.parse(JSON.stringify(doc)))).toEqual(doc);
+  });
+
+  it.each([
+    null,
+    undefined,
+    1,
+    "x",
+    [],
+    {},
+    { version: 1, widgets: [] },
+    { version: 3 },
+  ])("rejects %j", (v) => expect(parseDoc(v)).toBeNull());
+
+  it("turns a layout saved in cells into px, filling the window", () => {
+    const card = (id: string, rect: object) => ({ type: "note", id, ...rect });
+    const old = {
+      version: 2,
+      frame: { padding: [10, 20, 30, 40], gapX: 8, gapY: 4 },
+      cards: [
+        card("a", { free: false, x: 0, y: 0, w: 24, h: 24 }),
+        card("b", { free: false, x: 24, y: 0, w: 24, h: 24 }),
+        card("c", { free: false, x: 0, y: 24, w: 48, h: 12 }),
+        card("d", { free: true, x: 700, y: -20, w: 300, h: 200 }),
+        card("e", { free: true, x: -5000, y: 50, w: 300, h: 200 }),
+      ],
+    };
+    const doc = parseDoc(old)!;
+    expect(doc.version).toBe(3);
+    expect(doc.cards.map(({ x, y, w, h }) => [x, y, w, h])).toEqual([
+      [40, 10, 686, 770],
+      [734, 10, 686, 770],
+      [40, 784, 1380, 383],
+      [700, -20, 300, 200],
+      // Out of reach: brought back to the edge.
+      [-276, 50, 300, 200],
+    ]);
+    expect(doc.cards[0]).not.toHaveProperty("free");
+    // Once saved, the window no longer matters.
+    expect(parse(toSaved(doc), { W: 800, H: 600 })).toEqual(doc);
+  });
+
+  it("falls back to defaults when everything is missing", () => {
+    const doc = parseDoc({ version: 3, cards: [{ type: "clock" }] })!;
+    expect(doc.frame).toEqual(DEFAULT_FRAME);
+    expect(doc.cards[0].style).toEqual(DEFAULT_STYLE);
+  });
+
+  it("repairs broken values instead of crashing", () => {
+    const doc = parseDoc({
+      version: 3,
+      frame: {
+        padding: [5, -1, "x"],
+        gapX: NaN,
+        fills: [
+          null,
+          { type: "nope" },
+          { type: "color", color: "red", opacity: 900 },
+        ],
+      },
+      cards: [
+        {
+          type: "clock",
+          id: "a",
+          x: -5,
+          y: 1e9,
+          w: 0,
+          h: NaN,
+          style: {
+            border: 7,
+            radius: "x",
+            text: { align: "weird", size: -1, lineHeight: 900 },
+          },
+        },
+        { type: "note", id: "a", data: { text: 5 } },
+        { type: "constructor" },
+        { type: "nope" },
+        null,
+      ],
+    })!;
+    expect(doc.frame).toMatchObject({
+      padding: [5, 0, 12, 12],
+      gapX: 12,
+    });
+    expect(doc.frame.fills).toEqual([
+      { type: "color", color: DARK, opacity: 100, visible: true },
+    ]);
+    expect(doc.cards).toHaveLength(2);
+    expect(doc.cards[0]).toMatchObject({ x: 0, y: 20000, w: 24, h: 252 });
+    expect(doc.cards[0].style.border).toEqual(DEFAULT_STYLE.border);
+    expect(doc.cards[0].style.text).toMatchObject({
+      align: "start",
+      size: 10,
+      lineHeight: 300,
+    });
+    expect(new Set(doc.cards.map((c) => c.id)).size).toBe(2);
+    expect(doc.cards[1].data).toEqual({ html: "" });
+  });
+
+  it("keeps empty cards, without leftover content", () => {
+    const doc = parseDoc({
+      version: 3,
+      cards: [{ type: "empty", id: "a", data: { text: "old" } }],
+    })!;
+    expect(doc.cards[0]).toMatchObject({ type: "empty", id: "a" });
+    expect(doc.cards[0].data).toEqual({});
+  });
+
+  it("search box: keeps a known icon and the placeholder, repairs the rest", () => {
+    const doc = parseDoc({
+      version: 3,
+      cards: [
+        { type: "search", id: "a", data: { icon: "bing", placeholder: "Hi" } },
+        {
+          type: "search",
+          id: "b",
+          data: { icon: "https://evil.example/", placeholder: 5 },
+        },
+        { type: "search", id: "c" },
+      ],
+    })!;
+    expect(doc.cards.map((c) => c.data)).toEqual([
+      { icon: "bing", placeholder: "Hi" },
+      { icon: "magnifier", placeholder: "" },
+      { icon: "magnifier", placeholder: "" },
+    ]);
+  });
+
+  it("replaces the digital font of earlier versions", () => {
+    const doc = parseDoc({
+      version: 3,
+      cards: [
+        { type: "clock", style: { text: { font: "DSEG7 Classic" } } },
+        { type: "clock", style: { text: { font: "Arial" } } },
+      ],
+    })!;
+    expect(doc.cards.map((c) => c.style.text.font)).toEqual([
+      LED_FONT,
+      "Arial",
+    ]);
+  });
+
+  it("accent color: none in older layouts, keeps a valid one, drops a broken one", () => {
+    const read = (text: object) =>
+      parseDoc({ version: 3, cards: [{ type: "clock", style: { text } }] })!
+        .cards[0].style.text;
+    expect(read({ color: "#112233" })).toEqual({
+      ...DEFAULT_STYLE.text,
+      color: "#112233",
+      accent: "",
+    });
+    expect(read({ accent: "#3ddc97" }).accent).toBe("#3ddc97");
+    expect(read({ accent: "red" }).accent).toBe("");
+  });
+
+  it("accent color: a card saved before it existed takes its component's", () => {
+    const { accent, ...text } = GLASS.style.text;
+    const style = { ...GLASS.style, text };
+    const component = {
+      ...GLASS,
+      style: { ...GLASS.style, text: { ...text, accent: "#3ddc97" } },
+    };
+    const doc = parseDoc({
+      version: 3,
+      components: [component],
+      cards: [{ type: "clock", component: GLASS.id, style, own: [] }],
+    })!;
+    expect(doc.cards[0].style.text.accent).toBe("#3ddc97");
+  });
+
+  it("todo: repairs tasks, and drops the ones without a title", () => {
+    const good = {
+      id: "t1",
+      title: "Renew",
+      priority: 3,
+      due: "2027-01-01",
+      done: true,
+    };
+    const doc = parseDoc({
+      version: 3,
+      cards: [
+        {
+          type: "todo",
+          data: {
+            tasks: [
+              good,
+              { id: "t2", title: "Reply", priority: 9, due: "soon", done: 1 },
+              { title: " " },
+              null,
+            ],
+            filter: "nope",
+          },
+        },
+        { type: "todo", data: { tasks: "x" } },
+      ],
+    })!;
+    expect(doc.cards[0].data).toEqual({
+      tasks: [
+        good,
+        { id: "t2", title: "Reply", priority: 0, due: "", done: false },
+      ],
+      filter: "all",
+    });
+    expect(doc.cards[1].data).toEqual({ tasks: [], filter: "all" });
+  });
+
+  it("progress: repairs items, and drops the ones without a title", () => {
+    const good = { id: "p1", title: "Frieren", done: 8, total: 28 };
+    const doc = parseDoc({
+      version: 3,
+      cards: [
+        {
+          type: "progress",
+          data: {
+            look: "next",
+            items: [
+              good,
+              { id: "p2", title: "Dandadan", done: 14, total: 12 },
+              { id: "p3", title: "One Piece", done: 1135, total: "?" },
+              { id: "p4", title: "Persona 5", done: -1.5 },
+              { title: " " },
+              null,
+            ],
+            current: "p1",
+          },
+        },
+        {
+          type: "progress",
+          data: { look: "ring", items: "x", current: 5 },
+        },
+      ],
+    })!;
+    expect(doc.cards[0].data).toEqual({
+      look: "next",
+      items: [
+        good,
+        { id: "p2", title: "Dandadan", done: 12, total: 12 },
+        { id: "p3", title: "One Piece", done: 1135, total: 0 },
+        { id: "p4", title: "Persona 5", done: 0, total: 0 },
+      ],
+      current: "p1",
+    });
+    expect(doc.cards[1].data).toEqual({ look: "bars", items: [], current: "" });
+  });
+
+  it("games: keeps a known look only", () => {
+    const doc = parseDoc({
+      version: 3,
+      cards: [
+        { type: "games", data: { look: "covers" } },
+        { type: "games", data: { look: "days" } },
+      ],
+    })!;
+    expect(doc.cards.map((c) => c.data)).toEqual([
+      { look: "covers" },
+      { look: "list" },
+    ]);
+  });
+
+  it("focus: keeps lengths between 1 and 99 minutes, and 1 to 9 rounds", () => {
+    const doc = parseDoc({
+      version: 3,
+      cards: [
+        {
+          type: "focus",
+          data: { look: "water", work: 50, rest: 0, longRest: 500, rounds: 12 },
+        },
+        { type: "focus", data: { look: "ring", work: "x", rest: 7.6 } },
+      ],
+    })!;
+    expect(doc.cards.map((c) => c.data)).toEqual([
+      { look: "water", work: 50, rest: 1, longRest: 99, rounds: 9 },
+      { look: "digits", work: 25, rest: 8, longRest: 15, rounds: 4 },
+    ]);
+  });
+
+  it("pictures: keeps each image once, and lists them among the images in use", () => {
+    const doc = parseDoc({
+      version: 3,
+      cards: [
+        {
+          type: "pictures",
+          style: { fills: [{ type: "image", image: "fill" }] },
+          data: {
+            look: "grid",
+            images: [
+              "a-1",
+              { image: "b-2", fit: "tile", x: 10, y: 900, visible: false },
+              "a-1",
+              { image: "b-2" },
+              "../x",
+              { image: "../x" },
+              5,
+            ],
+            every: "day",
+            shuffle: true,
+          },
+        },
+        { type: "pictures", data: { look: "stack", images: "x", every: 5 } },
+      ],
+    })!;
+    expect(doc.cards.map((c) => c.data)).toEqual([
+      {
+        look: "grid",
+        images: [
+          // Saved before pictures had settings: only the id.
+          newPicture("a-1"),
+          {
+            ...newPicture("b-2"),
+            fit: "tile",
+            x: 10,
+            y: 100,
+            visible: false,
+          },
+        ],
+        every: "day",
+        shuffle: true,
+      },
+      { look: "full", images: [], every: "tab", shuffle: false },
+    ]);
+    expect(imageIds(doc)).toEqual(["fill", "a-1", "b-2"]);
+    expect(lookImageIds(doc)).toEqual(["fill"]);
+  });
+
+  it("countdown: repairs dates", () => {
+    const good = { id: "d1", title: "Tết", day: "2027-02-06" };
+    const doc = parseDoc({
+      version: 3,
+      cards: [
+        {
+          type: "countdown",
+          data: {
+            look: "list",
+            dates: [good, { id: "d2", title: 5, day: "2027-02-30" }],
+          },
+        },
+        { type: "countdown", data: { look: "ring", dates: "x" } },
+      ],
+    })!;
+    expect(doc.cards[0].data).toEqual({
+      look: "list",
+      dates: [good, { id: "d2", title: "", day: "" }],
+    });
+    expect(doc.cards[1].data).toEqual({ look: "number", dates: [] });
+  });
+
+  it("clock: keeps a known face, and falls back to text", () => {
+    const doc = parseDoc({
+      version: 3,
+      cards: ["led", "analog", "sundial", undefined].map((face, i) => ({
+        type: "clock",
+        id: `c${i}`,
+        data: { face, seconds: true },
+      })),
+    })!;
+    expect(doc.cards.map((c) => c.data)).toEqual(
+      ["led", "analog", "text", "text"].map((face) => ({
+        face,
+        seconds: true,
+        hour12: false,
+        showDate: true,
+      })),
+    );
+  });
+
+  it("greeting: keeps a known look, and stays as text without one", () => {
+    const doc = parseDoc({
+      version: 3,
+      cards: ["scene", "text", "disco", undefined].map((look, i) => ({
+        type: "greeting",
+        id: `g${i}`,
+        data: { look, name: "An" },
+      })),
+    })!;
+    expect(doc.cards.map((c) => c.data)).toEqual(
+      ["scene", "text", "text", "text"].map((look) => ({ look, name: "An" })),
+    );
+  });
+
+  it("note: keeps formatted text, and converts the plain text of older notes", () => {
+    const doc = parseDoc({
+      version: 3,
+      cards: [{ html: "<b>a</b>" }, { text: "a < b\n\n  c" }].map(
+        (data, i) => ({ type: "note", id: `n${i}`, data }),
+      ),
+    })!;
+    expect(doc.cards.map((c) => c.data)).toEqual([
+      { html: "<b>a</b>" },
+      {
+        html: "<div>a &lt; b</div><div><br></div><div>&nbsp; c</div>",
+      },
+    ]);
+  });
+
+  it("keeps components and the cards linked to them", () => {
+    const doc = fullPage();
+    const style = { ...DEFAULT_STYLE, opacity: 40 };
+    doc.components = [...BUILT_IN, { id: "c1", name: "Tile", style }];
+    doc.cards[0] = { ...doc.cards[0], component: "c1", style };
+    expect(parseDoc(JSON.parse(JSON.stringify(doc)))).toEqual(doc);
+  });
+
+  it("keeps what a card has on its own, and takes the rest from its component", () => {
+    const doc = fullPage();
+    const { style } = GLASS;
+    const own = { ...style, radius: [4, 4, 4, 4] as const, opacity: 50 };
+    doc.cards[0] = {
+      ...doc.cards[0],
+      component: GLASS.id,
+      style: { ...own, radius: [...own.radius] },
+    };
+    const saved = JSON.parse(JSON.stringify(toSaved(doc)));
+    expect(parseDoc(saved)).toEqual(doc);
+    // Copied from an earlier version of the component: not the card's own.
+    saved.cards[0].style.blur = 99;
+    expect(parseDoc(saved)).toEqual(doc);
+    saved.cards[0].own = "radius";
+    expect(parseDoc(saved)!.cards[0].style).toEqual(style);
+  });
+
+  it("repairs components: the built-in ones missing, bad links, cards out of step", () => {
+    expect(parseDoc({ version: 3, cards: [] })!.components).toEqual(BUILT_IN);
+    const doc = parseDoc({
+      version: 3,
+      components: [
+        null,
+        { id: "bad id" },
+        {
+          id: "c1",
+          name: "  ",
+          style: { opacity: 40, fills: [{ type: "image", image: "i1" }] },
+        },
+        { id: "c1", name: "Twice" },
+      ],
+      cards: [
+        { type: "note", component: "gone", style: { opacity: 90 } },
+        { type: "note", component: "c1", style: { opacity: 90, blur: 7 } },
+      ],
+    })!;
+    expect(doc.components).toMatchObject([
+      ...BUILT_IN,
+      { id: "c1", name: "Component" },
+    ]);
+    expect(doc.cards[0]).toMatchObject({
+      component: null,
+      style: { opacity: 90 },
+    });
+    expect(doc.cards[1].component).toBe("c1");
+    expect(doc.cards[1].style).toEqual(doc.components.at(-1)!.style);
+    expect(imageIds(doc)).toEqual(["i1", "i1"]);
+  });
+
+  it("replaces earlier versions of the built-in glass, and keeps changes to this one", () => {
+    const read = (fills: object[], blur = GLASS.style.blur) =>
+      parseDoc({
+        version: 3,
+        components: [{ ...GLASS, style: { ...GLASS.style, fills, blur } }],
+        cards: [{ type: "note", component: "glass" }],
+      })!.cards[0].style.fills;
+    const old = { type: "gradient", stops: [{ opacity: 72 }, { opacity: 54 }] };
+    expect(read([old])).toEqual(GLASS.style.fills);
+    const [dim] = GLASS.style.fills;
+    const sheen = {
+      type: "gradient",
+      shape: "linear",
+      angle: 135,
+      stops: [
+        { color: LIGHT, opacity: 14, at: 0 },
+        { color: LIGHT, opacity: 4, at: 100 },
+      ],
+      opacity: 100,
+      visible: true,
+    };
+    for (const opacity of [42, 56, 58])
+      expect(read([solid(DARK, opacity), sheen], 14)).toEqual(
+        GLASS.style.fills,
+      );
+    for (const changed of [[solid("#112233", 70)], [dim, sheen], [sheen], []])
+      expect(read(changed)).toEqual(changed);
+  });
+
+  it("saves a built-in component only once it was changed, and reads it back in its place", () => {
+    const doc = parseDoc({ version: 3, cards: [] })!;
+    expect(toSaved(doc).components).toEqual([]);
+    doc.components[1] = { ...doc.components[1], name: "Mine" };
+    const saved = toSaved(doc);
+    expect(saved.components).toEqual([doc.components[1]]);
+    expect(parseDoc(saved)).toEqual(doc);
+  });
+
+  it("built-in components are valid, so reading a changed one alters nothing else", () => {
+    const changed = BUILT_IN.map((c) => ({ ...c, name: `${c.name} 2` }));
+    const read = parseDoc({ version: 3, components: changed, cards: [] })!;
+    expect(read.components).toEqual(changed);
+  });
+
+  it("border lights: keeps valid ones, repairs the rest", () => {
+    const read = (border: object) =>
+      parseDoc({ version: 3, cards: [{ type: "note", style: { border } }] })!
+        .cards[0].style.border;
+    const border = {
+      look: "bar",
+      width: 4,
+      color: LIGHT,
+      stops: [
+        { color: "#ff0000", opacity: 100, at: 0 },
+        { color: "#112233", opacity: 40, at: 90 },
+      ],
+      glow: 0,
+      side: "left",
+      image: "frame-1",
+      ratio: 1.5,
+      corner: 20,
+      edges: "repeat",
+      inset: 40,
+    };
+    expect(read(border)).toEqual(border);
+    const { stops, glow, side } = DEFAULT_STYLE.border;
+    // Saved before borders had lights.
+    expect(read({ width: 2, color: LIGHT })).toEqual({
+      ...DEFAULT_STYLE.border,
+      width: 2,
+    });
+    expect(
+      read({ ...border, stops: [border.stops[0]], glow: "x", side: "middle" }),
+    ).toEqual({ ...border, stops, glow, side });
+    expect(
+      read({ ...border, image: 'x") url(', ratio: 0, corner: 90, edges: "x" }),
+    ).toEqual({
+      ...border,
+      image: "",
+      ratio: 0.01,
+      corner: 50,
+      edges: "stretch",
+    });
+  });
+
+  it("keeps the image of a border, even while the border has another look", () => {
+    const style = (image: string, look: string) => ({
+      style: { fills: [], border: { look, image } },
+    });
+    const doc = parseDoc({
+      version: 3,
+      components: [{ id: "mine", name: "Mine", ...style("b1", "image") }],
+      cards: [{ type: "note", ...style("b2", "solid") }],
+    })!;
+    expect(imageIds(doc).sort()).toEqual(["b1", "b2"]);
+    // Neither shows around a card.
+    expect(frameIds(doc)).toEqual([]);
+  });
+
+  it("fill image: bad id, fit or position falls back to a valid value", () => {
+    const doc = parseDoc({
+      version: 3,
+      frame: {
+        fills: [
+          {
+            type: "image",
+            image: 'x") url(http://a',
+            fit: "zoom",
+            x: 900,
+            blur: 900,
+          },
+          { type: "image", image: "f1" },
+        ],
+      },
+      cards: [
+        { type: "note", style: { fills: [{ type: "image", image: "c1" }] } },
+      ],
+    })!;
+    expect(doc.frame.fills[0]).toEqual({
+      type: "image",
+      image: "",
+      fit: "fill",
+      x: 100,
+      y: 50,
+      blur: 100,
+      opacity: 100,
+      visible: true,
+    });
+    expect(imageIds(doc)).toEqual(["f1", "c1"]);
+  });
+
+  it("keeps at most MAX_FILLS fills, from the bottom up", () => {
+    const fills = Array.from({ length: MAX_FILLS + 2 }, (_, i) =>
+      solid("#000000", i),
+    );
+    const doc = parseDoc({ version: 3, frame: { fills }, cards: [] })!;
+    expect(doc.frame.fills).toEqual(fills.slice(0, MAX_FILLS));
+  });
+
+  it("reads old two-color gradients and repairs broken stops", () => {
+    const read = (fill: object) =>
+      parseDoc({
+        version: 3,
+        frame: { fills: [{ type: "gradient", ...fill }] },
+        cards: [],
+      })!.frame.fills[0];
+    expect(read({ from: "#112233", to: "#445566", angle: 90 })).toEqual({
+      type: "gradient",
+      shape: "linear",
+      angle: 90,
+      stops: [
+        { color: "#112233", opacity: 100, at: 0 },
+        { color: "#445566", opacity: 100, at: 100 },
+      ],
+      opacity: 100,
+      visible: true,
+    });
+    expect(
+      read({ shape: "cone", stops: [{ color: "red", opacity: 900 }, null] }),
+    ).toMatchObject({
+      shape: "linear",
+      stops: [
+        { color: DARK, opacity: 100, at: 0 },
+        { color: DARK, opacity: 100, at: 100 },
+      ],
+    });
+    expect(read({ stops: [{}] })).toMatchObject({
+      stops: [{ color: DARK }, { color: LIGHT }],
+    });
+    expect(read({ stops: Array(9).fill({}) })).toMatchObject({
+      stops: { length: MAX_STOPS },
+    });
+  });
+});

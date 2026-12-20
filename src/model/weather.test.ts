@@ -1,0 +1,154 @@
+import { describe, expect, it } from "vitest";
+
+import type { Hour } from "./weather";
+import {
+  compass,
+  describeSky,
+  describeWind,
+  HOUR,
+  parseForecast,
+  pickPlace,
+  splitCity,
+  upcoming,
+} from "./weather";
+
+const paris = (admin1: string, country: string, country_code: string) => ({
+  name: "Paris",
+  latitude: 1,
+  longitude: 2,
+  admin1,
+  country,
+  country_code,
+});
+const results = [
+  paris("Île-de-France", "France", "FR"),
+  paris("Texas", "United States", "US"),
+];
+
+describe("city search", () => {
+  it("splits the area from the name", () => {
+    expect(splitCity("Hanoi")).toEqual(["Hanoi", ""]);
+    expect(splitCity(" Paris , Texas ")).toEqual(["Paris", "Texas"]);
+  });
+
+  it("takes the first result, or the first one in the area", () => {
+    expect(pickPlace({ results }, "")?.fullName).toBe(
+      "Paris, Île-de-France, France",
+    );
+    expect(pickPlace({ results }, "texas")?.fullName).toBe(
+      "Paris, Texas, United States",
+    );
+    expect(pickPlace({ results }, "us")?.fullName).toBe(
+      "Paris, Texas, United States",
+    );
+  });
+
+  it("returns null when nothing fits or the data is broken", () => {
+    expect(pickPlace({ results }, "Japan")).toBeNull();
+    expect(pickPlace({}, "")).toBeNull();
+    expect(pickPlace({ results: [null, { name: "X" }] }, "")).toBeNull();
+  });
+});
+
+describe("parseForecast", () => {
+  it("reads hours and days, and skips incomplete ones", () => {
+    const raw = {
+      utc_offset_seconds: 25200,
+      hourly: {
+        time: [3600, 7200, 10800],
+        temperature_2m: [19.7, null, 18],
+        weather_code: [3, 3, 61],
+        is_day: [1, 1, 0],
+        wind_speed_10m: [6.3, 7, 8],
+        wind_direction_10m: [75, 80, 90],
+      },
+      daily: {
+        time: [0, 86400],
+        temperature_2m_max: [21, 22],
+        temperature_2m_min: [15],
+        sunrise: [100, 200],
+        sunset: [300, 400],
+      },
+    };
+    expect(parseForecast(raw)).toEqual({
+      offset: 25_200_000,
+      hours: [
+        {
+          time: 3_600_000,
+          temp: 19.7,
+          code: 3,
+          day: true,
+          wind: 6.3,
+          from: 75,
+        },
+        { time: 10_800_000, temp: 18, code: 61, day: false, wind: 8, from: 90 },
+      ],
+      days: [{ time: 0, high: 21, low: 15, sunrise: 100_000, sunset: 300_000 }],
+    });
+  });
+
+  it("returns nothing for broken data", () => {
+    expect(parseForecast(null)).toEqual({ offset: 0, hours: [], days: [] });
+    expect(parseForecast({ hourly: { time: 5 } }).hours).toEqual([]);
+  });
+});
+
+describe("upcoming", () => {
+  const hours = [0, 1, 2].map(
+    (h): Hour => ({
+      time: h * HOUR,
+      temp: 20 + h,
+      code: 0,
+      day: h < 2,
+      wind: 0,
+      from: 0,
+    }),
+  );
+  const day = { time: 0, high: 0, low: 0, sunrise: -5 * HOUR };
+
+  it("puts sunset between the hours and leaves out the past", () => {
+    const days = [{ ...day, sunset: 1.5 * HOUR }];
+    expect(
+      upcoming(hours, days, HOUR / 2).map((m) => [
+        m.time / HOUR,
+        m.sky,
+        m.temp,
+      ]),
+    ).toEqual([
+      [1, "clear", 21],
+      [1.5, "sunset", 21],
+      [2, "clear", 22],
+    ]);
+  });
+
+  it("ignores days without sunrise or sunset", () => {
+    const days = [{ ...day, sunrise: 1.5 * HOUR, sunset: 1.5 * HOUR }];
+    expect(upcoming(hours, days, 0)).toHaveLength(2);
+  });
+});
+
+it("names the wind and its direction", () => {
+  expect([0, 5, 14.4, 150].map(describeWind)).toEqual([
+    "Calm",
+    "Light breeze",
+    "Gentle breeze",
+    "Hurricane",
+  ]);
+  expect([0, 45, 200, 350].map(compass)).toEqual(["N", "NE", "S", "N"]);
+});
+
+it("names every kind of sky", () => {
+  const skies = [0, 2, 3, 45, 55, 65, 75, 81, 86, 95];
+  expect(skies.map((code) => describeSky(code)[0])).toEqual([
+    "clear",
+    "partly",
+    "cloudy",
+    "fog",
+    "rain",
+    "rain",
+    "snow",
+    "rain",
+    "snow",
+    "storm",
+  ]);
+});

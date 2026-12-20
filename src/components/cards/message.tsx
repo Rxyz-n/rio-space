@@ -1,0 +1,59 @@
+import type { ComponentChildren } from "preact";
+
+import type { IconName } from "@/components/ui/icon";
+import { Icon } from "@/components/ui/icon";
+import { clsx } from "@/utils";
+
+/** Look of a button on a card, in the card's text color. */
+export const BUTTON =
+  "cursor-pointer rounded-[0.5em] border-0 bg-current/12 hover:bg-current/22 active:bg-current/30 focus-visible:outline-2 focus-visible:outline-current";
+/** A button with a text, or a link that looks like one. */
+export const ACTION = clsx(
+  BUTTON,
+  "flex h-[max(24px,2.3em)] items-center px-[0.9em] text-[0.93em] font-semibold text-inherit no-underline",
+);
+
+interface Props {
+  icon: IconName;
+  title: string;
+  text?: string;
+  /** Keeps the button on small cards too: only the smallest lose it. */
+  keepButton?: boolean;
+  /** What can be done about it. */
+  children?: ComponentChildren;
+}
+
+/** Shown instead of a widget with nothing to show, placed like the card's text. Small cards only have room for the icon and the title, the smallest only for the icon. */
+export const Message = ({ icon, title, text, keepButton, children }: Props) => (
+  <div
+    title={title}
+    class="flex max-w-full flex-col [align-items:var(--ax)] text-[length:calc(15px*var(--ts))] leading-[calc(1.35*var(--lh))]"
+  >
+    <span class="mb-[0.6em] opacity-70 [&>svg]:size-[2.3em] [&>svg]:[stroke-width:1.4] @max-[200px]:[&>svg]:size-[1.75em] [@container(height<70px)_and_(width>=110px)]:hidden @max-[110px]:mb-0">
+      <Icon name={icon} />
+    </span>
+    <div class="text-[1.2em] leading-[calc(1.25*var(--lh))] font-semibold @max-[200px]:text-[1em] @max-[110px]:sr-only">
+      {title}
+    </div>
+    {text && (
+      <div class={clsx("mt-[0.25em] text-[0.9em] opacity-75", ROOMY)}>
+        {text}
+      </div>
+    )}
+    {children && (
+      <div
+        class={clsx(
+          "mt-[0.85em]",
+          keepButton
+            ? "@max-[110px]:hidden [@container(height<105px)]:hidden"
+            : ROOMY,
+        )}
+      >
+        {children}
+      </div>
+    )}
+  </div>
+);
+
+/** Parts of a message that need a card with room for them. */
+const ROOMY = "@max-[200px]:hidden [@container(height<150px)]:hidden";
