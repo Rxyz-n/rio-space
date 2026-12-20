@@ -37,11 +37,9 @@ export function Countdown({ card }: Props) {
   return (
     <div
       class={clsx(
-        "flex size-full flex-col [align-items:var(--ax)]",
+        "flex size-full flex-col [align-items:var(--ax)] [justify-content:safe_var(--ay)]",
         // At both ends of the card until there is a gap.
-        gapY === null
-          ? "justify-between [@container(height<45px)]:justify-center"
-          : "[justify-content:var(--ay)]",
+        gapY === null && "*:first:mb-auto",
       )}
       style={{ gap: gapY === null ? undefined : `${gapY}px` }}
     >
@@ -147,12 +145,12 @@ interface TimerProps extends TextProps {
   left: number[];
 }
 
-/** Narrow cards only show the days and hours, the smallest only the days. */
+/** Narrow cards only show the days and hours, the smallest only the days. The gap leaves room for the numbers. */
 function Timer({ left, text }: TimerProps) {
   const led = text.font === LED_FONT;
   return (
     <div
-      class="grid w-full flex-none grid-cols-4 gap-[max(6px,2.8cqw)] text-center text-[length:calc(min(12cqw/var(--fit),19cqh)*var(--ts))] @max-[200px]:grid-cols-2 @max-[200px]:text-[length:calc(min(25cqw/var(--fit),28cqh)*var(--ts))] @max-[70px]:grid-cols-1 @max-[70px]:text-[length:calc(min(50cqw/var(--fit),60cqh)*var(--ts))]"
+      class="grid w-full flex-none grid-cols-4 gap-[min(var(--gx,max(6px,2.8cqw)),12cqw)] text-center text-[length:calc(min(12cqw/var(--fit),19cqh)*var(--ts))] @max-[200px]:grid-cols-2 @max-[200px]:text-[length:calc(min(25cqw/var(--fit),28cqh)*var(--ts))] @max-[70px]:grid-cols-1 @max-[70px]:text-[length:calc(min(50cqw/var(--fit),60cqh)*var(--ts))]"
       // From 3 digits, the days need smaller text to fit their box.
       style={{
         "--fit": Math.max(1, String(left[0]).length / (led ? 2.2 : 2.75)),
@@ -204,7 +202,7 @@ function List({ events, text: { trim, font }, gapY }: ListProps) {
   const ledTrim = trim && font === LED_FONT && LED_TRIM;
   return (
     <ScrollList
-      class="grid h-[calc(100%+8px)] self-start grid-cols-[auto_1fr_auto] content-start gap-x-[0.7em] [--in:4px] gap-y-[var(--gap,0.4em)] text-[length:calc(15px*var(--ts))] leading-[calc(1.35*var(--lh))] @max-[180px]:grid-cols-[auto_1fr] @max-[180px]:gap-x-[0.5em] @max-[180px]:text-[length:calc(13px*var(--ts))] @max-[70px]:gap-x-0 @max-[70px]:text-[length:calc(11px*var(--ts))]"
+      class="grid h-[calc(100%+8px)] self-start grid-cols-[auto_1fr_auto] [align-content:safe_var(--ay)] gap-x-[var(--gx,0.7em)] [--in:4px] gap-y-[var(--gap,0.4em)] text-[length:calc(15px*var(--ts))] leading-[calc(1.35*var(--lh))] @max-[180px]:grid-cols-[auto_1fr] @max-[180px]:gap-x-[var(--gx,0.5em)] @max-[180px]:text-[length:calc(13px*var(--ts))] @max-[70px]:gap-x-0 @max-[70px]:text-[length:calc(11px*var(--ts))]"
       // Half above the line between two dates, half below.
       style={{ "--gap": gapY === null ? undefined : `${gapY / 2}px` }}
     >

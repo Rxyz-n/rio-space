@@ -39,8 +39,8 @@ interface LookProps {
 
 function One({ data, style }: LookProps) {
   const { valign, trim } = style.text;
-  /** The icon and the title are kept together by the card's gap. */
-  const together = data.showTitle && style.gapY !== null;
+  /** The icon and the title are kept together by the card's gap. An icon alone is too. */
+  const together = !data.showTitle || style.gapY !== null;
   const [site] = data.sites;
   const title = siteTitle(site);
   return (
@@ -84,7 +84,7 @@ function One({ data, style }: LookProps) {
 const NAME = 13;
 const ABOVE_NAME = 6;
 
-/** Centered until the card has a gap; then kept together by it, and placed by the card's alignment. */
+/** In the middle from side to side until the card has a gap; then kept together by it, and placed by the card's alignment. */
 function Icons({ data, style }: LookProps) {
   const { gapX, gapY, text } = style;
   const { ref, size } = useSize();
@@ -110,13 +110,10 @@ function Icons({ data, style }: LookProps) {
       {layout && (
         <ScrollList
           class={clsx(
-            "grid h-[calc(100%+2*var(--in))]",
+            "grid h-[calc(100%+2*var(--in))] [align-content:safe_var(--ay)]",
             gapX === null
               ? "[justify-content:safe_center]"
               : "[justify-content:safe_var(--ax)]",
-            gapY === null
-              ? "[align-content:safe_center]"
-              : "[align-content:safe_var(--ay)]",
             (gapX !== null || gapY !== null) && FILL,
           )}
           style={{
@@ -193,7 +190,7 @@ const List = ({ data, style: { gapX, gapY } }: LookProps) => (
   <div class="size-full text-[length:calc(15px*var(--ts))] leading-[calc(1.35*var(--lh))] [container-type:size]">
     <ScrollList
       class={clsx(
-        "grid h-full grid-cols-[minmax(0,1fr)] content-start gap-x-[var(--gx,0.8em)] gap-y-[var(--gy,0.15em)] [@container(width>=20em)]:grid-cols-[repeat(2,minmax(0,1fr))]",
+        "grid h-full grid-cols-[minmax(0,1fr)] [align-content:safe_var(--ay)] gap-x-[var(--gx,0.8em)] gap-y-[var(--gy,0.15em)] [@container(width>=20em)]:grid-cols-[repeat(2,minmax(0,1fr))]",
         (gapX !== null || gapY !== null) && FILL,
       )}
     >

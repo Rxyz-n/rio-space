@@ -89,12 +89,17 @@ export function Focus({ card }: Props) {
   );
   return (
     // A container of its own, so that sizes in em follow the card's text size.
-    <div class="size-full text-[length:calc(15px*var(--ts))] leading-[calc(1.35*var(--lh))] [container-type:size]">
+    <div class="flex size-full flex-col [justify-content:safe_var(--ay)] text-[length:calc(15px*var(--ts))] leading-[calc(1.35*var(--lh))] [container-type:size]">
       {look === "water" && <Water level={done} still={!running} />}
       <div
         class={clsx(
           "relative flex size-full flex-col gap-y-[var(--gy,0px)] [@container(height<5.4em)]:flex-row [@container(height<5.4em)]:items-center [@container(height<5.4em)]:gap-x-[var(--gx,0.6em)]",
-          together && "[@container(height>=5.4em)]:[justify-content:var(--ay)]",
+          together &&
+            "[@container(height>=5.4em)]:[justify-content:safe_var(--ay)]",
+          // One line, placed by the box around it. The blocks are as tall as the card.
+          look === "minutes"
+            ? "[@container(height<5.4em)_and_(width<11em)]:h-auto"
+            : "[@container(height<5.4em)]:h-auto",
         )}
       >
         <div
@@ -127,7 +132,8 @@ export function Focus({ card }: Props) {
         {look === "minutes" ? (
           <>
             <Blocks length={length} spent={length - left} together={together} />
-            <div class="flex flex-none items-center gap-[0.4em] [@container(height<5.4em)]:-order-1">
+            {/* The gap leaves room for the buttons. */}
+            <div class="flex flex-none items-center gap-[min(var(--gx,0.4em),5cqw)] [@container(height<5.4em)]:-order-1">
               <div class="mr-auto">{time}</div>
               {buttons}
             </div>
@@ -151,7 +157,7 @@ export function Focus({ card }: Props) {
             )}
             <div
               class={clsx(
-                "flex flex-none items-center gap-[0.4em]",
+                "flex flex-none items-center gap-[var(--gx,0.4em)]",
                 !together && "mt-[0.95em]",
                 ROOMY,
               )}

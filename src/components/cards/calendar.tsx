@@ -29,7 +29,7 @@ interface Props {
   trim: boolean;
 }
 
-/** One month, from the top of the card. */
+/** One month. */
 export function Calendar({ trim }: Props) {
   const now = useNow(false);
   /** Months away from the current one. */
@@ -37,7 +37,7 @@ export function Calendar({ trim }: Props) {
   const first = new Date(now.getFullYear(), now.getMonth() + offset, 1);
   const weeks = weeksOf(first);
   return (
-    <div class="flex size-full flex-col text-[length:calc(max(10px,min(100cqw/17,100cqh/16))*var(--ts))] leading-[calc(1.5*var(--lh))]">
+    <div class="flex size-full flex-col [justify-content:safe_var(--ay)] text-[length:calc(max(10px,min(100cqw/17,100cqh/16))*var(--ts))] leading-[calc(1.5*var(--lh))]">
       <div
         class={clsx(
           "flex flex-none items-center",

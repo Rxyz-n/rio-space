@@ -100,7 +100,7 @@ describe("parseDoc", () => {
       ],
     };
     const doc = parseDoc(old)!;
-    expect(doc.version).toBe(3);
+    expect(doc.version).toBe(4);
     expect(doc.cards.map(({ x, y, w, h }) => [x, y, w, h])).toEqual([
       [40, 10, 686, 770],
       [734, 10, 686, 770],
@@ -112,6 +112,32 @@ describe("parseDoc", () => {
     expect(doc.cards[0]).not.toHaveProperty("free");
     // Once saved, the window no longer matters.
     expect(parse(toSaved(doc), { W: 800, H: 600 })).toEqual(doc);
+  });
+
+  it("cards from before version 4 stay where they were, now that every widget follows the alignment", () => {
+    const at = (version: number, type: CardType, data = {}, style = {}) =>
+      parseDoc({ version, cards: [{ type, data, style }] })!.cards[0].style.text
+        .valign;
+    const two = { sites: [{ url: "a.com" }, { url: "b.com" }] };
+    for (const type of ["todo", "note", "calendar", "progress"] as const) {
+      expect(at(3, type)).toBe("start");
+      expect(at(4, type)).toBe("end");
+    }
+    expect(at(3, "clock")).toBe("end");
+    expect(at(3, "weather", { look: "scene" }, { gapY: 0 })).toBe("start");
+    expect(at(3, "link", two)).toBe("center");
+    // It followed the alignment already, once it had a gap.
+    expect(at(3, "link", two, { gapY: 0 })).toBe("end");
+    expect(at(3, "link", { ...two, look: "list" }, { gapY: 0 })).toBe("start");
+    // The same for a card that follows a component, which keeps its own.
+    const followed = parseDoc({
+      version: 3,
+      components: [{ id: "c1", name: "C", style: {} }],
+      cards: [{ type: "todo", component: "c1" }],
+    })!;
+    expect(followed.cards[0].style.text.valign).toBe("start");
+    expect(followed.components.at(-1)!.style.text.valign).toBe("end");
+    expect(parseDoc(toSaved(followed))).toEqual(followed);
   });
 
   it("falls back to defaults when everything is missing", () => {
@@ -575,7 +601,7 @@ describe("parseDoc", () => {
   it("repairs components: the built-in ones missing, bad links, cards out of step", () => {
     expect(parseDoc({ version: 3, cards: [] })!.components).toEqual(BUILT_IN);
     const doc = parseDoc({
-      version: 3,
+      version: 4,
       components: [
         null,
         { id: "bad id" },

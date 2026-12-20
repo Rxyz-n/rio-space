@@ -1,4 +1,5 @@
 import type {
+  Align,
   BorderEdges,
   BorderLook,
   BorderSide,
@@ -370,14 +371,25 @@ export const CARD_STYLE: Style = {
   padding: [16, 16, 16, 16],
 };
 
+const placed = (valign: Align) => ({ ...DEFAULT_STYLE.text, valign });
+
 /** What a widget changes in CARD_STYLE for its shape. */
 export const WIDGET_STYLE: Partial<Record<CardType, Partial<Style>>> = {
   // Often small, so more room for the icon.
-  link: { padding: [12, 12, 12, 12] },
+  link: { padding: [12, 12, 12, 12], text: placed("center") },
+  // Read from the top.
+  calendar: { text: placed("start") },
+  note: { text: placed("start") },
+  todo: { text: placed("start") },
+  progress: { text: placed("start") },
+  games: { text: placed("start") },
+  weather: { text: placed("start") },
+  focus: { text: placed("center") },
+  system: { text: placed("center") },
   // A pill, like the browser's own search bar.
   search: {
     radius: [999, 999, 999, 999],
     padding: [0, 20, 0, 20],
-    text: { ...DEFAULT_STYLE.text, valign: "center" },
+    text: placed("center"),
   },
 };

@@ -395,6 +395,36 @@ function cleanComponents(raw: unknown): Component[] {
   ];
 }
 
+/** Where a card saved before version 4 had its content: some widgets ignored its vertical alignment. */
+function oldValign({ type, data, style }: Card): Align {
+  const { gapY, text } = style;
+  switch (type) {
+    case "calendar":
+    case "note":
+    case "todo":
+    case "progress":
+      return "start";
+    case "games":
+      if (data.look !== "spotlight") return "start";
+      return gapY === null ? "center" : text.valign;
+    case "weather":
+      return data.look === "scene" || gapY === null ? "start" : text.valign;
+    case "countdown":
+      return data.look === "list" ? "start" : text.valign;
+    case "focus":
+      return gapY === null ? "center" : text.valign;
+    case "system":
+      return "center";
+    case "link":
+      if (data.sites.length === 1)
+        return data.showTitle ? text.valign : "center";
+      if (data.look === "list") return "start";
+      return gapY === null ? "center" : text.valign;
+    default:
+      return text.valign;
+  }
+}
+
 function cleanCard(
   raw: unknown,
   components: Component[],
@@ -480,22 +510,31 @@ export const toSaved = (doc: Doc): Doc => ({
 /** Builds a valid Doc from any data. Returns null if it isn't a layout. `size`: the window, which a layout saved in cells is made to fill. */
 export function parseDoc(raw: unknown, size: Size): Doc | null {
   const r = obj(raw);
-  if ((r.version !== 2 && r.version !== 3) || !Array.isArray(r.cards))
+  const { version } = r;
+  if (
+    (version !== 2 && version !== 3 && version !== 4) ||
+    !Array.isArray(r.cards)
+  )
     return null;
   const frame = cleanFrame(r.frame);
-  const fromCells = r.version === 2 ? cellsToPx(frame, size) : null;
+  const fromCells = version === 2 ? cellsToPx(frame, size) : null;
   const components = cleanComponents(r.components);
   const seen = new Set<string>();
   const cards: Card[] = [];
   for (const item of r.cards.slice(0, 500)) {
     const card = cleanCard(item, components, fromCells);
     if (!card) continue;
+    if (version !== 4)
+      card.style = {
+        ...card.style,
+        text: { ...card.style.text, valign: oldValign(card) },
+      };
     if (seen.has(card.id)) card.id = newId();
     seen.add(card.id);
     cards.push(card);
   }
   return {
-    version: 3,
+    version: 4,
     frame,
     components,
     cards,

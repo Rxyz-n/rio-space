@@ -1,4 +1,5 @@
 import type { ComponentChildren } from "preact";
+import { Fragment } from "preact";
 
 import { Separator } from "@/components/ui/separator";
 import { useNow } from "@/hooks/use-now";
@@ -65,7 +66,7 @@ export function Weather({ card }: Props) {
         <div
           class={clsx(
             // Beside the sun and the clouds.
-            "relative w-full flex-1 pr-[30cqw] [--base:clamp(11px,min(100cqw/17,100cqh/8),26px)] [--big:3.2] [--faint:0.95]",
+            "relative w-full pr-[30cqw] [--base:clamp(11px,min(100cqw/17,100cqh/8),26px)] [--big:3.2] [--faint:0.95]",
             TEXT,
           )}
           style={{
@@ -84,13 +85,15 @@ export function Weather({ card }: Props) {
   return (
     <div
       class={clsx(
-        "flex size-full flex-col [--base:max(10px,min(100cqw/23,100cqh/13))] [--big:2.7] [--faint:0.7]",
-        gapY === null ? "justify-between" : "[justify-content:var(--ay)]",
+        "flex size-full flex-col [justify-content:safe_var(--ay)] [--base:max(10px,min(100cqw/23,100cqh/13))] [--big:2.7] [--faint:0.7]",
+        // At both ends of the card until there is a gap.
+        gapY === null && "*:last:mt-auto",
         TEXT,
       )}
-      style={{ gap: gapY === null ? undefined : `${gapY}px` }}
+      // Half above the line, half below.
+      style={{ gap: gapY === null ? undefined : `${gapY / 2}px` }}
     >
-      <div class="flex flex-none items-start justify-between gap-[0.5em]">
+      <div class="flex flex-none items-start justify-between gap-[var(--gx,0.5em)]">
         <Now place={place} temp={current.temp} today={today} text={text}>
           {describeWind(current.wind)}{" "}
           <span class={FAINT}>
@@ -181,6 +184,9 @@ const Message = ({ text }: MessageProps) => (
 /** Adding 0 turns -0 into 0. */
 const degrees = (temp: number) => `${Math.round(temp) + 0}°`;
 
+/** For the last columns. */
+const WIDE = "@max-[235px]:hidden";
+
 interface ForecastProps {
   moments: Moment[];
   /** The place's time zone: ms ahead of UTC. */
@@ -193,30 +199,38 @@ interface ForecastProps {
 const Forecast = ({ moments, offset, light, text }: ForecastProps) => (
   <div class="flex-none @max-[190px]:hidden [@container(height<125px)]:hidden">
     {/* In the text color, to suit any card. */}
-    <Separator class="mb-[0.5em] bg-current/20" />
-    <div class="flex justify-between text-center tabular-nums @max-[235px]:[&>:nth-child(n+6)]:hidden">
-      {moments.map((m) => (
-        <div key={m.time} class="flex flex-col items-center">
+    <Separator class="mb-[calc(var(--gy,1em)/2)] bg-current/20" />
+    {/* As far apart as they can be until there is a gap, which shrinks when there is no room for it. */}
+    <div class="flex [justify-content:var(--ax)] text-center tabular-nums">
+      {moments.map((m, i) => (
+        <Fragment key={m.time}>
+          {i > 0 && (
+            <span class={clsx("basis-[var(--gx,100%)]", i > 4 && WIDE)} />
+          )}
           <div
-            class={clsx(
-              FAINT,
-              text.trim && TRIM_START,
-              text.trim && text.font === LED_FONT && LED_TRIM,
-            )}
+            class={clsx("flex flex-none flex-col items-center", i > 4 && WIDE)}
           >
-            {new Date(m.time + offset).toISOString().slice(11, 16)}
+            <div
+              class={clsx(
+                FAINT,
+                text.trim && TRIM_START,
+                text.trim && text.font === LED_FONT && LED_TRIM,
+              )}
+            >
+              {new Date(m.time + offset).toISOString().slice(11, 16)}
+            </div>
+            <SkyIcon
+              class="my-[0.15em] size-[1.7em]"
+              sky={m.sky}
+              name={m.name}
+              day={m.day}
+              light={light}
+            />
+            <div class={text.trim ? TRIM_END : undefined} style={bold(text)}>
+              {degrees(m.temp)}
+            </div>
           </div>
-          <SkyIcon
-            class="my-[0.15em] size-[1.7em]"
-            sky={m.sky}
-            name={m.name}
-            day={m.day}
-            light={light}
-          />
-          <div class={text.trim ? TRIM_END : undefined} style={bold(text)}>
-            {degrees(m.temp)}
-          </div>
-        </div>
+        </Fragment>
       ))}
     </div>
   </div>

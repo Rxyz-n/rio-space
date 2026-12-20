@@ -23,7 +23,7 @@ export const createCard = (type: CardType, { x, y, w, h }: Rect) =>
   }) as Card;
 
 export const blankPage = (): Doc => ({
-  version: 3,
+  version: 4,
   frame: DEFAULT_FRAME,
   components: [...BUILT_IN],
   cards: [],

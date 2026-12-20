@@ -60,7 +60,7 @@ export function Todo({ card }: Props) {
   };
 
   return (
-    <div class="flex size-full flex-col gap-[var(--gy,0.7em)] text-[length:calc(15px*var(--ts))] leading-[calc(1.35*var(--lh))]">
+    <div class="flex size-full flex-col [justify-content:safe_var(--ay)] gap-[var(--gy,0.7em)] text-[length:calc(15px*var(--ts))] leading-[calc(1.35*var(--lh))]">
       <div class="flex flex-none gap-[var(--gx,0.4em)] text-[0.93em]">
         <AddBox
           label="Add a task"
@@ -108,7 +108,7 @@ export function Todo({ card }: Props) {
           }
         </Popover>
       </div>
-      <ScrollList class="flex min-h-0 flex-1 flex-col gap-[var(--gy,0.7em)]">
+      <ScrollList class="flex min-h-0 flex-col [--in:4px] empty:hidden gap-[var(--gy,0.7em)]">
         {shown.map((task) => (
           <li
             key={task.id}

@@ -77,24 +77,21 @@ interface LookProps {
 
 /** The smallest cards have no room for the pictures, nor narrow ones for the shop and the price. */
 const List = ({ games }: LookProps) => (
-  <ScrollList class="flex h-full flex-col gap-[var(--gy,1.2em)] [@container(width<13.4em)]:gap-[var(--gy,0.85em)]">
+  <ScrollList class="flex h-full flex-col [justify-content:safe_var(--ay)] gap-[var(--gy,1.2em)] [@container(width<17em)]:gap-[var(--gy,0.85em)]">
     {games.map((game) => (
       <li key={game.id} class="flex-none">
         <GameLink
           game={game}
-          class="grid grid-cols-[6.4em_minmax(0,1fr)_auto] items-center gap-[0.7em] [@container(width<13.4em)]:grid-cols-[4.3em_minmax(0,1fr)] [@container(width<7.4em)]:grid-cols-1"
+          class="grid grid-cols-[6.4em_minmax(0,1fr)_auto] items-center gap-[var(--gx,0.7em)] [@container(width<17em)]:grid-cols-[4.3em_minmax(0,1fr)] [@container(width<7.4em)]:grid-cols-1"
         >
           <Art image={game.image} class="[@container(width<7.4em)]:hidden" />
           <span class="min-w-0 text-start">
-            <Title
-              game={game}
-              class="[@container(width<13.4em)]:text-[0.9em]"
-            />
-            <About game={game} shop="[@container(width<13.4em)]:hidden" />
+            <Title game={game} class="[@container(width<17em)]:text-[0.9em]" />
+            <About game={game} shop="[@container(width<17em)]:hidden" />
           </span>
           <Price
             game={game}
-            class="text-[0.83em] [@container(width<13.4em)]:hidden"
+            class="text-[0.83em] [@container(width<17em)]:hidden"
           />
         </GameLink>
       </li>
@@ -103,7 +100,7 @@ const List = ({ games }: LookProps) => (
 );
 
 const Covers = ({ games }: LookProps) => (
-  <ScrollList class="grid h-full grid-cols-[repeat(auto-fill,minmax(min(7.4em,100%),1fr))] content-start gap-x-[var(--gx,0.8em)] gap-y-[var(--gy,0.85em)]">
+  <ScrollList class="grid h-full grid-cols-[repeat(auto-fill,minmax(min(7.4em,100%),1fr))] [align-content:safe_var(--ay)] gap-x-[var(--gx,0.8em)] gap-y-[var(--gy,0.85em)]">
     {games.map((game) => (
       <li key={game.id} class="min-w-0">
         <GameLink game={game} class="block">
@@ -143,15 +140,10 @@ function Spotlight({ games, together }: SpotlightProps) {
   const go = (by: number) =>
     setShown({ id: beside(by).id, turn: turn + by, step: by });
   return (
-    <div
-      class={clsx(
-        "flex size-full flex-col gap-[var(--gy,0.75em)]",
-        together && "[justify-content:var(--ay)]",
-      )}
-    >
+    <div class="flex size-full flex-col [justify-content:safe_var(--ay)] gap-[var(--gy,0.75em)]">
       <GameLink
         game={game}
-        class="flex min-h-0 flex-col gap-[var(--gy,0.5em)] [@container(height<10em)_and_(width>=17em)]:flex-1 [@container(height<10em)_and_(width>=17em)]:flex-row [@container(height<10em)_and_(width>=17em)]:gap-[var(--gx,0.8em)] [@container(height<10em)_and_(width>=17em)]:items-center"
+        class="flex min-h-0 flex-col gap-[var(--gy,0.5em)] [@container(height<10em)_and_(width>=17em)]:flex-1 [@container(height<10em)_and_(width>=17em)]:flex-row [@container(height<10em)_and_(width>=17em)]:gap-[var(--gx,0.8em)] [@container(height<10em)_and_(width>=17em)]:[align-items:var(--ay)]"
       >
         <Frame class="min-h-0 [@container(height<5.4em)]:hidden [@container(height<10em)_and_(width>=17em)]:max-h-full [@container(height<10em)_and_(width>=17em)]:w-[45%] [@container(height<10em)_and_(width>=17em)]:flex-none">
           {/* The games before and after wait on each side, already loaded; 1px further, or their edge can show. Keyed by turn, so that each picture slides on from where it is. */}
@@ -199,7 +191,7 @@ function Spotlight({ games, together }: SpotlightProps) {
           !together && "mt-auto",
         )}
       >
-        <div class="flex items-center gap-[0.4em]">
+        <div class="flex items-center gap-[var(--gx,0.4em)]">
           <a
             class={clsx(ACTION, "mr-auto min-w-0")}
             href={game.url}

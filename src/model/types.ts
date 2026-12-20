@@ -282,7 +282,7 @@ export interface Page {
 }
 
 export interface Doc {
-  version: 3;
+  version: 4;
   frame: Frame;
   components: Component[];
   /** Array order is layer order: later cards are on top. */

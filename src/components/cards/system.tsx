@@ -181,6 +181,8 @@ export function System({ card }: Props) {
               LOW[look] ? "min-h-(--line)" : "min-h-0",
               SIZES[look],
               low || "flex-1",
+              look === "hardware" &&
+                "flex flex-col [justify-content:var(--ay)]",
             )}
           >
             <Meter
@@ -272,7 +274,10 @@ function Meter({
 }: MeterProps) {
   if (look === "graph")
     return (
-      <div class="flex size-full items-center gap-[4cqw]" title={title}>
+      <div
+        class="flex size-full items-center gap-[var(--gx,4cqw)]"
+        title={title}
+      >
         {words}
         {children}
       </div>
@@ -280,7 +285,7 @@ function Meter({
   if (look === "hardware")
     return (
       <div
-        class="flex size-full flex-col justify-center gap-[0.4em] [--room:100cqw] [--tall:calc(100cqh-var(--line)-0.4em)] [@container(aspect-ratio>1.5)]:flex-row [@container(aspect-ratio>1.5)]:items-center! [@container(aspect-ratio>1.5)]:[justify-content:var(--side)] [@container(aspect-ratio>1.5)]:gap-[0.7em] [@container(aspect-ratio>1.5)]:[--room:calc(100cqw-5.5em)] [@container(aspect-ratio>1.5)]:[--tall:100cqh] [@container(width<4.6em)]:[--tall:calc(100cqh-2*var(--line)-0.4em)]"
+        class="flex w-full flex-col gap-(--up) [--up:var(--gy,0.4em)] [--room:100cqw] [--tall:calc(100cqh-var(--line)-var(--up))] [@container(aspect-ratio>1.5)]:flex-row [@container(aspect-ratio>1.5)]:items-center! [@container(aspect-ratio>1.5)]:[justify-content:var(--side)] [@container(aspect-ratio>1.5)]:gap-[0.7em] [@container(aspect-ratio>1.5)]:[--room:calc(100cqw-5.5em)] [@container(aspect-ratio>1.5)]:[--tall:100cqh] [@container(width<4.6em)]:[--tall:calc(100cqh-2*var(--line)-var(--up))]"
         style={{ alignItems: FLEX[align], "--side": FLEX[align] }}
         title={title}
       >
@@ -294,7 +299,7 @@ function Meter({
         "flex size-full gap-[0.35em]",
         look === "led"
           ? place === "beside"
-            ? "items-center gap-[0.6em]"
+            ? "items-center gap-[var(--gx,0.6em)]"
             : "flex-col"
           : "flex-col [@container(height<2em)]:flex-row [@container(height<2em)]:items-center [@container(height<2em)]:gap-[0.6em]",
       )}

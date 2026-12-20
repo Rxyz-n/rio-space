@@ -118,9 +118,13 @@ export function Note({ card }: Props) {
       <div
         ref={editor}
         class={clsx(
-          "rich-text min-h-0 flex-1 cursor-text self-stretch overflow-y-auto text-[length:calc(15px*var(--ts))] leading-[calc(1.45*var(--lh))] outline-none select-text [overflow-wrap:anywhere] [scrollbar-width:thin]",
-          // The padding keeps the accents of the first line and the tails of the last from being cut off.
-          trim && clsx(TRIM, "-my-[0.4em] py-[0.4em]"),
+          "rich-text min-h-0 flex-1 [align-content:safe_var(--ay)] cursor-text self-stretch overflow-y-auto text-[length:calc(15px*var(--ts))] leading-[calc(1.45*var(--lh))] outline-none select-text [overflow-wrap:anywhere] [scrollbar-width:thin]",
+          // The padding keeps the accents of the first line and the tails of the last from being cut off. Below, it holds the whole rest of the line, or a note placed at the bottom would scroll.
+          trim &&
+            clsx(
+              TRIM,
+              "-mt-[0.4em] mb-[calc(-1*var(--rest))] pt-[0.4em] pb-(--rest) [--rest:max(0.5em,0.75em*var(--lh)-0.25em)]",
+            ),
           !html &&
             "before:pointer-events-none before:absolute before:inset-x-0 before:italic before:content-[attr(aria-placeholder)]",
           !html && trim && "before:[text-box:inherit]",
