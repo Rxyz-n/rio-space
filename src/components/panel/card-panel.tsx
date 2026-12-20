@@ -19,6 +19,7 @@ import { ComponentSection } from "./component-section";
 import { ContentSection } from "./content-section";
 import { FillsSection } from "./fills-section";
 import { FourSection } from "./four-section";
+import { GapSection } from "./gap-section";
 import { Panel } from "./index";
 import { PartsSections } from "./parts-sections";
 import { PositionSection } from "./position-section";
@@ -143,6 +144,15 @@ export function CardPanel({
         onReset={reset("padding")}
         onChange={(next, key) => set({ padding: next }, `padding.${key}`)}
       />
+      {hasParts(card) &&
+        card.data.parts.filter((p) => p.visible).length > 1 && (
+          <GapSection
+            gapX={style.gapX}
+            gapY={style.gapY}
+            onReset={reset("gapX", "gapY")}
+            onChange={set}
+          />
+        )}
       <FourSection
         title="Radius"
         of="corners"

@@ -418,6 +418,26 @@ describe("parseDoc", () => {
     expect(doc.cards[1].data).toEqual({ look: "number", dates: [] });
   });
 
+  it("keeps a gap, which is automatic unless it is a number", () => {
+    const doc = parseDoc({
+      version: 3,
+      cards: [0, 30, -5, "30", null, undefined].map((gapY, i) => ({
+        type: "clock",
+        id: `c${i}`,
+        style: { gapX: 20, gapY },
+      })),
+    })!;
+    expect(doc.cards.every((c) => c.style.gapX === 20)).toBe(true);
+    expect(doc.cards.map((c) => c.style.gapY)).toEqual([
+      0,
+      30,
+      0,
+      null,
+      null,
+      null,
+    ]);
+  });
+
   it("clock: keeps a known face, and falls back to text", () => {
     const doc = parseDoc({
       version: 3,

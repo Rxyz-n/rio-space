@@ -282,6 +282,8 @@ export const DEFAULT_STYLE: Style = {
   shadow: { x: 0, y: 8, blur: 24, color: DARK, opacity: 0 },
   blur: 0,
   padding: [12, 12, 12, 12],
+  gapX: null,
+  gapY: null,
   text: {
     font: "Segoe UI",
     size: 100,

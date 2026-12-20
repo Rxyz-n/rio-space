@@ -20,6 +20,7 @@ interface Props {
 
 export function Clock({ card }: Props) {
   const { data } = card;
+  const { gapY } = card.style;
   const now = useNow(data.seconds);
   const at = places(card);
   const shown = data.parts
@@ -37,7 +38,10 @@ export function Clock({ card }: Props) {
         <div
           key={valign}
           class="absolute inset-0 flex flex-col [align-items:var(--ax)]"
-          style={{ justifyContent: FLEX[valign] }}
+          style={{
+            justifyContent: FLEX[valign],
+            gap: gapY === null ? undefined : `${gapY}px`,
+          }}
         >
           {stack.map(({ id, own, look }, i) => {
             const shared = {
@@ -53,7 +57,8 @@ export function Clock({ card }: Props) {
                   {...shared}
                   class={clsx(
                     "text-[length:calc(clamp(10px,min(6.4cqw,12.8cqh),34px)*var(--ts))] leading-[calc(1.2*var(--lh))] first-letter:uppercase",
-                    i > 0 ? "mt-[0.4em]" : stack.length > 1 && "mb-[0.4em]",
+                    gapY === null &&
+                      (i > 0 ? "mt-[0.4em]" : stack.length > 1 && "mb-[0.4em]"),
                     data.face === "led" && "font-normal",
                   )}
                 >

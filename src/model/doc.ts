@@ -154,6 +154,8 @@ function cleanFrame(raw: unknown): Frame {
 /** The digital font of earlier versions, no longer bundled. */
 const OLD_LED_FONT = "DSEG7 Classic";
 
+const gap = (v: unknown) => (typeof v === "number" ? num(v, 0, 0, 1000) : null);
+
 function cleanStyle(raw: unknown): Style {
   const r = obj(raw);
   const border = obj(r.border);
@@ -189,6 +191,8 @@ function cleanStyle(raw: unknown): Style {
     },
     blur: num(r.blur, def.blur, 0, 100),
     padding: four(r.padding, def.padding),
+    gapX: gap(r.gapX),
+    gapY: gap(r.gapY),
     text: {
       font:
         text.font === OLD_LED_FONT
