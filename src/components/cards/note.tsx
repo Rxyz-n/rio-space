@@ -38,7 +38,9 @@ export function Note({ card }: Props) {
   }, [html, color]);
 
   const readMarks = () => {
-    const box = editor.current!;
+    const box = editor.current;
+    // Already removed from the page: effects are only cleaned up a moment later.
+    if (!box) return;
     const selection = getSelection()!;
     if (!selection.rangeCount || !box.contains(selection.anchorNode)) {
       // Keep the marks while a field of the toolbar has the focus.

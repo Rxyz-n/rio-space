@@ -38,7 +38,8 @@ export function Popover({
   // Its place is only worked out on opening, so it would stay behind when the button scrolls away.
   useEffect(() => {
     const onScroll = (e: Event) => {
-      if (!box.current!.contains(e.target as Node)) box.current!.hidePopover();
+      // Missing once removed from the page: effects are only cleaned up a moment later.
+      if (!box.current?.contains(e.target as Node)) box.current?.hidePopover();
     };
     // Scroll events don't bubble, but they can be caught on the way down.
     document.addEventListener("scroll", onScroll, true);
