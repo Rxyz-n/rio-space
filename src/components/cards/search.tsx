@@ -33,10 +33,12 @@ export function Search({ card }: Props) {
       onSubmit={onSubmit}
     >
       {shownParts(card).map(({ id, visible, own }) => {
+        const { opacity, trim } = { ...cardLook(card, id), ...own };
         const shared = {
           key: id,
           id,
-          opacity: { ...cardLook(card, id), ...own }.opacity,
+          opacity,
+          // Has no effect on an input: see below.
           trim: false,
           // In a row, the alignment is only for the text in its box.
           style: { ...partCss(own), alignSelf: "center" },
@@ -47,17 +49,31 @@ export function Search({ card }: Props) {
           </Part>
         ) : (
           <Part {...shared} class={clsx("min-w-0 flex-1", TEXT)}>
-            <input
-              class="block w-full border-0 bg-transparent p-0 outline-none [text-align:inherit] placeholder:text-inherit placeholder:opacity-70 [&::-webkit-search-cancel-button]:appearance-none"
-              type="search"
-              name="q"
-              aria-label="Search"
-              placeholder={
-                visible ? data.placeholder || SEARCH_PLACEHOLDER : undefined
-              }
-              autocomplete="off"
-              spellcheck={false}
-            />
+            <div class={clsx(trim && "grid grid-cols-1 items-baseline")}>
+              {/* As tall as a capital. The input is on the same line, and takes no height of its own. */}
+              {trim && (
+                <span
+                  class="invisible col-start-1 row-start-1 w-0 [text-box:trim-both_cap_alphabetic]"
+                  aria-hidden="true"
+                >
+                  H
+                </span>
+              )}
+              <input
+                class={clsx(
+                  "block w-full border-0 bg-transparent p-0 outline-none [text-align:inherit] placeholder:text-inherit placeholder:opacity-70 [&::-webkit-search-cancel-button]:appearance-none",
+                  trim && "col-start-1 row-start-1 -my-[2em]",
+                )}
+                type="search"
+                name="q"
+                aria-label="Search"
+                placeholder={
+                  visible ? data.placeholder || SEARCH_PLACEHOLDER : undefined
+                }
+                autocomplete="off"
+                spellcheck={false}
+              />
+            </div>
           </Part>
         );
       })}

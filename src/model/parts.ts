@@ -33,9 +33,11 @@ export const hasFont = (card: CardWithParts, id: PartId) =>
     ? id !== "time" || card.data.face === "text"
     : id !== "icon";
 
-/** Whether a part is text whose line height shows: not a dial, nor what is typed beside an icon. */
+/** Whether a part is text, with a line height: all but dials and icons. */
 export const hasLines = (card: CardWithParts, id: PartId) =>
-  card.type === "clock" && (id !== "time" || card.data.face !== "analog");
+  card.type === "clock"
+    ? id !== "time" || card.data.face !== "analog"
+    : id !== "icon";
 
 /** Logos keep their own colors. */
 export const hasColor = (card: CardWithParts, id: PartId) =>
@@ -155,9 +157,9 @@ export function textValues(card: Card) {
         .map((p) => p.own.color ?? cardLook(card, p.id).color),
     ),
     size: unique(parts.map((p) => p.own.size ?? text.size)),
-    lineHeight: withLines.length
-      ? unique(withLines.map((p) => p.own.lineHeight ?? text.lineHeight))
-      : [text.lineHeight],
+    lineHeight: unique(
+      withLines.map((p) => p.own.lineHeight ?? text.lineHeight),
+    ),
     // Not from cardLook: a dial in the middle isn't the user's doing.
     align: unique(
       parts.filter((p) => hasAlign(p.id)).map((p) => p.own.align ?? text.align),

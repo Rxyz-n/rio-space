@@ -244,19 +244,22 @@ it("search: the icon has the card's main color, unless it is a logo", () => {
   expect(textValues(own).color).toEqual([color]);
 });
 
-it("search: only the text has a font and an alignment, and nothing has lines", () => {
+it("search: only the text has a font, an alignment and lines", () => {
   const card = searchCard();
-  const { font, align, lineHeight } = card.style.text;
+  const { font, align } = card.style.text;
   card.data.parts = card.data.parts.map((p) => ({
     ...p,
-    own: p.id === "text" ? { font: "Arial", align: "end" } : {},
+    own:
+      p.id === "text"
+        ? { font: "Arial", align: "end", lineHeight: 150, trim: true }
+        : {},
   }));
   expect([font, align]).not.toEqual(["Arial", "end"]);
   expect(textValues(card)).toMatchObject({
     font: ["Arial"],
     align: ["end"],
-    lineHeight: [lineHeight],
-    trim: [],
+    lineHeight: [150],
+    trim: [true],
   });
 });
 
