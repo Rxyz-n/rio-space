@@ -8,6 +8,7 @@ import { Separator } from "@/components/ui/separator";
 import { TextField } from "@/components/ui/text-field";
 import {
   CLOCK_FACES,
+  DEFAULT_DATA,
   FOCUS_LOOKS,
   GAMES_LOOKS,
   GREETING_LOOKS,
@@ -165,7 +166,8 @@ function ClockFields({ id, data }: FieldsProps<"clock">) {
         label="Clock face"
         value={data.face}
         options={CLOCK_FACES}
-        onChange={(face) => set({ face })}
+        // Like another component: nothing changed on the parts is kept.
+        onChange={(face) => set({ face, parts: DEFAULT_DATA.clock.parts })}
       />
       <Checkbox
         label="Show seconds"
