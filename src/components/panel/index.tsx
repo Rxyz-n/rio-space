@@ -3,7 +3,7 @@ import type {
   TargetedKeyboardEvent,
   TargetedPointerEvent,
 } from "preact";
-import { useEffect, useLayoutEffect, useRef } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 
 import { IconButton } from "@/components/ui/icon-button";
 import { Separator } from "@/components/ui/separator";
@@ -38,6 +38,9 @@ export function Panel({ title, children }: Props) {
   const { right, top, collapsed } = state;
   const update = (patch: Partial<typeof state>) =>
     setState({ ...state, ...patch });
+
+  /** Set while something in the panel is dragged: the selected card's outline hides, so its edges and shadow show. */
+  const [dragging, setDragging] = useState(false);
 
   const collapseButton = useRef<HTMLButtonElement>(null);
   const openButton = useRef<HTMLButtonElement>(null);
@@ -129,6 +132,7 @@ export function Panel({ title, children }: Props) {
         class={clsx(
           SURFACE,
           shell,
+          dragging && "editing",
           "flex origin-top-right flex-col ease-out motion-reduce:transition-none",
           collapsed
             ? "pointer-events-none invisible scale-97 opacity-0 transition-[opacity,scale,visibility] duration-100"
@@ -165,7 +169,11 @@ export function Panel({ title, children }: Props) {
         <Separator />
         <div
           class="min-h-0 overflow-x-hidden overflow-y-auto slim-scrollbar"
-          onGotPointerCapture={holdDrag}
+          onGotPointerCapture={() => {
+            holdDrag();
+            setDragging(true);
+          }}
+          onLostPointerCapture={() => setDragging(false)}
         >
           {/* Fixed width (panel minus its borders): the scrollbar covers the side padding instead of pushing the buttons out of line. */}
           <div style={{ width: `${WIDTH - 2}px` }}>{children}</div>

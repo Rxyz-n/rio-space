@@ -30,7 +30,7 @@ export function Selection({ rect, glide, onResizeStart }: Props) {
   return (
     <div
       class={clsx(
-        "pointer-events-none absolute z-2000 outline-2 outline-accent",
+        "selection pointer-events-none absolute z-2000 outline-2 outline-accent",
         glide && "glide",
       )}
       style={px(rect)}

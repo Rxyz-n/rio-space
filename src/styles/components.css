@@ -37,6 +37,10 @@ body:has(.slot.dragging) :is(.toolbar, .panel) {
   scale: 0.97;
   pointer-events: none;
 }
+/* Hide the selection outline while something in the panel is dragged, so the card's edges, border and shadow show as they change. */
+body:has(.panel.editing) .selection {
+  visibility: hidden;
+}
 
 /* Formatted text of a note. The browser creates these elements while the user types, so they can't have classes. */
 .rich-text {
