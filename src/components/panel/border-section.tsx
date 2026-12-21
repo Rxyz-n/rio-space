@@ -4,7 +4,12 @@ import { FieldGroup } from "@/components/ui/field-group";
 import { NumberField } from "@/components/ui/number-field";
 import { Section } from "@/components/ui/section";
 import { Select } from "@/components/ui/select";
-import { BORDER_EDGES, BORDER_LOOKS, BORDER_SIDES } from "@/model/constants";
+import {
+  BORDER_EDGES,
+  BORDER_LOOKS,
+  BORDER_SIDES,
+  DEFAULT_BORDER,
+} from "@/model/constants";
 import type { Style } from "@/model/types";
 import { CARD_SIDE } from "@/services/images";
 import { AddDelete } from "./add-delete";
@@ -32,7 +37,8 @@ export function BorderSection({ border, onChange, onReset }: Props) {
         <AddDelete
           name="border"
           present={border.width > 0}
-          onAdd={() => onChange({ ...border, width: 1 })}
+          // A new border, not the one deleted: its lights and colors start over.
+          onAdd={() => onChange({ ...DEFAULT_BORDER, width: 1 })}
           onDelete={() => onChange({ ...border, width: 0 })}
         />
       }

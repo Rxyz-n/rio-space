@@ -2,6 +2,7 @@ import { ColorField } from "@/components/ui/color-field";
 import { FieldGrid } from "@/components/ui/field-grid";
 import { NumberField } from "@/components/ui/number-field";
 import { Section } from "@/components/ui/section";
+import { DEFAULT_STYLE } from "@/model/constants";
 import type { Style } from "@/model/types";
 import { AddDelete } from "./add-delete";
 
@@ -22,7 +23,8 @@ export function ShadowSection({ shadow, onChange, onReset }: Props) {
         <AddDelete
           name="shadow"
           present={shadow.opacity > 0}
-          onAdd={() => onChange({ ...shadow, opacity: 40 })}
+          // A new shadow, not the one deleted.
+          onAdd={() => onChange({ ...DEFAULT_STYLE.shadow, opacity: 40 })}
           onDelete={() => onChange({ ...shadow, opacity: 0 })}
         />
       }
