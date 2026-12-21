@@ -47,7 +47,7 @@ export function CardSlot({
         "slot pointer-events-none absolute",
         editing && clsx(EDITABLE, "hover:after:outline"),
         dragging
-          ? "dragging cursor-grabbing opacity-85"
+          ? "dragging cursor-grabbing"
           : editing && clsx("cursor-grab", glide && "glide"),
       )}
       style={{ ...px(rect), zIndex: z }}
