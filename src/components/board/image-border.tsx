@@ -1,9 +1,9 @@
 import { useImage } from "@/hooks/use-image";
-import type { Style } from "@/model/types";
+import type { Bordered } from "@/model/types";
 import { frameCss, tintCss } from "@/utils/style";
 
 interface Props {
-  card: Style;
+  card: Bordered;
 }
 
 /** A picture of a frame around a card. Goes after the card's box, whose rounded corners would cut it. */

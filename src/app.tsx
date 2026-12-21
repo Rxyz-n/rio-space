@@ -11,10 +11,12 @@ import { useToast } from "@/hooks/use-toast";
 import { useWindowSize } from "@/hooks/use-window-size";
 import type { Doc } from "@/model/types";
 import { getDoc, handleSaveError, setEditing as lockStore } from "@/store";
+import { insideBorder } from "@/utils/style";
 
 export function App() {
   const { pages, page, doc, canUndo, canRedo } = useDoc();
-  const { W, H } = useWindowSize();
+  // Cards are placed inside the frame's border.
+  const { W, H } = insideBorder(useWindowSize(), doc.frame.border);
   const scroller = useRef<HTMLDivElement>(null);
   const [editing, setEditingState] = useState(false);
   const [selected, select] = useState<string | null>(null);

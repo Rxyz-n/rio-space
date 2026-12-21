@@ -6,14 +6,17 @@ import { usePaddingDrag } from "@/hooks/use-padding-drag";
 import { scrollSize } from "@/layout/place";
 import type { Card, Doc } from "@/model/types";
 import { clsx } from "@/utils";
+import { borderRoom } from "@/utils/style";
 import { Background } from "./background";
 import { CardSlot } from "./card-slot";
+import { FrameBorder } from "./frame-border";
 import { Guides } from "./guides";
 import { PaddingHandle } from "./padding-handle";
 import { Selection } from "./selection";
 
 interface Props {
   doc: Doc;
+  /** Room inside the frame's border, px. */
   W: number;
   H: number;
   editing: boolean;
@@ -51,9 +54,16 @@ export function Board({
   return (
     <main class="fixed inset-0 h-screen w-screen select-none">
       <Background fills={frame.fills} />
+      <FrameBorder border={frame.border} />
       <div
         ref={scroller}
-        class="absolute inset-0 overflow-auto [scrollbar-width:thin]"
+        class="absolute overflow-auto [scrollbar-width:thin]"
+        // Inside the frame's border, as a card's content is inside its own.
+        style={{
+          inset: borderRoom(frame.border)
+            .map((n) => `${n}px`)
+            .join(" "),
+        }}
         onPointerDown={(e) => {
           // The content covers everything, so a press on the scroller itself means the scrollbar was pressed.
           if (e.target === e.currentTarget) return;

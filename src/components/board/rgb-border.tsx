@@ -1,5 +1,5 @@
 import { loopStops } from "@/model/gradient";
-import type { BorderSide, Style } from "@/model/types";
+import type { Bordered, BorderSide, Style } from "@/model/types";
 import { clsx } from "@/utils";
 import { stopsCss } from "@/utils/style";
 
@@ -38,7 +38,7 @@ export function RgbBar({ border, extra = 0 }: BarProps) {
 }
 
 interface RingProps {
-  card: Style;
+  card: Bordered;
   /** Extra width. */
   extra?: number;
 }
@@ -60,7 +60,7 @@ export function RgbRing({ card, extra = 0 }: RingProps) {
 }
 
 interface GlowProps {
-  card: Style;
+  card: Bordered;
 }
 
 /** Light cast around a card by its RGB border. Goes before the card's box, so it stays behind. */

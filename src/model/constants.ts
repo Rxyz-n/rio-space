@@ -297,36 +297,39 @@ export const newPicture = (image: string): ImageFill => ({
   visible: true,
 });
 
+export const DEFAULT_BORDER: Style["border"] = {
+  look: "solid",
+  width: 0,
+  color: LIGHT,
+  stops: [
+    { color: "#ff2b2b", opacity: 100, at: 0 },
+    { color: "#ffd21f", opacity: 100, at: 25 },
+    { color: "#22e06a", opacity: 100, at: 50 },
+    { color: "#2a8cff", opacity: 100, at: 75 },
+    { color: "#f03bd0", opacity: 100, at: 100 },
+  ],
+  glow: 65,
+  side: "bottom",
+  image: "",
+  tint: "",
+  ratio: 1,
+  corner: 30,
+  edges: "stretch",
+  inset: 100,
+};
+
 export const DEFAULT_FRAME: Frame = {
   padding: [12, 12, 12, 12],
   gapX: 12,
   gapY: 12,
   fills: [solid(DARK)],
+  border: DEFAULT_BORDER,
 };
 
 export const DEFAULT_STYLE: Style = {
   fills: [solid("#13719e")],
   opacity: 100,
-  border: {
-    look: "solid",
-    width: 0,
-    color: LIGHT,
-    stops: [
-      { color: "#ff2b2b", opacity: 100, at: 0 },
-      { color: "#ffd21f", opacity: 100, at: 25 },
-      { color: "#22e06a", opacity: 100, at: 50 },
-      { color: "#2a8cff", opacity: 100, at: 75 },
-      { color: "#f03bd0", opacity: 100, at: 100 },
-    ],
-    glow: 65,
-    side: "bottom",
-    image: "",
-    tint: "",
-    ratio: 1,
-    corner: 30,
-    edges: "stretch",
-    inset: 100,
-  },
+  border: DEFAULT_BORDER,
   radius: [0, 0, 0, 0],
   shadow: { x: 0, y: 8, blur: 24, color: DARK, opacity: 0 },
   blur: 0,

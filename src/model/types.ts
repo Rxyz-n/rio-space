@@ -64,6 +64,8 @@ export interface Frame {
   gapY: number;
   /** Later fills sit on top of earlier ones. */
   fills: Fill[];
+  /** Along the edges of the window. The cards' area keeps inside it. */
+  border: Style["border"];
 }
 
 /** One color, lights in every color all around the card or in a bar along one side, or a picture of a frame. */
@@ -128,6 +130,9 @@ export interface Style {
   };
   overflow: Overflow;
 }
+
+/** What drawing a border needs. */
+export type Bordered = Pick<Style, "border" | "radius" | "opacity">;
 
 /** A look shared by several cards. Their content, place and size stay their own. */
 export interface Component {

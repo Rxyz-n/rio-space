@@ -39,9 +39,13 @@ export function usePaddingDrag(
       H: box.clientHeight,
     });
     if (side === null) return null;
-    const [from, to, screen] =
-      side % 2 ? [r.top, r.bottom, innerHeight] : [r.left, r.right, innerWidth];
-    const mid = (Math.max(from, 0) + Math.min(to, screen)) / 2 - from;
+    // The part of the side the scroller shows, inside the frame's border.
+    const view = (box.parentElement as HTMLElement).getBoundingClientRect();
+    const [from, to, start, end] =
+      side % 2
+        ? [r.top, r.bottom, view.top, view.bottom]
+        : [r.left, r.right, view.left, view.right];
+    const mid = (Math.max(from, start) + Math.min(to, end)) / 2 - from;
     const keys = { alt: e.altKey, shift: e.shiftKey, locked: isLocked() };
     return { side, sides: sidesOf(side, keys), mid, dragging: false };
   }

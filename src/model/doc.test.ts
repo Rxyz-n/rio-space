@@ -719,6 +719,19 @@ describe("parseDoc", () => {
     expect(frameIds(doc)).toEqual([]);
   });
 
+  it("reads the frame's border like a card's, and waits for its image", () => {
+    const border = { look: "image", width: 30, image: "w1", glow: "x" };
+    const doc = parseDoc({ version: 3, frame: { border }, cards: [] })!;
+    expect(doc.frame.border).toEqual({
+      ...DEFAULT_STYLE.border,
+      look: "image",
+      width: 30,
+      image: "w1",
+    });
+    expect(imageIds(doc)).toEqual(["w1"]);
+    expect(frameIds(doc)).toEqual(["w1"]);
+  });
+
   it("fill image: bad id, fit or position falls back to a valid value", () => {
     const doc = parseDoc({
       version: 3,

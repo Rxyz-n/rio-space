@@ -6,6 +6,7 @@ import { useUi } from "@/hooks/use-ui";
 import { isBuiltIn } from "@/model/constants";
 import type { Doc } from "@/model/types";
 import { deleteComponent, setFrame, setSpacing } from "@/store/actions";
+import { BorderSection } from "./border-section";
 import { FillsSection } from "./fills-section";
 import { FourSection } from "./four-section";
 import { Panel } from "./index";
@@ -15,7 +16,7 @@ interface Props {
 }
 
 export function FramePanel({ doc }: Props) {
-  const { padding, gapX, gapY, fills } = doc.frame;
+  const { padding, gapX, gapY, fills, border } = doc.frame;
   // The built-in ones are in every layout, so they can't be deleted.
   const components = doc.components.filter((c) => !isBuiltIn(c.id));
   const [gapLocked, setGapLocked] = useUi("gapLocked", true);
@@ -71,6 +72,14 @@ export function FramePanel({ doc }: Props) {
         fills={fills}
         onChange={(next, key) =>
           setFrame({ fills: next }, key && `fills.${key}`)
+        }
+      />
+      <Separator />
+
+      <BorderSection
+        border={border}
+        onChange={(next, key) =>
+          setFrame({ border: next }, key && `border.${key}`)
         }
       />
 

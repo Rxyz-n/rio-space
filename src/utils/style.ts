@@ -1,7 +1,15 @@
 import { DARK, LIGHT } from "@/model/constants";
 import { shownImageIds } from "@/model/doc";
 import { sortStops } from "@/model/gradient";
-import type { Fill, Rect, Stop, Style } from "@/model/types";
+import type {
+  Bordered,
+  Fill,
+  Four,
+  Rect,
+  Size,
+  Stop,
+  Style,
+} from "@/model/types";
 
 export const FLEX = {
   start: "flex-start",
@@ -142,7 +150,7 @@ function frameImage(
 }
 
 /** The sides of a card drawn with a picture of a frame. `url`: '' shows one color instead. */
-export function frameCss({ border, radius, opacity }: Style, url: string) {
+export function frameCss({ border, radius, opacity }: Bordered, url: string) {
   const base = {
     opacity: opacity / 100,
     borderRadius: radius.map((r) => `${r}px`).join(" "),
@@ -153,7 +161,7 @@ export function frameCss({ border, radius, opacity }: Style, url: string) {
 }
 
 /** A color over the picture of a frame, cut to its shape. "color" blending keeps how light each part is, so whites stay white. null: not tinted. */
-export function tintCss({ border, opacity }: Style, url: string) {
+export function tintCss({ border, opacity }: Bordered, url: string) {
   if (!url || !border.tint) return null;
   return {
     opacity: opacity / 100,
@@ -162,6 +170,27 @@ export function tintCss({ border, opacity }: Style, url: string) {
     // Chrome doesn't have mask-border yet.
     WebkitMaskBoxImage: frameImage(border, url),
   };
+}
+
+const SIDES = ["top", "right", "bottom", "left"] as const;
+
+/** How far a border pushes what is inside it in, on each side: top, right, bottom, left. */
+export function borderRoom({
+  look,
+  width,
+  inset,
+  side,
+}: Style["border"]): Four {
+  const room: Four = [0, 0, 0, 0];
+  if (look === "bar") room[SIDES.indexOf(side)] = width;
+  else room.fill(look === "image" ? (width * inset) / 100 : width);
+  return room;
+}
+
+/** The room left inside a border. */
+export function insideBorder({ W, H }: Size, border: Style["border"]): Size {
+  const [top, right, bottom, left] = borderRoom(border);
+  return { W: W - left - right, H: H - top - bottom };
 }
 
 /** Whether a color is closer to black, so it is meant for light cards. */

@@ -17,6 +17,7 @@ import type {
 } from "@/model/types";
 import { resetRun } from "@/services/focus";
 import { isEqual, newId } from "@/utils";
+import { insideBorder } from "@/utils/style";
 import { commit, windowSize } from "./index";
 
 export function addCard(
@@ -235,7 +236,8 @@ export const setSpacing = (
 ) =>
   commit((d, base) => {
     const frame = { ...d.frame, ...patch };
-    const places = follow(base.cards, base.frame, frame, windowSize());
+    const size = insideBorder(windowSize(), frame.border);
+    const places = follow(base.cards, base.frame, frame, size);
     return {
       ...d,
       frame,

@@ -12,6 +12,7 @@ import {
   CLOCK_FACES,
   COUNTDOWN_LOOKS,
   DARK,
+  DEFAULT_BORDER,
   DEFAULT_DATA,
   DEFAULT_FRAME,
   DEFAULT_SIZE,
@@ -156,6 +157,28 @@ function cleanFills(raw: unknown, def: Fill[]): Fill[] {
   });
 }
 
+function cleanBorder(raw: unknown): Style["border"] {
+  const border = obj(raw);
+  const def = DEFAULT_BORDER;
+  return {
+    look: oneOf(border.look, BORDER_LOOKS, def.look),
+    width: num(border.width, def.width, 0, 100),
+    color: color(border.color, def.color),
+    stops:
+      Array.isArray(border.stops) && border.stops.length >= 2
+        ? cleanStops(border)
+        : def.stops,
+    glow: percent(border.glow, def.glow),
+    side: oneOf(border.side, BORDER_SIDES, def.side),
+    image: isId(border.image) ? border.image : "",
+    tint: color(border.tint, def.tint),
+    ratio: num(border.ratio, def.ratio, 0.01, 100),
+    corner: num(border.corner, def.corner, 1, 50),
+    edges: oneOf(border.edges, BORDER_EDGES, def.edges),
+    inset: percent(border.inset, def.inset),
+  };
+}
+
 function cleanFrame(raw: unknown): Frame {
   const r = obj(raw);
   const def = DEFAULT_FRAME;
@@ -164,6 +187,7 @@ function cleanFrame(raw: unknown): Frame {
     gapX: num(r.gapX, def.gapX, 0, 1000),
     gapY: num(r.gapY, def.gapY, 0, 1000),
     fills: cleanFills(r.fills, def.fills),
+    border: cleanBorder(r.border),
   };
 }
 
@@ -174,30 +198,13 @@ const gap = (v: unknown) => (typeof v === "number" ? num(v, 0, 0, 1000) : null);
 
 function cleanStyle(raw: unknown): Style {
   const r = obj(raw);
-  const border = obj(r.border);
   const shadow = obj(r.shadow);
   const text = obj(r.text);
   const def = DEFAULT_STYLE;
   return {
     fills: cleanFills(r.fills, def.fills),
     opacity: percent(r.opacity, def.opacity),
-    border: {
-      look: oneOf(border.look, BORDER_LOOKS, def.border.look),
-      width: num(border.width, def.border.width, 0, 100),
-      color: color(border.color, def.border.color),
-      stops:
-        Array.isArray(border.stops) && border.stops.length >= 2
-          ? cleanStops(border)
-          : def.border.stops,
-      glow: percent(border.glow, def.border.glow),
-      side: oneOf(border.side, BORDER_SIDES, def.border.side),
-      image: isId(border.image) ? border.image : "",
-      tint: color(border.tint, def.border.tint),
-      ratio: num(border.ratio, def.border.ratio, 0.01, 100),
-      corner: num(border.corner, def.border.corner, 1, 50),
-      edges: oneOf(border.edges, BORDER_EDGES, def.border.edges),
-      inset: percent(border.inset, def.border.inset),
-    },
+    border: cleanBorder(r.border),
     radius: four(r.radius, def.radius),
     shadow: {
       x: num(shadow.x, def.shadow.x, -200, 200),
@@ -479,7 +486,7 @@ export const lookImageIds = (doc: Doc): string[] => {
     ...[doc.frame, ...styles]
       .flatMap((s) => s.fills)
       .map((f) => (f.type === "image" ? f.image : "")),
-    ...styles.map((s) => s.border.image),
+    ...[doc.frame, ...styles].map((s) => s.border.image),
     ...doc.cards.flatMap((c) =>
       c.type === "link"
         ? c.data.sites.map((s) => s.image)
@@ -490,10 +497,9 @@ export const lookImageIds = (doc: Doc): string[] => {
   ].filter(Boolean);
 };
 
-/** Ids of the frames around cards, which have to be drawn together with their card. */
+/** Ids of the frames around cards and the window, which have to be drawn together with what they go around. */
 export const frameIds = (doc: Doc): string[] =>
-  doc.cards
-    .map((c) => c.style.border)
+  [doc.frame.border, ...doc.cards.map((c) => c.style.border)]
     .filter((b) => b.look === "image" && b.width > 0 && b.image)
     .map((b) => b.image);
 

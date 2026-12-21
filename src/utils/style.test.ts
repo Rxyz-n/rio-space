@@ -1,8 +1,16 @@
 import { describe, expect, it } from "vitest";
 
 import { DEFAULT_STYLE, solid } from "@/model/constants";
-import type { Fill } from "@/model/types";
-import { fillCss, fillsCss, frameCss, patternCss, tintCss } from "./style";
+import type { Fill, Style } from "@/model/types";
+import {
+  borderRoom,
+  fillCss,
+  fillsCss,
+  frameCss,
+  insideBorder,
+  patternCss,
+  tintCss,
+} from "./style";
 
 const base = { opacity: 100, visible: true };
 const image: Fill = {
@@ -162,5 +170,35 @@ describe("frameCss", () => {
       mixBlendMode: "color",
       WebkitMaskBoxImage: 'url("frame.svg") 30% 30% / 48px stretch',
     });
+  });
+});
+
+describe("borderRoom", () => {
+  const border = (patch: Partial<Style["border"]>) => ({
+    ...DEFAULT_STYLE.border,
+    ...patch,
+  });
+
+  it("takes the width on every side, or only on the bar's", () => {
+    expect(borderRoom(border({ width: 0 }))).toEqual([0, 0, 0, 0]);
+    expect(borderRoom(border({ look: "rgb", width: 6 }))).toEqual([6, 6, 6, 6]);
+    expect(
+      borderRoom(border({ look: "bar", width: 4, side: "right" })),
+    ).toEqual([0, 4, 0, 0]);
+  });
+
+  it("takes only the inset of a picture's width", () => {
+    expect(borderRoom(border({ look: "image", width: 40, inset: 25 }))).toEqual(
+      [10, 10, 10, 10],
+    );
+  });
+
+  it("leaves the room inside", () => {
+    expect(
+      insideBorder(
+        { W: 800, H: 600 },
+        border({ look: "bar", width: 5, side: "top" }),
+      ),
+    ).toEqual({ W: 800, H: 595 });
   });
 });
