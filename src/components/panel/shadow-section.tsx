@@ -1,74 +1,50 @@
-import { ColorField } from "@/components/ui/color-field";
-import { FieldGrid } from "@/components/ui/field-grid";
-import { NumberField } from "@/components/ui/number-field";
+import { IconButton } from "@/components/ui/icon-button";
 import { Section } from "@/components/ui/section";
-import { DEFAULT_STYLE } from "@/model/constants";
-import type { Style } from "@/model/types";
-import { AddDelete } from "./add-delete";
+import { DEFAULT_SHADOW, MAX_SHADOWS } from "@/model/constants";
+import type { Shadow } from "@/model/types";
+import { ShadowItem } from "./shadow-item";
 
 interface Props {
-  shadow: Style["shadow"];
+  shadows: Shadow[];
   /** `key` merges consecutive changes from the same field into one undo step. */
-  onChange: (shadow: Style["shadow"], key?: string) => void;
+  onChange: (shadows: Shadow[], key?: string) => void;
   /** See Section. */
   onReset?: () => void;
 }
 
-export function ShadowSection({ shadow, onChange, onReset }: Props) {
+export function ShadowSection({ shadows, onChange, onReset }: Props) {
   return (
     <Section
       title="Shadow"
       onReset={onReset}
       action={
-        <AddDelete
-          name="shadow"
-          present={shadow.opacity > 0}
-          // A new shadow, not the one deleted.
-          onAdd={() => onChange({ ...DEFAULT_STYLE.shadow, opacity: 40 })}
-          onDelete={() => onChange({ ...shadow, opacity: 0 })}
-        />
+        shadows.length < MAX_SHADOWS && (
+          <IconButton
+            icon="plus"
+            label="Add shadow"
+            onClick={() => onChange([...shadows, DEFAULT_SHADOW])}
+          />
+        )
       }
     >
-      {shadow.opacity > 0 && (
-        <FieldGrid>
-          <NumberField
-            tag="%"
-            label="Shadow opacity"
-            min={1}
-            max={100}
-            value={shadow.opacity}
-            onChange={(opacity) => onChange({ ...shadow, opacity }, "opacity")}
+      {/* The topmost shadow is listed first, like fills; in the data it comes last. */}
+      {shadows
+        .map((shadow, i) => (
+          <ShadowItem
+            key={i}
+            shadow={shadow}
+            isTop={i === shadows.length - 1}
+            isBottom={i === 0}
+            onChange={(next, key) =>
+              onChange(shadows.with(i, next), key && `${i}.${key}`)
+            }
+            onMove={(by) =>
+              onChange(shadows.with(i, shadows[i + by]).with(i + by, shadow))
+            }
+            onRemove={() => onChange(shadows.toSpliced(i, 1))}
           />
-          <ColorField
-            label="Shadow color"
-            value={shadow.color}
-            onChange={(color) => onChange({ ...shadow, color }, "color")}
-          />
-          <NumberField
-            tag="X"
-            label="Shadow X"
-            min={-200}
-            max={200}
-            value={shadow.x}
-            onChange={(x) => onChange({ ...shadow, x }, "x")}
-          />
-          <NumberField
-            tag="Y"
-            label="Shadow Y"
-            min={-200}
-            max={200}
-            value={shadow.y}
-            onChange={(y) => onChange({ ...shadow, y }, "y")}
-          />
-          <NumberField
-            tag="Blur"
-            label="Shadow blur"
-            max={200}
-            value={shadow.blur}
-            onChange={(blur) => onChange({ ...shadow, blur }, "blur")}
-          />
-        </FieldGrid>
-      )}
+        ))
+        .reverse()}
     </Section>
   );
 }

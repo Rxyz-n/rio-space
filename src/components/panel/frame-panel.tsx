@@ -25,7 +25,7 @@ interface Props {
 }
 
 export function FramePanel({ doc }: Props) {
-  const { padding, gapX, gapY, fills, border, overflow } = doc.frame;
+  const { padding, gapX, gapY, fills, borders, overflow } = doc.frame;
   // The built-in ones are in every layout, so they can't be deleted.
   const components = doc.components.filter((c) => !isBuiltIn(c.id));
   const [gapLocked, setGapLocked] = useUi("gapLocked", true);
@@ -108,9 +108,9 @@ export function FramePanel({ doc }: Props) {
       <Separator />
 
       <BorderSection
-        border={border}
+        borders={borders}
         onChange={(next, key) =>
-          setFrame({ border: next }, key && `border.${key}`)
+          setFrame({ borders: next }, key && `borders.${key}`)
         }
       />
 

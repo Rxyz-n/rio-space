@@ -52,7 +52,7 @@ interface Props {
 export function CardPanel({ doc, card }: Props) {
   const component = doc.components.find((c) => c.id === card.component);
   const own = component ? ownParts(card.style, component.style) : [];
-  const { fills, text, border, radius, cuts, padding, shadow, ...style } =
+  const { fills, text, borders, radius, cuts, padding, shadows, ...style } =
     card.style;
   const set = (patch: Partial<Style>, key?: string) =>
     setStyle(card.id, patch, key);
@@ -160,16 +160,20 @@ export function CardPanel({ doc, card }: Props) {
 
       <BorderSection
         key={`border-${card.id}`}
-        border={border}
-        onReset={reset("border")}
-        onChange={(next, key) => set({ border: next }, key && `border.${key}`)}
+        borders={borders}
+        onReset={reset("borders")}
+        onChange={(next, key) =>
+          set({ borders: next }, key && `borders.${key}`)
+        }
       />
       <Separator />
 
       <ShadowSection
-        shadow={shadow}
-        onReset={reset("shadow")}
-        onChange={(next, key) => set({ shadow: next }, key && `shadow.${key}`)}
+        shadows={shadows}
+        onReset={reset("shadows")}
+        onChange={(next, key) =>
+          set({ shadows: next }, key && `shadows.${key}`)
+        }
       />
     </Panel>
   );

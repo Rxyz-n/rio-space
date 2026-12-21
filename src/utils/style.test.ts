@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_STYLE, solid } from "@/model/constants";
-import type { Fill, Style } from "@/model/types";
+import {
+  DARK,
+  DEFAULT_BEVEL,
+  DEFAULT_BORDER,
+  DEFAULT_SHADOW,
+  DEFAULT_STYLE,
+  solid,
+} from "@/model/constants";
+import type { Border, Fill, Style } from "@/model/types";
 import {
   borderRoom,
   cardCss,
@@ -143,8 +150,9 @@ describe("patternCss", () => {
 
 describe("frameCss", () => {
   const style = {
-    ...DEFAULT_STYLE,
-    border: { ...DEFAULT_STYLE.border, look: "image" as const, width: 48 },
+    border: { ...DEFAULT_BORDER, look: "image" as const, width: 48 },
+    radius: DEFAULT_STYLE.radius,
+    opacity: 100,
   };
 
   it("sizes the picture, not a border, so a small card scales it down", () => {
@@ -175,54 +183,70 @@ describe("frameCss", () => {
 });
 
 describe("borderRoom", () => {
-  const border = (patch: Partial<Style["border"]>) => ({
-    ...DEFAULT_STYLE.border,
-    ...patch,
+  const border = (patch: Partial<Border>) => ({ ...DEFAULT_BORDER, ...patch });
+
+  it("takes the width on every side, or only on the border's side", () => {
+    expect(borderRoom([])).toEqual([0, 0, 0, 0]);
+    expect(borderRoom([border({ look: "rgb", width: 6 })])).toEqual([
+      6, 6, 6, 6,
+    ]);
+    expect(borderRoom([border({ width: 4, side: "right" })])).toEqual([
+      0, 4, 0, 0,
+    ]);
   });
 
-  it("takes the width on every side, or only on the bar's", () => {
-    expect(borderRoom(border({ width: 0 }))).toEqual([0, 0, 0, 0]);
-    expect(borderRoom(border({ look: "rgb", width: 6 }))).toEqual([6, 6, 6, 6]);
+  it("takes only the inset of a picture's width, whatever its side", () => {
     expect(
-      borderRoom(border({ look: "bar", width: 4, side: "right" })),
-    ).toEqual([0, 4, 0, 0]);
+      borderRoom([
+        border({ look: "image", width: 40, inset: 25, side: "top" }),
+      ]),
+    ).toEqual([10, 10, 10, 10]);
   });
 
-  it("takes only the inset of a picture's width", () => {
-    expect(borderRoom(border({ look: "image", width: 40, inset: 25 }))).toEqual(
-      [10, 10, 10, 10],
-    );
+  it("takes the widest border on each side, as they overlap", () => {
+    expect(
+      borderRoom([
+        border({ width: 2 }),
+        border({ look: "rgb", width: 8, side: "bottom" }),
+        border({ width: 5, side: "left" }),
+        border({ width: 3, side: "bottom" }),
+      ]),
+    ).toEqual([2, 2, 8, 5]);
   });
 
   it("leaves the room inside", () => {
     expect(
-      insideBorder(
-        { W: 800, H: 600 },
-        border({ look: "bar", width: 5, side: "top" }),
-      ),
+      insideBorder({ W: 800, H: 600 }, [border({ width: 5, side: "top" })]),
     ).toEqual({ W: 800, H: 595 });
   });
 });
 
 describe("cardCss", () => {
-  it("leaves the border and shadow of a cut card to its outline", () => {
+  const drop = (y: number, opacity: number) => ({
+    ...DEFAULT_SHADOW,
+    y,
+    opacity,
+  });
+
+  it("casts the drop shadows, the top one first, and leaves the rest to their own layers", () => {
     const style: Style = {
       ...DEFAULT_STYLE,
-      border: { ...DEFAULT_STYLE.border, look: "solid", width: 2 },
-      shadow: { ...DEFAULT_STYLE.shadow, opacity: 40 },
+      shadows: [drop(2, 40), DEFAULT_BEVEL, drop(8, 100)],
     };
-    expect(cardCss(style)).toMatchObject({
-      border: `2px solid ${DEFAULT_STYLE.border.color}`,
-    });
-    expect(cardCss(style).boxShadow).not.toBe("none");
+    expect(cardCss(style).boxShadow).toBe(
+      `0px 8px 24px ${DARK}ff, 0px 2px 24px ${DARK}66`,
+    );
+    expect(cardCss({ ...style, shadows: [DEFAULT_BEVEL] }).boxShadow).toBe(
+      "none",
+    );
+  });
+
+  it("leaves the drop shadows of a cut card to its outline", () => {
     const cut = cardCss({
-      ...style,
+      ...DEFAULT_STYLE,
+      shadows: [drop(8, 40)],
       cuts: [{ type: "corner", corner: "topLeft", size: 24 }],
     });
-    // Still takes the room, so the content stays inside it.
-    expect(cut).toMatchObject({
-      border: "2px solid transparent",
-      boxShadow: "none",
-    });
+    expect(cut.boxShadow).toBe("none");
   });
 });

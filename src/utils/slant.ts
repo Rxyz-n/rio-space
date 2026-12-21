@@ -73,7 +73,7 @@ export function slantedBand(
 }
 
 /** The points of a path from cutPath, its rounded corners as short lines. */
-function pathPoints(path: string) {
+export function pathPoints(path: string) {
   const points: Point[] = [];
   for (const [, command, args] of path.matchAll(/([MLAZ])([^MLAZ]*)/g)) {
     const n = args.trim().split(/\s+/).map(Number);

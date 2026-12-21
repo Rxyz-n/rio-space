@@ -1,10 +1,13 @@
 import type {
   Align,
+  Bevel,
+  Border,
   BorderEdges,
   BorderLook,
   BorderSide,
   CardData,
   CardType,
+  CastShadow,
   ClockFace,
   Component,
   Corner,
@@ -31,6 +34,7 @@ import type {
   PicturesLook,
   ProgressLook,
   Rect,
+  Shadow,
   ShortcutLook,
   Site,
   Style,
@@ -46,6 +50,10 @@ export const FAR_PX = 20000;
 export const KEEP_PX = 24;
 /** Most fills a frame or a card can have. */
 export const MAX_FILLS = 5;
+/** Most borders a frame or a card can have. */
+export const MAX_BORDERS = 5;
+/** Most shadows a card can have. */
+export const MAX_SHADOWS = 5;
 /** Most colors a gradient can have. */
 export const MAX_STOPS = 5;
 
@@ -103,7 +111,6 @@ export const LED_FONT = "DSEG7 Modern";
 export const BORDER_LOOKS: Record<BorderLook, string> = {
   solid: "Solid",
   rgb: "RGB",
-  bar: "RGB bar",
   image: "Image",
 };
 
@@ -117,6 +124,12 @@ export const BORDER_SIDES: Record<BorderSide, string> = {
   right: "Right",
   bottom: "Bottom",
   left: "Left",
+};
+
+/** Where a "solid" or "rgb" border goes. */
+export const BORDER_PLACES: Record<Border["side"], string> = {
+  all: "All",
+  ...BORDER_SIDES,
 };
 
 /** In the order of `Four`. */
@@ -355,9 +368,34 @@ export const newPicture = (image: string): ImageFill => ({
   visible: true,
 });
 
-export const DEFAULT_BORDER: Style["border"] = {
+export const SHADOW_TYPES: Record<Shadow["type"], string> = {
+  drop: "Drop",
+  inner: "Inner",
+  bevel: "Bevel",
+};
+
+/** A new shadow. */
+export const DEFAULT_SHADOW: CastShadow = {
+  type: "drop",
+  x: 0,
+  y: 8,
+  blur: 24,
+  color: DARK,
+  opacity: 40,
+};
+
+/** As drawn on the cut cards: the diagonal edges get #d8dadf, between the two. */
+export const DEFAULT_BEVEL: Bevel = {
+  type: "bevel",
+  size: 9,
+  light: "#fafbfc",
+  dark: "#b6b9c1",
+};
+
+/** A new border. */
+export const DEFAULT_BORDER: Border = {
   look: "solid",
-  width: 0,
+  width: 1,
   color: LIGHT,
   stops: [
     { color: "#ff2b2b", opacity: 100, at: 0 },
@@ -367,7 +405,7 @@ export const DEFAULT_BORDER: Style["border"] = {
     { color: "#f03bd0", opacity: 100, at: 100 },
   ],
   glow: 65,
-  side: "bottom",
+  side: "all",
   image: "",
   tint: "",
   ratio: 1,
@@ -381,17 +419,17 @@ export const DEFAULT_FRAME: Frame = {
   gapX: 12,
   gapY: 12,
   fills: [solid(DARK)],
-  border: DEFAULT_BORDER,
+  borders: [],
   overflow: "auto",
 };
 
 export const DEFAULT_STYLE: Style = {
   fills: [solid("#13719e")],
   opacity: 100,
-  border: DEFAULT_BORDER,
+  borders: [],
   radius: [0, 0, 0, 0],
   cuts: [],
-  shadow: { x: 0, y: 8, blur: 24, color: DARK, opacity: 0 },
+  shadows: [],
   blur: 0,
   padding: [12, 12, 12, 12],
   gapX: null,
@@ -420,7 +458,9 @@ export const BUILT_IN: Component[] = [
     style: {
       ...DEFAULT_STYLE,
       fills: [solid(DARK)],
-      border: { ...DEFAULT_STYLE.border, look: "bar", width: 4, glow: 0 },
+      borders: [
+        { ...DEFAULT_BORDER, look: "rgb", side: "bottom", width: 4, glow: 0 },
+      ],
       radius: [10, 10, 10, 10],
       padding: [16, 16, 16, 16],
     },
@@ -431,7 +471,7 @@ export const BUILT_IN: Component[] = [
     style: {
       ...DEFAULT_STYLE,
       fills: [solid(DARK)],
-      border: { ...DEFAULT_STYLE.border, look: "rgb", width: 2 },
+      borders: [{ ...DEFAULT_BORDER, look: "rgb", width: 2 }],
       radius: [12, 12, 12, 12],
       padding: [16, 16, 16, 16],
     },
@@ -444,16 +484,27 @@ export const BUILT_IN: Component[] = [
       // Opaque enough for dark text over a dark wallpaper.
       fills: [solid("#e3ebf2", 72)],
       // The picture draws the rim of the glass. Its curve has the radius below at this width; the content only moves in past the rim.
-      border: {
-        ...DEFAULT_STYLE.border,
-        look: "image",
-        width: 48,
-        image: "jelly-glass",
-        corner: 33,
-        inset: 10,
-      },
+      borders: [
+        {
+          ...DEFAULT_BORDER,
+          look: "image",
+          width: 48,
+          image: "jelly-glass",
+          corner: 33,
+          inset: 10,
+        },
+      ],
       radius: [40, 40, 40, 40],
-      shadow: { x: 5, y: 8, blur: 16, color: "#5a6f84", opacity: 45 },
+      shadows: [
+        {
+          type: "drop",
+          x: 5,
+          y: 8,
+          blur: 16,
+          color: "#5a6f84",
+          opacity: 45,
+        },
+      ],
       blur: 6,
       padding: [16, 20, 16, 20],
       text: { ...DEFAULT_STYLE.text, color: DARK },

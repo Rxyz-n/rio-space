@@ -1,14 +1,13 @@
 import { CardContent } from "@/components/cards/card-content";
 import { CARD_NAMES } from "@/model/constants";
-import type { Card, Rect } from "@/model/types";
+import type { Border, Bordered, BorderSide, Card, Rect } from "@/model/types";
 import { clsx } from "@/utils";
 import { cutPath, sidePath } from "@/utils/cut";
 import { clipToBand, slantedBand } from "@/utils/slant";
-import { cardCss, px } from "@/utils/style";
-import { CutBorder, CutShadow } from "./cut-outline";
+import { borderRoom, cardCss, px } from "@/utils/style";
+import { BorderGlow, BorderLayer } from "./border-layer";
 import { Fills } from "./fills";
-import { ImageBorder } from "./image-border";
-import { RgbBar, RgbGlow, RgbRing } from "./rgb-border";
+import { BevelRim, DropShadow, InnerShadow } from "./shadow-layer";
 
 const EDITABLE =
   "touch-none outline-none after:pointer-events-none after:absolute after:inset-0 after:outline-accent";
@@ -34,10 +33,7 @@ export function CardSlot({
   onSelect,
   onDragStart,
 }: Props) {
-  const { border } = card.style;
-  const lights = border.look === "rgb" || border.look === "bar";
-  const framed = border.look === "image" && border.width > 0;
-  const { cuts, radius, shadow } = card.style;
+  const { borders, cuts, radius, shadows, opacity } = card.style;
   // A slanted marquee's band, cut where the card would be.
   const band =
     card.type === "marquee"
@@ -49,13 +45,17 @@ export function CardSlot({
   const outline = path
     ? {
         path,
-        side: band
-          ? band.side(border.side)
-          : sidePath(cuts, radius, rect.w, rect.h, border.side),
+        edge: band
+          ? band.side
+          : (side: BorderSide) => sidePath(cuts, radius, rect.w, rect.h, side),
         w: rect.w,
         h: rect.h,
       }
     : undefined;
+  const layer = (border: Border): Bordered => ({ border, radius, opacity });
+  // Shadows inside the card follow its outline, cut or not.
+  const shape = path || cutPath(cuts, radius, rect.w, rect.h);
+  const size = { path: shape, w: rect.w, h: rect.h };
   // Also cuts what goes along the edges without following the outline: a picture frame.
   const clip = path ? { clipPath: `path("${path}")` } : undefined;
   return (
@@ -87,18 +87,32 @@ export function CardSlot({
       }
       onPointerDown={editing ? onDragStart : undefined}
     >
-      {lights && border.width > 0 && border.glow > 0 && (
-        <RgbGlow card={card.style} outline={outline} />
+      {borders.map(
+        (b, i) =>
+          b.look === "rgb" &&
+          b.glow > 0 && (
+            <BorderGlow key={i} card={layer(b)} outline={outline} />
+          ),
       )}
-      {path && shadow.opacity > 0 && (
-        <CutShadow card={card.style} path={path} w={rect.w} h={rect.h} />
-      )}
+      {path &&
+        shadows.map(
+          (s, i) =>
+            s.type === "drop" && (
+              <DropShadow key={i} shadow={s} {...size} opacity={opacity} />
+            ),
+        )}
       <div
         class="pointer-events-auto absolute inset-0 overflow-clip has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
         style={{ ...cardCss(card.style, !!path), ...clip }}
       >
         <Fills fills={card.style.fills} />
-        {border.look === "bar" && <RgbBar border={border} outline={outline} />}
+        {shadows.map((s, i) =>
+          s.type === "inner" ? (
+            <InnerShadow key={i} shadow={s} {...size} />
+          ) : (
+            s.type === "bevel" && <BevelRim key={i} shadow={s} {...size} />
+          ),
+        )}
         {card.style.blur > 0 && (
           <div class="pointer-events-none absolute inset-0 rounded-[inherit] border border-solid border-ink/16" />
         )}
@@ -109,12 +123,12 @@ export function CardSlot({
               ? "overflow-auto [scrollbar-width:thin]"
               : "overflow-clip",
           )}
-          // Inside the frame, while the fills also go under it.
-          style={
-            framed
-              ? { inset: `${(border.width * border.inset) / 100}px` }
-              : undefined
-          }
+          // Inside the borders, while the fills also go under them.
+          style={{
+            inset: borderRoom(borders)
+              .map((n) => `${n}px`)
+              .join(" "),
+          }}
           inert={editing}
         >
           <div class="absolute inset-[var(--pt)_var(--pr)_var(--pb)_var(--pl)] flex flex-col [align-items:var(--ax)] [justify-content:var(--ay)] [container-type:size]">
@@ -122,14 +136,10 @@ export function CardSlot({
           </div>
         </div>
       </div>
-      {path && border.look === "solid" && border.width > 0 && (
-        <CutBorder card={card.style} path={path} w={rect.w} h={rect.h} />
-      )}
       <div class="pointer-events-none absolute inset-0" style={clip}>
-        {border.look === "rgb" && border.width > 0 && (
-          <RgbRing card={card.style} outline={outline} />
-        )}
-        {framed && <ImageBorder card={card.style} />}
+        {borders.map((b, i) => (
+          <BorderLayer key={i} card={layer(b)} outline={outline} />
+        ))}
       </div>
     </div>
   );

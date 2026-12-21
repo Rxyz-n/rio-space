@@ -16,7 +16,7 @@ import { insideBorder } from "@/utils/style";
 export function App() {
   const { pages, page, doc, canUndo, canRedo } = useDoc();
   // Cards are placed inside the frame's border.
-  const { W, H } = insideBorder(useWindowSize(), doc.frame.border);
+  const { W, H } = insideBorder(useWindowSize(), doc.frame.borders);
   const scroller = useRef<HTMLDivElement>(null);
   const [editing, setEditingState] = useState(false);
   const [selected, select] = useState<string[]>([]);

@@ -2,6 +2,7 @@ import { DARK, LIGHT } from "@/model/constants";
 import { shownImageIds } from "@/model/doc";
 import { sortStops } from "@/model/gradient";
 import type {
+  Border,
   Bordered,
   Fill,
   Four,
@@ -139,10 +140,7 @@ export function fillsCss(fills: Fill[]): string {
 }
 
 /** The picture of a frame as CSS: its corners, width and sides. The width goes to the picture, not to a border: on a card too small for it, CSS scales the picture down, where a border would make the frame overflow. */
-function frameImage(
-  { width, ratio, corner, edges }: Style["border"],
-  url: string,
-) {
+function frameImage({ width, ratio, corner, edges }: Border, url: string) {
   // Percentages are of each side: these make the corners square in the image, as they are on the card.
   const x = corner * Math.min(1, 1 / ratio);
   const y = corner * Math.min(1, ratio);
@@ -174,22 +172,22 @@ export function tintCss({ border, opacity }: Bordered, url: string) {
 
 const SIDES = ["top", "right", "bottom", "left"] as const;
 
-/** How far a border pushes what is inside it in, on each side: top, right, bottom, left. */
-export function borderRoom({
-  look,
-  width,
-  inset,
-  side,
-}: Style["border"]): Four {
+/** How far borders push what is inside them in, on each side: top, right, bottom, left. They overlap, so the widest on a side counts. */
+export function borderRoom(borders: Border[]): Four {
   const room: Four = [0, 0, 0, 0];
-  if (look === "bar") room[SIDES.indexOf(side)] = width;
-  else room.fill(look === "image" ? (width * inset) / 100 : width);
+  for (const { look, width, inset, side } of borders) {
+    const n = look === "image" ? (width * inset) / 100 : width;
+    SIDES.forEach((s, i) => {
+      if (look === "image" || side === "all" || side === s)
+        room[i] = Math.max(room[i], n);
+    });
+  }
   return room;
 }
 
-/** The room left inside a border. */
-export function insideBorder({ W, H }: Size, border: Style["border"]): Size {
-  const [top, right, bottom, left] = borderRoom(border);
+/** The room left inside borders. */
+export function insideBorder({ W, H }: Size, borders: Border[]): Size {
+  const [top, right, bottom, left] = borderRoom(borders);
   return { W: W - left - right, H: H - top - bottom };
 }
 
@@ -204,21 +202,26 @@ export function cardCss(
   s: Style,
   cut = s.cuts.length > 0,
 ): Record<string, string | number> {
-  const { shadow, text } = s;
+  const { text } = s;
   const [top, right, bottom, left] = s.padding;
-  // A cut card has its border and shadow drawn along its outline instead: see CutBorder and CutShadow.
+  // A cut card has its drop shadows drawn along its outline instead: see DropShadow. Borders go over the card, see BorderLayer.
   return {
     opacity: s.opacity / 100,
-    // RgbBorder draws the lights, in the room left here. ImageBorder goes over the fills.
-    border:
-      s.border.width && (s.border.look === "solid" || s.border.look === "rgb")
-        ? `${s.border.width}px solid ${s.border.look === "rgb" || cut ? "transparent" : s.border.color}`
-        : "none",
     borderRadius: s.radius.map((r) => `${r}px`).join(" "),
+    // CSS puts the top shadow first.
     boxShadow:
-      shadow.opacity && !cut
-        ? `${shadow.x}px ${shadow.y}px ${shadow.blur}px ${withAlpha(shadow.color, shadow.opacity)}`
-        : "none",
+      (!cut &&
+        s.shadows
+          .flatMap((d) =>
+            d.type === "drop"
+              ? [
+                  `${d.x}px ${d.y}px ${d.blur}px ${withAlpha(d.color, d.opacity)}`,
+                ]
+              : [],
+          )
+          .reverse()
+          .join(", ")) ||
+      "none",
     // Blurring washes colors out; the extra saturation brings them back.
     backdropFilter: s.blur ? `blur(${s.blur}px) saturate(1.5)` : "none",
     color: text.color,

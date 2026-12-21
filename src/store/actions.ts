@@ -126,7 +126,7 @@ const placeCards = (
 
 /** Where cards go along an axis: inside the frame's border and padding, in the window as it is now. */
 function frameSpan(frame: Frame, axis: "x" | "y"): [number, number] {
-  const { W, H } = insideBorder(windowSize(), frame.border);
+  const { W, H } = insideBorder(windowSize(), frame.borders);
   const [top, right, bottom, left] = frame.padding;
   return axis === "x" ? [left, W - right] : [top, H - bottom];
 }
@@ -327,7 +327,7 @@ export const setSpacing = (
 ) =>
   commit((d, base) => {
     const frame = { ...d.frame, ...patch };
-    const size = insideBorder(windowSize(), frame.border);
+    const size = insideBorder(windowSize(), frame.borders);
     const places = follow(base.cards, base.frame, frame, size);
     return {
       ...d,

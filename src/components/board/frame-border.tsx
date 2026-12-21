@@ -1,28 +1,29 @@
-import type { Bordered, Style } from "@/model/types";
-import { ImageBorder } from "./image-border";
-import { RgbBar, RgbGlow, RgbRing } from "./rgb-border";
+import type { Border, Bordered } from "@/model/types";
+import { BorderGlow, BorderLayer } from "./border-layer";
 
 interface Props {
-  border: Style["border"];
+  borders: Border[];
 }
 
-/** The frame's border, along the edges of the window. Goes over the background and under the cards, whose area keeps inside it. */
-export function FrameBorder({ border }: Props) {
-  if (!border.width) return null;
-  const look: Bordered = { border, radius: [0, 0, 0, 0], opacity: 100 };
-  const lights = border.look === "rgb" || border.look === "bar";
+const layer = (border: Border): Bordered => ({
+  border,
+  radius: [0, 0, 0, 0],
+  opacity: 100,
+});
+
+/** The frame's borders, along the edges of the window. Go over the background and under the cards, whose area keeps inside them. */
+export function FrameBorder({ borders }: Props) {
+  if (!borders.length) return null;
   return (
     <div class="pointer-events-none absolute inset-0">
-      {lights && border.glow > 0 && <RgbGlow card={look} />}
-      {border.look === "solid" && (
-        <div
-          class="absolute inset-0"
-          style={{ border: `${border.width}px solid ${border.color}` }}
-        />
+      {borders.map(
+        (b, i) =>
+          b.look === "rgb" &&
+          b.glow > 0 && <BorderGlow key={`glow-${i}`} card={layer(b)} />,
       )}
-      {border.look === "rgb" && <RgbRing card={look} />}
-      {border.look === "bar" && <RgbBar border={border} />}
-      {border.look === "image" && <ImageBorder card={look} />}
+      {borders.map((b, i) => (
+        <BorderLayer key={i} card={layer(b)} />
+      ))}
     </div>
   );
 }

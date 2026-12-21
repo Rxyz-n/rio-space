@@ -7,6 +7,7 @@ import { ownParts, PARTS, takeParts } from "./component";
 import {
   BORDER_EDGES,
   BORDER_LOOKS,
+  BORDER_PLACES,
   BORDER_SIDES,
   BUILT_IN,
   CLOCK_FACES,
@@ -14,9 +15,11 @@ import {
   COUNTDOWN_LOOKS,
   CPU_RAM_LOOKS,
   DARK,
+  DEFAULT_BEVEL,
   DEFAULT_BORDER,
   DEFAULT_DATA,
   DEFAULT_FRAME,
+  DEFAULT_SHADOW,
   DEFAULT_SIZE,
   DEFAULT_STYLE,
   FAR_PX,
@@ -31,11 +34,13 @@ import {
   LOGO_COLORS,
   MARQUEE_DIRECTIONS,
   MARQUEE_SLANTS,
+  MAX_BORDERS,
   MAX_FILLS,
   MAX_MARQUEE_SPEED,
   MAX_NAME,
   MAX_OUTLINE,
   MAX_SCALE,
+  MAX_SHADOWS,
   MAX_STOPS,
   MIN_PX,
   MIN_SCALE,
@@ -55,6 +60,7 @@ import { MAX_COUNT } from "./progress";
 import { isDay } from "./todo";
 import type {
   Align,
+  Border,
   Card,
   CardType,
   Component,
@@ -69,6 +75,7 @@ import type {
   MarqueePhrase,
   ProgressItem,
   Rect,
+  Shadow,
   Site,
   Size,
   Stop,
@@ -165,19 +172,25 @@ function cleanFills(raw: unknown, def: Fill[]): Fill[] {
   });
 }
 
-function cleanBorder(raw: unknown): Style["border"] {
+/** `old`: saved before a card could have several borders, when "bar" was a look of its own and `side` only placed it. */
+function cleanBorder(raw: unknown, old = false): Border {
   const border = obj(raw);
   const def = DEFAULT_BORDER;
+  const bar = old && border.look === "bar";
   return {
-    look: oneOf(border.look, BORDER_LOOKS, def.look),
-    width: num(border.width, def.width, 0, 100),
+    look: bar ? "rgb" : oneOf(border.look, BORDER_LOOKS, def.look),
+    width: num(border.width, def.width, 1, 100),
     color: color(border.color, def.color),
     stops:
       Array.isArray(border.stops) && border.stops.length >= 2
         ? cleanStops(border)
         : def.stops,
     glow: percent(border.glow, def.glow),
-    side: oneOf(border.side, BORDER_SIDES, def.side),
+    side: bar
+      ? oneOf(border.side, BORDER_SIDES, "bottom")
+      : old
+        ? "all"
+        : oneOf(border.side, BORDER_PLACES, def.side),
     image: isId(border.image) ? border.image : "",
     tint: color(border.tint, def.tint),
     ratio: num(border.ratio, def.ratio, 0.01, 100),
@@ -185,6 +198,48 @@ function cleanBorder(raw: unknown): Style["border"] {
     edges: oneOf(border.edges, BORDER_EDGES, def.edges),
     inset: percent(border.inset, def.inset),
   };
+}
+
+/** Reads `borders`, or the one `border` saved before there could be several: a width of 0 meant none. */
+function cleanBorders({ borders, border }: Obj): Border[] {
+  if (Array.isArray(borders))
+    return borders.slice(0, MAX_BORDERS).map((b) => cleanBorder(b));
+  const old = obj(border);
+  return typeof old.width === "number" && old.width > 0
+    ? [cleanBorder(old, true)]
+    : [];
+}
+
+function cleanShadow(raw: unknown): Shadow {
+  const r = obj(raw);
+  if (r.type === "bevel") {
+    const def = DEFAULT_BEVEL;
+    return {
+      type: "bevel",
+      size: num(r.size, def.size, 1, 100),
+      light: color(r.light, def.light),
+      dark: color(r.dark, def.dark),
+    };
+  }
+  const def = DEFAULT_SHADOW;
+  return {
+    type: r.type === "inner" ? "inner" : "drop",
+    x: num(r.x, def.x, -200, 200),
+    y: num(r.y, def.y, -200, 200),
+    blur: num(r.blur, def.blur, 0, 200),
+    color: color(r.color, def.color),
+    opacity: num(r.opacity, def.opacity, 1, 100),
+  };
+}
+
+/** Reads `shadows`, or the one `shadow` saved before there could be several: an opacity of 0 meant none. */
+function cleanShadows({ shadows, shadow }: Obj): Shadow[] {
+  if (Array.isArray(shadows))
+    return shadows.slice(0, MAX_SHADOWS).map(cleanShadow);
+  const old = obj(shadow);
+  return typeof old.opacity === "number" && old.opacity > 0
+    ? [cleanShadow({ ...old, type: "drop" })]
+    : [];
 }
 
 const cleanCuts = (raw: unknown): Cut[] =>
@@ -234,7 +289,7 @@ function cleanFrame(raw: unknown): Frame {
     gapX: num(r.gapX, def.gapX, 0, 1000),
     gapY: num(r.gapY, def.gapY, 0, 1000),
     fills: cleanFills(r.fills, def.fills),
-    border: cleanBorder(r.border),
+    borders: cleanBorders(r),
     overflow: oneOf(r.overflow, OVERFLOWS, def.overflow),
   };
 }
@@ -246,22 +301,15 @@ const gap = (v: unknown) => (typeof v === "number" ? num(v, 0, 0, 1000) : null);
 
 function cleanStyle(raw: unknown): Style {
   const r = obj(raw);
-  const shadow = obj(r.shadow);
   const text = obj(r.text);
   const def = DEFAULT_STYLE;
   return {
     fills: cleanFills(r.fills, def.fills),
     opacity: percent(r.opacity, def.opacity),
-    border: cleanBorder(r.border),
+    borders: cleanBorders(r),
     radius: four(r.radius, def.radius),
     cuts: cleanCuts(r.cuts),
-    shadow: {
-      x: num(shadow.x, def.shadow.x, -200, 200),
-      y: num(shadow.y, def.shadow.y, -200, 200),
-      blur: num(shadow.blur, def.shadow.blur, 0, 200),
-      color: color(shadow.color, def.shadow.color),
-      opacity: percent(shadow.opacity, def.shadow.opacity),
-    },
+    shadows: cleanShadows(r),
     blur: num(r.blur, def.blur, 0, 100),
     padding: four(r.padding, def.padding),
     gapX: gap(r.gapX),
@@ -539,8 +587,10 @@ function cleanCard(
     return null;
   const component = components.find((c) => c.id === r.component);
   const style = cleanStyle(r.style);
-  // Written by toSaved. Cards saved before they could have parts of their own don't have it.
-  const own = Array.isArray(r.own) ? r.own : [];
+  // Written by toSaved. Cards saved before they could have parts of their own don't have it. "border" and "shadow" were the parts before there could be several.
+  const own = (Array.isArray(r.own) ? r.own : []).map((p) =>
+    p === "border" ? "borders" : p === "shadow" ? "shadows" : p,
+  );
   return {
     id: isId(r.id) ? r.id : newId(),
     type,
@@ -566,7 +616,7 @@ export const lookImageIds = (doc: Doc): string[] => {
     ...[doc.frame, ...styles]
       .flatMap((s) => s.fills)
       .map((f) => (f.type === "image" ? f.image : "")),
-    ...[doc.frame, ...styles].map((s) => s.border.image),
+    ...[doc.frame, ...styles].flatMap((s) => s.borders.map((b) => b.image)),
     ...doc.cards.flatMap((c) =>
       c.type === "shortcut"
         ? c.data.sites.map((s) => s.image)
@@ -579,8 +629,9 @@ export const lookImageIds = (doc: Doc): string[] => {
 
 /** Ids of the frames around cards and the window, which have to be drawn together with what they go around. */
 export const frameIds = (doc: Doc): string[] =>
-  [doc.frame.border, ...doc.cards.map((c) => c.style.border)]
-    .filter((b) => b.look === "image" && b.width > 0 && b.image)
+  [doc.frame, ...doc.cards.map((c) => c.style)]
+    .flatMap((s) => s.borders)
+    .filter((b) => b.look === "image" && b.image)
     .map((b) => b.image);
 
 /** Ids of the images that show in these fills. */

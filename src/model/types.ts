@@ -90,55 +90,76 @@ export interface Frame {
   gapY: number;
   /** Later fills sit on top of earlier ones. */
   fills: Fill[];
-  /** Along the edges of the window. The cards' area keeps inside it. */
-  border: Style["border"];
+  /** Along the edges of the window. The cards' area keeps inside it. Later borders sit on top of earlier ones. */
+  borders: Border[];
   /** "clip": cards past the edges are cut off, and new ones that don't fit go to the top left corner. */
   overflow: Overflow;
 }
 
-/** One color, lights in every color all around the card or in a bar along one side, or a picture of a frame. */
-export type BorderLook = "solid" | "rgb" | "bar" | "image";
+/** One color, lights in every color, or a picture of a frame. */
+export type BorderLook = "solid" | "rgb" | "image";
 /** How the sides of a frame's picture fill the sides of a card. */
 export type BorderEdges = "stretch" | "repeat";
 export type BorderSide = "top" | "right" | "bottom" | "left";
+
+/** A shadow cast by the card's shape: "drop" behind the card, "inner" in from its edges. */
+export interface CastShadow {
+  type: "drop" | "inner";
+  x: number;
+  y: number;
+  blur: number;
+  color: string;
+  opacity: number;
+}
+
+/** A raised rim along the inside of the card's edges, lit from the top left. */
+export interface Bevel {
+  type: "bevel";
+  /** Width, px. */
+  size: number;
+  /** Color of the edges facing up or left; those facing down or right take `dark`, the diagonal ones a mix of the two. */
+  light: string;
+  dark: string;
+}
+
+export type Shadow = CastShadow | Bevel;
+
+/** One layer of a card's border. */
+export interface Border {
+  look: BorderLook;
+  width: number;
+  /** Used by "solid", and by "image" while it has no image. */
+  color: string;
+  /** Color the image is tinted with, keeping its whites. "": not tinted. Only used by "image". */
+  tint: string;
+  /** Colors of the lights, at least 2. Only used by "rgb", like `glow`. */
+  stops: Stop[];
+  /** Light cast around the card, in percent. */
+  glow: number;
+  /** Where "solid" and "rgb" go: all around, or along one side. */
+  side: "all" | BorderSide;
+  /** Image id, "" when none is chosen. Only used by "image", like the rest below. */
+  image: string;
+  /** Width of the image divided by its height. */
+  ratio: number;
+  /** Size of the image's corners, which keep their shape: percent of its shorter side. */
+  corner: number;
+  edges: BorderEdges;
+  /** How far the frame pushes the content in: percent of its width. Below 100, large corners can reach over the content. */
+  inset: number;
+}
 
 /** The look of a card, kept separate so components can share it. */
 export interface Style {
   fills: Fill[];
   opacity: number;
-  border: {
-    look: BorderLook;
-    width: number;
-    /** Used by "solid", and by "image" while it has no image. */
-    color: string;
-    /** Color the image is tinted with, keeping its whites. "": not tinted. Only used by "image". */
-    tint: string;
-    /** Colors of the lights, at least 2. Only used by "rgb" and "bar", like `glow`. */
-    stops: Stop[];
-    /** Light cast around the card, in percent. */
-    glow: number;
-    /** Where the "bar" is. */
-    side: BorderSide;
-    /** Image id, "" when none is chosen. Only used by "image", like the rest below. */
-    image: string;
-    /** Width of the image divided by its height. */
-    ratio: number;
-    /** Size of the image's corners, which keep their shape: percent of its shorter side. */
-    corner: number;
-    edges: BorderEdges;
-    /** How far the frame pushes the content in: percent of its width. Below 100, large corners can reach over the content. */
-    inset: number;
-  };
+  /** Later borders sit on top of earlier ones. */
+  borders: Border[];
   radius: Four;
   /** Parts cut out of the card's edges. The border and shadow follow them. */
   cuts: Cut[];
-  shadow: {
-    x: number;
-    y: number;
-    blur: number;
-    color: string;
-    opacity: number;
-  };
+  /** Later shadows sit on top of earlier ones. */
+  shadows: Shadow[];
   /** Frosted glass: blurs whatever is behind the card. */
   blur: number;
   padding: Four;
@@ -165,7 +186,7 @@ export interface Style {
 }
 
 /** What drawing a border needs. */
-export type Bordered = Pick<Style, "border" | "radius" | "opacity">;
+export type Bordered = Pick<Style, "radius" | "opacity"> & { border: Border };
 
 /** A look shared by several cards. Their content, place and size stay their own. */
 export interface Component {

@@ -3,15 +3,19 @@ import { describe, expect, it } from "vitest";
 import {
   BUILT_IN,
   DARK,
+  DEFAULT_BEVEL,
+  DEFAULT_BORDER,
   DEFAULT_DATA,
   DEFAULT_FRAME,
   DEFAULT_SIZE,
   DEFAULT_STYLE,
   LED_FONT,
   LIGHT,
+  MAX_BORDERS,
   MAX_FILLS,
   MAX_MARQUEE_SPEED,
   MAX_OUTLINE,
+  MAX_SHADOWS,
   MAX_STOPS,
   newPicture,
   solid,
@@ -207,7 +211,7 @@ describe("parseDoc", () => {
     ]);
     expect(doc.cards).toHaveLength(2);
     expect(doc.cards[0]).toMatchObject({ x: 0, y: 20000, w: 24, h: 252 });
-    expect(doc.cards[0].style.border).toEqual(DEFAULT_STYLE.border);
+    expect(doc.cards[0].style.borders).toEqual([]);
     expect(doc.cards[0].style.cuts).toEqual([
       { type: "corner", corner: "topLeft", size: 0 },
       { type: "notch", side: "top", at: 100, width: 52, depth: 6 },
@@ -720,12 +724,12 @@ describe("parseDoc", () => {
     expect(read.components).toEqual(changed);
   });
 
-  it("border lights: keeps valid ones, repairs the rest", () => {
-    const read = (border: object) =>
-      parseDoc({ version: 3, cards: [{ type: "note", style: { border } }] })!
-        .cards[0].style.border;
+  it("borders: keeps valid ones, repairs the rest", () => {
+    const read = (borders: unknown) =>
+      parseDoc({ version: 4, cards: [{ type: "note", style: { borders } }] })!
+        .cards[0].style.borders;
     const border = {
-      look: "bar",
+      look: "rgb",
       width: 4,
       color: LIGHT,
       stops: [
@@ -741,41 +745,128 @@ describe("parseDoc", () => {
       edges: "repeat",
       inset: 40,
     };
-    expect(read(border)).toEqual(border);
-    const { stops, glow, side } = DEFAULT_STYLE.border;
-    // Saved before borders had lights.
-    expect(read({ width: 2, color: LIGHT })).toEqual({
-      ...DEFAULT_STYLE.border,
-      width: 2,
-    });
+    expect(read([border, { ...border, side: "all" }])).toEqual([
+      border,
+      { ...border, side: "all" },
+    ]);
+    expect(read("x")).toEqual([]);
+    expect(read(Array(9).fill(border))).toHaveLength(MAX_BORDERS);
+    const { stops, glow, side } = DEFAULT_BORDER;
     expect(
-      read({ ...border, stops: [border.stops[0]], glow: "x", side: "middle" }),
-    ).toEqual({ ...border, stops, glow, side });
+      read([
+        {
+          ...border,
+          look: "bar",
+          width: 0,
+          stops: [border.stops[0]],
+          glow: "x",
+          side: "middle",
+        },
+      ]),
+    ).toEqual([{ ...border, look: "solid", width: 1, stops, glow, side }]);
     expect(
-      read({
+      read([
+        {
+          ...border,
+          image: 'x") url(',
+          tint: "pink",
+          ratio: 0,
+          corner: 90,
+          edges: "x",
+        },
+      ]),
+    ).toEqual([
+      {
         ...border,
-        image: 'x") url(',
-        tint: "pink",
-        ratio: 0,
-        corner: 90,
-        edges: "x",
-      }),
-    ).toEqual({
-      ...border,
-      image: "",
-      tint: "",
-      ratio: 0.01,
-      corner: 50,
-      edges: "stretch",
-    });
+        image: "",
+        tint: "",
+        ratio: 0.01,
+        corner: 50,
+        edges: "stretch",
+      },
+    ]);
+  });
+
+  it("turns the one border saved before there could be several into a layer", () => {
+    const read = (border: object, own?: string[]) =>
+      parseDoc({
+        version: 4,
+        cards: [{ type: "note", component: "led-bar", own, style: { border } }],
+      })!.cards[0].style.borders;
+    // Not taken from the card, which follows the component in everything.
+    expect(read({ look: "solid", width: 3 })).toEqual(
+      BUILT_IN[0].style.borders,
+    );
+    const own = ["border"];
+    // A width of 0 meant none.
+    expect(read({ look: "solid", width: 0 }, own)).toEqual([]);
+    // Saved before borders had lights. Its side only placed a bar.
+    expect(read({ width: 2, color: LIGHT, side: "left" }, own)).toEqual([
+      { ...DEFAULT_BORDER, width: 2 },
+    ]);
+    expect(read({ look: "rgb", width: 2, side: "bottom" }, own)).toEqual([
+      { ...DEFAULT_BORDER, look: "rgb", width: 2 },
+    ]);
+    expect(read({ look: "bar", width: 4, side: "left" }, own)).toEqual([
+      { ...DEFAULT_BORDER, look: "rgb", width: 4, side: "left" },
+    ]);
+    expect(read({ look: "bar", width: 4 }, own)).toEqual([
+      { ...DEFAULT_BORDER, look: "rgb", width: 4, side: "bottom" },
+    ]);
+  });
+
+  it("shadows: keeps valid ones, repairs the rest", () => {
+    const read = (shadows: unknown) =>
+      parseDoc({ version: 4, cards: [{ type: "note", style: { shadows } }] })!
+        .cards[0].style.shadows;
+    const inner = {
+      type: "inner",
+      x: -3,
+      y: 4,
+      blur: 6,
+      color: "#30333c",
+      opacity: 50,
+    };
+    const bevel = {
+      type: "bevel",
+      size: 12,
+      light: "#ffffff",
+      dark: "#30333c",
+    };
+    expect(read([inner, bevel])).toEqual([inner, bevel]);
+    expect(read("x")).toEqual([]);
+    expect(read(Array(9).fill(bevel))).toHaveLength(MAX_SHADOWS);
+    expect(
+      read([
+        { ...inner, type: "glow", opacity: 0, blur: -1 },
+        { type: "bevel", size: "x", light: "pink" },
+      ]),
+    ).toEqual([{ ...inner, type: "drop", opacity: 1, blur: 0 }, DEFAULT_BEVEL]);
+  });
+
+  it("turns the one shadow saved before there could be several into a drop shadow", () => {
+    const read = (shadow: object, own?: string[]) =>
+      parseDoc({
+        version: 4,
+        cards: [
+          { type: "note", component: "jelly-glass", own, style: { shadow } },
+        ],
+      })!.cards[0].style.shadows;
+    const shadow = { x: 1, y: 2, blur: 3, color: "#30333c", opacity: 20 };
+    // Not taken from the card, which follows the component in everything.
+    expect(read(shadow)).toEqual(BUILT_IN[2].style.shadows);
+    const own = ["shadow"];
+    expect(read(shadow, own)).toEqual([{ type: "drop", ...shadow }]);
+    // An opacity of 0 meant none.
+    expect(read({ ...shadow, opacity: 0 }, own)).toEqual([]);
   });
 
   it("keeps the image of a border, even while the border has another look", () => {
     const style = (image: string, look: string) => ({
-      style: { fills: [], border: { look, image } },
+      style: { fills: [], borders: [{ look, image }] },
     });
     const doc = parseDoc({
-      version: 3,
+      version: 4,
       components: [{ id: "mine", name: "Mine", ...style("b1", "image") }],
       cards: [{ type: "note", ...style("b2", "solid") }],
     })!;
@@ -784,17 +875,24 @@ describe("parseDoc", () => {
     expect(frameIds(doc)).toEqual([]);
   });
 
-  it("reads the frame's border like a card's, and waits for its image", () => {
+  it("reads the frame's borders like a card's, and waits for their images", () => {
     const border = { look: "image", width: 30, image: "w1", glow: "x" };
-    const doc = parseDoc({ version: 3, frame: { border }, cards: [] })!;
-    expect(doc.frame.border).toEqual({
-      ...DEFAULT_STYLE.border,
+    const doc = parseDoc({
+      version: 4,
+      frame: { borders: [border, { ...border, image: "w2" }] },
+      cards: [],
+    })!;
+    expect(doc.frame.borders[0]).toEqual({
+      ...DEFAULT_BORDER,
       look: "image",
       width: 30,
       image: "w1",
     });
-    expect(imageIds(doc)).toEqual(["w1"]);
-    expect(frameIds(doc)).toEqual(["w1"]);
+    expect(imageIds(doc)).toEqual(["w1", "w2"]);
+    expect(frameIds(doc)).toEqual(["w1", "w2"]);
+    // Saved before there could be several.
+    const old = parseDoc({ version: 3, frame: { border }, cards: [] })!;
+    expect(old.frame.borders).toEqual([doc.frame.borders[0]]);
   });
 
   it("fill image: bad id, fit or position falls back to a valid value", () => {

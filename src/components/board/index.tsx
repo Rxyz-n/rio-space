@@ -63,7 +63,7 @@ export function Board({
   return (
     <main class="fixed inset-0 h-screen w-screen select-none">
       <Background fills={frame.fills} />
-      <FrameBorder border={frame.border} />
+      <FrameBorder borders={frame.borders} />
       <div
         ref={scroller}
         class={clsx(
@@ -74,7 +74,7 @@ export function Board({
         )}
         // Inside the frame's border, as a card's content is inside its own.
         style={{
-          inset: borderRoom(frame.border)
+          inset: borderRoom(frame.borders)
             .map((n) => `${n}px`)
             .join(" "),
         }}
