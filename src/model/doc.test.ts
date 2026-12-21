@@ -744,10 +744,11 @@ describe("parseDoc", () => {
       corner: 20,
       edges: "repeat",
       inset: 40,
+      visible: true,
     };
-    expect(read([border, { ...border, side: "all" }])).toEqual([
+    expect(read([border, { ...border, side: "all", visible: false }])).toEqual([
       border,
-      { ...border, side: "all" },
+      { ...border, side: "all", visible: false },
     ]);
     expect(read("x")).toEqual([]);
     expect(read(Array(9).fill(border))).toHaveLength(MAX_BORDERS);
@@ -826,12 +827,14 @@ describe("parseDoc", () => {
       blur: 6,
       color: "#30333c",
       opacity: 50,
+      visible: false,
     };
     const bevel = {
       type: "bevel",
       size: 12,
       light: "#ffffff",
       dark: "#30333c",
+      visible: true,
     };
     expect(read([inner, bevel])).toEqual([inner, bevel]);
     expect(read("x")).toEqual([]);
@@ -856,7 +859,9 @@ describe("parseDoc", () => {
     // Not taken from the card, which follows the component in everything.
     expect(read(shadow)).toEqual(BUILT_IN[2].style.shadows);
     const own = ["shadow"];
-    expect(read(shadow, own)).toEqual([{ type: "drop", ...shadow }]);
+    expect(read(shadow, own)).toEqual([
+      { type: "drop", ...shadow, visible: true },
+    ]);
     // An opacity of 0 meant none.
     expect(read({ ...shadow, opacity: 0 }, own)).toEqual([]);
   });

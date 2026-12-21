@@ -175,7 +175,8 @@ const SIDES = ["top", "right", "bottom", "left"] as const;
 /** How far borders push what is inside them in, on each side: top, right, bottom, left. They overlap, so the widest on a side counts. */
 export function borderRoom(borders: Border[]): Four {
   const room: Four = [0, 0, 0, 0];
-  for (const { look, width, inset, side } of borders) {
+  for (const { look, width, inset, side, visible } of borders) {
+    if (!visible) continue;
     const n = look === "image" ? (width * inset) / 100 : width;
     SIDES.forEach((s, i) => {
       if (look === "image" || side === "all" || side === s)
@@ -213,7 +214,7 @@ export function cardCss(
       (!cut &&
         s.shadows
           .flatMap((d) =>
-            d.type === "drop"
+            d.type === "drop" && d.visible
               ? [
                   `${d.x}px ${d.y}px ${d.blur}px ${withAlpha(d.color, d.opacity)}`,
                 ]

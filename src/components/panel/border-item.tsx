@@ -23,7 +23,7 @@ interface Props {
   onRemove: () => void;
 }
 
-/** One border in the panel: pick its look, reorder, delete, plus the fields for that look. */
+/** One border in the panel: pick its look, reorder, hide, delete, plus the fields for that look. */
 export function BorderItem({
   border,
   isTop,
@@ -54,6 +54,11 @@ export function BorderItem({
           label="Move border down"
           disabled={isBottom}
           onClick={() => onMove(-1)}
+        />
+        <IconButton
+          icon={border.visible ? "eye" : "eyeOff"}
+          label={`${border.visible ? "Hide" : "Show"} border`}
+          onClick={() => onChange({ ...border, visible: !border.visible })}
         />
         <IconButton icon="minus" label="Delete border" onClick={onRemove} />
       </div>

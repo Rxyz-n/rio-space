@@ -214,6 +214,12 @@ describe("borderRoom", () => {
     ).toEqual([2, 2, 8, 5]);
   });
 
+  it("leaves out hidden borders", () => {
+    expect(
+      borderRoom([border({ width: 2 }), border({ width: 8, visible: false })]),
+    ).toEqual([2, 2, 2, 2]);
+  });
+
   it("leaves the room inside", () => {
     expect(
       insideBorder({ W: 800, H: 600 }, [border({ width: 5, side: "top" })]),
@@ -239,6 +245,8 @@ describe("cardCss", () => {
     expect(cardCss({ ...style, shadows: [DEFAULT_BEVEL] }).boxShadow).toBe(
       "none",
     );
+    const hidden = { ...drop(8, 100), visible: false };
+    expect(cardCss({ ...style, shadows: [hidden] }).boxShadow).toBe("none");
   });
 
   it("leaves the drop shadows of a cut card to its outline", () => {

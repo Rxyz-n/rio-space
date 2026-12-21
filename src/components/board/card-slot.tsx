@@ -33,7 +33,9 @@ export function CardSlot({
   onSelect,
   onDragStart,
 }: Props) {
-  const { borders, cuts, radius, shadows, opacity } = card.style;
+  const { cuts, radius, opacity } = card.style;
+  const borders = card.style.borders.filter((b) => b.visible);
+  const shadows = card.style.shadows.filter((s) => s.visible);
   // A slanted marquee's band, cut where the card would be.
   const band =
     card.type === "marquee"

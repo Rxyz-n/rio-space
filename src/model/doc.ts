@@ -197,6 +197,7 @@ function cleanBorder(raw: unknown, old = false): Border {
     corner: num(border.corner, def.corner, 1, 50),
     edges: oneOf(border.edges, BORDER_EDGES, def.edges),
     inset: percent(border.inset, def.inset),
+    visible: border.visible !== false,
   };
 }
 
@@ -219,6 +220,7 @@ function cleanShadow(raw: unknown): Shadow {
       size: num(r.size, def.size, 1, 100),
       light: color(r.light, def.light),
       dark: color(r.dark, def.dark),
+      visible: r.visible !== false,
     };
   }
   const def = DEFAULT_SHADOW;
@@ -229,6 +231,7 @@ function cleanShadow(raw: unknown): Shadow {
     blur: num(r.blur, def.blur, 0, 200),
     color: color(r.color, def.color),
     opacity: num(r.opacity, def.opacity, 1, 100),
+    visible: r.visible !== false,
   };
 }
 
@@ -631,7 +634,7 @@ export const lookImageIds = (doc: Doc): string[] => {
 export const frameIds = (doc: Doc): string[] =>
   [doc.frame, ...doc.cards.map((c) => c.style)]
     .flatMap((s) => s.borders)
-    .filter((b) => b.look === "image" && b.image)
+    .filter((b) => b.look === "image" && b.visible && b.image)
     .map((b) => b.image);
 
 /** Ids of the images that show in these fills. */

@@ -6,11 +6,15 @@ import { Select } from "@/components/ui/select";
 import { DEFAULT_BEVEL, DEFAULT_SHADOW, SHADOW_TYPES } from "@/model/constants";
 import type { Shadow } from "@/model/types";
 
-/** Drop and inner shadows keep their numbers when switched; a bevel has its own. */
+/** Drop and inner shadows keep their numbers when switched; a bevel has its own. Hidden stays hidden. */
 const convert = (s: Shadow, type: Shadow["type"]): Shadow =>
   type === "bevel"
-    ? DEFAULT_BEVEL
-    : { ...(s.type === "bevel" ? DEFAULT_SHADOW : s), type };
+    ? { ...DEFAULT_BEVEL, visible: s.visible }
+    : {
+        ...(s.type === "bevel" ? DEFAULT_SHADOW : s),
+        type,
+        visible: s.visible,
+      };
 
 interface Props {
   shadow: Shadow;
@@ -23,7 +27,7 @@ interface Props {
   onRemove: () => void;
 }
 
-/** One shadow in the panel: pick its type, reorder, delete, plus the fields for that type. */
+/** One shadow in the panel: pick its type, reorder, hide, delete, plus the fields for that type. */
 export function ShadowItem({
   shadow,
   isTop,
@@ -54,6 +58,11 @@ export function ShadowItem({
           label="Move shadow down"
           disabled={isBottom}
           onClick={() => onMove(-1)}
+        />
+        <IconButton
+          icon={shadow.visible ? "eye" : "eyeOff"}
+          label={`${shadow.visible ? "Hide" : "Show"} shadow`}
+          onClick={() => onChange({ ...shadow, visible: !shadow.visible })}
         />
         <IconButton icon="minus" label="Delete shadow" onClick={onRemove} />
       </div>

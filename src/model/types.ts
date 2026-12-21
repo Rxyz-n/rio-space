@@ -110,6 +110,7 @@ export interface CastShadow {
   blur: number;
   color: string;
   opacity: number;
+  visible: boolean;
 }
 
 /** A raised rim along the inside of the card's edges, lit from the top left. */
@@ -120,6 +121,7 @@ export interface Bevel {
   /** Color of the edges facing up or left; those facing down or right take `dark`, the diagonal ones a mix of the two. */
   light: string;
   dark: string;
+  visible: boolean;
 }
 
 export type Shadow = CastShadow | Bevel;
@@ -147,6 +149,8 @@ export interface Border {
   edges: BorderEdges;
   /** How far the frame pushes the content in: percent of its width. Below 100, large corners can reach over the content. */
   inset: number;
+  /** Hidden, it is drawn nowhere and takes no room. */
+  visible: boolean;
 }
 
 /** The look of a card, kept separate so components can share it. */

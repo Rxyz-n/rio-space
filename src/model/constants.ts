@@ -382,6 +382,7 @@ export const DEFAULT_SHADOW: CastShadow = {
   blur: 24,
   color: DARK,
   opacity: 40,
+  visible: true,
 };
 
 /** As drawn on the cut cards: the diagonal edges get #d8dadf, between the two. */
@@ -390,6 +391,7 @@ export const DEFAULT_BEVEL: Bevel = {
   size: 9,
   light: "#fafbfc",
   dark: "#b6b9c1",
+  visible: true,
 };
 
 /** A new border. */
@@ -412,6 +414,7 @@ export const DEFAULT_BORDER: Border = {
   corner: 30,
   edges: "stretch",
   inset: 100,
+  visible: true,
 };
 
 export const DEFAULT_FRAME: Frame = {
@@ -503,10 +506,66 @@ export const BUILT_IN: Component[] = [
           blur: 16,
           color: "#5a6f84",
           opacity: 45,
+          visible: true,
         },
       ],
       blur: 6,
       padding: [16, 20, 16, 20],
+      text: { ...DEFAULT_STYLE.text, color: DARK },
+    },
+  },
+  {
+    id: "armor-plate",
+    name: "Armor plate",
+    // The tall cut card, lit from the top left: a rim, a light shadow up and left, a dark one down and right, and a dark line, thicker on the far sides.
+    style: {
+      ...DEFAULT_STYLE,
+      fills: [
+        {
+          type: "gradient",
+          shape: "linear",
+          angle: 160,
+          stops: [
+            { color: "#eceef1", opacity: 100, at: 0 },
+            { color: "#e1e3e7", opacity: 100, at: 100 },
+          ],
+          opacity: 100,
+          visible: true,
+        },
+      ],
+      borders: [
+        { ...DEFAULT_BORDER, width: 1.25, color: "#30333c" },
+        { ...DEFAULT_BORDER, width: 2, color: "#30333c", side: "bottom" },
+        { ...DEFAULT_BORDER, width: 2, color: "#30333c", side: "right" },
+      ],
+      radius: [5, 5, 5, 5],
+      cuts: [
+        { type: "corner", corner: "topLeft", size: 24 },
+        { type: "corner", corner: "bottomLeft", size: 24 },
+        { type: "recess", side: "left", from: 30, to: 70, depth: 5 },
+        { type: "notch", side: "bottom", at: 50, width: 52, depth: 6 },
+      ],
+      shadows: [
+        {
+          ...DEFAULT_SHADOW,
+          x: -6,
+          y: -6,
+          blur: 10,
+          color: "#fafbfc",
+          opacity: 90,
+        },
+        {
+          ...DEFAULT_SHADOW,
+          x: 6,
+          y: 6,
+          blur: 10,
+          color: "#1f2129",
+          opacity: 45,
+        },
+        DEFAULT_BEVEL,
+      ],
+      // The rim, then room.
+      padding: [24, 24, 24, 24],
       text: { ...DEFAULT_STYLE.text, color: DARK },
     },
   },

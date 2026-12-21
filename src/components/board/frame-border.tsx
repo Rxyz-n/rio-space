@@ -12,7 +12,8 @@ const layer = (border: Border): Bordered => ({
 });
 
 /** The frame's borders, along the edges of the window. Go over the background and under the cards, whose area keeps inside them. */
-export function FrameBorder({ borders }: Props) {
+export function FrameBorder(props: Props) {
+  const borders = props.borders.filter((b) => b.visible);
   if (!borders.length) return null;
   return (
     <div class="pointer-events-none absolute inset-0">
