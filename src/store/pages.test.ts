@@ -81,6 +81,8 @@ const withImage = (image: string): Doc => {
         x: 50,
         y: 50,
         blur: 0,
+        scale: 100,
+        contrast: 100,
         opacity: 100,
         visible: true,
       },

@@ -28,11 +28,13 @@ export interface Gradient {
   stops: Stop[];
 }
 export type ImageFit = "fill" | "fit" | "tile";
+/** A drawing repeated all over: dots, slanted lines, lines across like an old screen, or film grain. */
+export type PatternKind = "dots" | "lines" | "scan" | "grain";
 export type Fill = FillBase &
   (
     | { type: "color"; color: string }
     | ({ type: "gradient" } & Gradient)
-    /** image: image id in images.ts, '' when none is chosen. x, y: position in percent, 50 is centered; unused by "tile". */
+    /** image: image id in images.ts, '' when none is chosen. x, y: position in percent, 50 is centered; unused by "tile". scale: size in percent, at least 100 for "fill"; also where "fill" and "fit" grow from. contrast: in percent, 100 leaves the image as it is. */
     | {
         type: "image";
         image: string;
@@ -40,7 +42,11 @@ export type Fill = FillBase &
         x: number;
         y: number;
         blur: number;
+        scale: number;
+        contrast: number;
       }
+    /** scale: size of the drawing in percent. */
+    | { type: "pattern"; pattern: PatternKind; color: string; scale: number }
   );
 export type ImageFill = Extract<Fill, { type: "image" }>;
 

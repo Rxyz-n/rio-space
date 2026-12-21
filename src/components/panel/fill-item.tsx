@@ -3,7 +3,14 @@ import { FieldGroup } from "@/components/ui/field-group";
 import { IconButton } from "@/components/ui/icon-button";
 import { NumberField } from "@/components/ui/number-field";
 import { Select } from "@/components/ui/select";
-import { DARK, IMAGE_FITS, LIGHT } from "@/model/constants";
+import {
+  DARK,
+  IMAGE_FITS,
+  LIGHT,
+  MAX_SCALE,
+  MIN_SCALE,
+  PATTERNS,
+} from "@/model/constants";
 import type { Fill } from "@/model/types";
 import { CARD_SIDE } from "@/services/images";
 import { clsx } from "@/utils";
@@ -14,17 +21,20 @@ const TYPES: Record<Fill["type"], string> = {
   color: "Color",
   gradient: "Gradient",
   image: "Image",
+  pattern: "Pattern",
 };
 
 const convert = (f: Fill, type: Fill["type"]): Fill => {
   const { opacity, visible } = f;
   const color =
-    f.type === "color"
+    f.type === "color" || f.type === "pattern"
       ? f.color
       : f.type === "gradient"
         ? f.stops[0].color
         : DARK;
   if (type === "color") return { type, color, opacity, visible };
+  if (type === "pattern")
+    return { type, pattern: "dots", color, scale: 100, opacity, visible };
   if (type === "gradient")
     return {
       type,
@@ -45,6 +55,8 @@ const convert = (f: Fill, type: Fill["type"]): Fill => {
     x: 50,
     y: 50,
     blur: 0,
+    scale: 100,
+    contrast: 100,
     opacity: 100,
     visible,
   };
@@ -120,7 +132,15 @@ export function FillItem({
               label="Image fit"
               value={fill.fit}
               options={IMAGE_FITS}
-              onChange={(fit) => onChange({ ...fill, fit })}
+              onChange={(fit) =>
+                onChange({
+                  ...fill,
+                  fit,
+                  // "fill" can't be smaller than the card.
+                  scale:
+                    fit === "fill" ? Math.max(100, fill.scale) : fill.scale,
+                })
+              }
             />
             {fill.fit !== "tile" && (
               <>
@@ -146,6 +166,48 @@ export function FillItem({
               max={100}
               value={fill.blur}
               onChange={(blur) => onChange({ ...fill, blur }, "blur")}
+            />
+            {/* Not for pictures: moving between pictures goes by their position alone. */}
+            {!picture && (
+              <NumberField
+                tag="Scale %"
+                label="Scale: size of the image"
+                min={fill.fit === "fill" ? 100 : MIN_SCALE}
+                max={MAX_SCALE}
+                value={fill.scale}
+                onChange={(scale) => onChange({ ...fill, scale }, "scale")}
+              />
+            )}
+            <NumberField
+              tag="Contrast %"
+              label="Contrast: less brings the lightest and darkest parts closer"
+              max={200}
+              value={fill.contrast}
+              onChange={(contrast) =>
+                onChange({ ...fill, contrast }, "contrast")
+              }
+            />
+          </>
+        ) : fill.type === "pattern" ? (
+          <>
+            <Select
+              label="Pattern"
+              value={fill.pattern}
+              options={PATTERNS}
+              onChange={(pattern) => onChange({ ...fill, pattern })}
+            />
+            <NumberField
+              tag="Scale %"
+              label="Scale: size of the pattern"
+              min={MIN_SCALE}
+              max={MAX_SCALE}
+              value={fill.scale}
+              onChange={(scale) => onChange({ ...fill, scale }, "scale")}
+            />
+            <ColorField
+              label="Pattern color"
+              value={fill.color}
+              onChange={(color) => onChange({ ...fill, color }, "color")}
             />
           </>
         ) : fill.type === "color" ? (

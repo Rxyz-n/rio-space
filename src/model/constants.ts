@@ -20,6 +20,7 @@ import type {
   LinkLook,
   LogoColor,
   Overflow,
+  PatternKind,
   PicturesEvery,
   PicturesLook,
   ProgressLook,
@@ -72,6 +73,15 @@ export const IMAGE_FITS: Record<ImageFit, string> = {
   fit: "Fit",
   tile: "Tile",
 };
+export const PATTERNS: Record<PatternKind, string> = {
+  dots: "Dots",
+  lines: "Lines",
+  scan: "Scanlines",
+  grain: "Grain",
+};
+/** Smallest and largest image or pattern scale, percent. */
+export const MIN_SCALE = 10;
+export const MAX_SCALE = 400;
 export const GRADIENT_SHAPES: Record<Gradient["shape"], string> = {
   linear: "Linear",
   radial: "Radial",
@@ -281,6 +291,8 @@ export const newPicture = (image: string): ImageFill => ({
   x: 50,
   y: 25,
   blur: 0,
+  scale: 100,
+  contrast: 100,
   opacity: 100,
   visible: true,
 });

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { DEFAULT_STYLE, solid } from "@/model/constants";
 import type { Fill } from "@/model/types";
-import { fillsCss, frameCss, tintCss } from "./style";
+import { fillCss, fillsCss, frameCss, patternCss, tintCss } from "./style";
 
 const base = { opacity: 100, visible: true };
 const image: Fill = {
@@ -13,6 +13,8 @@ const image: Fill = {
   x: 50,
   y: 50,
   blur: 0,
+  scale: 100,
+  contrast: 100,
 };
 
 describe("fillsCss", () => {
@@ -43,6 +45,90 @@ describe("fillsCss", () => {
       css,
     );
     expect(fillsCss([solid("#112233"), { ...image, image: "" }])).toBe(css);
+  });
+});
+
+describe("fillCss: image", () => {
+  it("is as before at 100% scale and contrast", () => {
+    expect(fillCss({ ...image, blur: 4 }, "a.png")).toEqual({
+      background: 'url("a.png") 50% 50% / cover no-repeat',
+      inset: "-8px",
+      filter: "blur(4px)",
+      opacity: 1,
+    });
+  });
+
+  it("grows from its position, keeping the blur and covering the card", () => {
+    const css = fillCss(
+      { ...image, x: 20, y: 30, scale: 200, blur: 4 },
+      "a.png",
+    );
+    expect(css).toMatchObject({
+      transform: "scale(2)",
+      transformOrigin: "20% 30%",
+      filter: "blur(2px)",
+    });
+    // "fill" smaller than the card would leave it uncovered.
+    expect(fillCss({ ...image, scale: 50 }, "a.png").transform).toBeUndefined();
+    expect(
+      fillCss({ ...image, fit: "fit", scale: 50 }, "a.png").transform,
+    ).toBe("scale(0.5)");
+  });
+
+  it("resizes tiles by drawing the layer smaller, then scaling it from its corner", () => {
+    expect(
+      fillCss({ ...image, fit: "tile", scale: 50, blur: 2 }, "a.png"),
+    ).toMatchObject({
+      background: 'url("a.png") 8px 8px / auto repeat',
+      inset: "-4px auto auto -4px",
+      width: "calc((100% + 8px) / 0.5)",
+      height: "calc((100% + 8px) / 0.5)",
+      transform: "scale(0.5)",
+      transformOrigin: "0 0",
+      filter: "blur(4px)",
+    });
+  });
+
+  it("adds contrast to the filter", () => {
+    expect(fillCss({ ...image, contrast: 60 }, "a.png").filter).toBe(
+      "contrast(60%)",
+    );
+    expect(fillCss({ ...image, blur: 3, contrast: 150 }, "a.png").filter).toBe(
+      "blur(3px) contrast(150%)",
+    );
+  });
+});
+
+describe("patternCss", () => {
+  const dots: Fill & { type: "pattern" } = {
+    ...base,
+    type: "pattern",
+    pattern: "dots",
+    color: "#112233",
+    scale: 100,
+  };
+
+  it("draws in the pattern's color, at the given strength", () => {
+    expect(patternCss({ ...dots, pattern: "lines" }, 0.4)).toBe(
+      "repeating-linear-gradient(135deg, #11223366 0 1px, transparent 1px 4px)",
+    );
+  });
+
+  it("scales the drawing", () => {
+    expect(patternCss({ ...dots, scale: 200 })).toBe(
+      "radial-gradient(circle, #112233ff 0 2.2px, transparent 3.2px) 0 0 / 10px 10px, radial-gradient(circle, #112233ff 0 2.2px, transparent 3.2px) 5px 5px / 10px 10px",
+    );
+    expect(patternCss({ ...dots, pattern: "grain", scale: 50 })).toMatch(
+      /^url\("data:image\/svg\+xml,.+"\) 0 0 \/ 120px 120px$/,
+    );
+  });
+
+  it("goes into the background a tab shows before the page loads", () => {
+    expect(
+      fillsCss([solid("#445566"), { ...dots, pattern: "scan", opacity: 20 }]),
+    ).toBe(
+      "repeating-linear-gradient(#11223333 0 1px, transparent 1px 3px), linear-gradient(#445566ff 0 0)",
+    );
   });
 });
 

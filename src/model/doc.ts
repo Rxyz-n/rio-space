@@ -29,10 +29,13 @@ import {
   LOGO_COLORS,
   MAX_FILLS,
   MAX_NAME,
+  MAX_SCALE,
   MAX_STOPS,
   MIN_PX,
+  MIN_SCALE,
   newPicture,
   OVERFLOWS,
+  PATTERNS,
   PICTURES_EVERY,
   PICTURES_LOOKS,
   PROGRESS_LOOKS,
@@ -117,6 +120,8 @@ const cleanImage = (r: Obj): ImageFill => ({
   x: percent(r.x, 50),
   y: percent(r.y, 50),
   blur: num(r.blur, 0, 0, 100),
+  scale: num(r.scale, 100, MIN_SCALE, MAX_SCALE),
+  contrast: num(r.contrast, 100, 0, 200),
   ...cleanBase(r),
 });
 
@@ -128,6 +133,16 @@ function cleanFills(raw: unknown, def: Fill[]): Fill[] {
     if (r.type === "color")
       return [{ type: "color", color: color(r.color, DARK), ...base }];
     if (r.type === "image") return [cleanImage(r)];
+    if (r.type === "pattern")
+      return [
+        {
+          type: "pattern",
+          pattern: oneOf(r.pattern, PATTERNS, "dots"),
+          color: color(r.color, DARK),
+          scale: num(r.scale, 100, MIN_SCALE, MAX_SCALE),
+          ...base,
+        },
+      ];
     if (r.type !== "gradient") return [];
     return [
       {
