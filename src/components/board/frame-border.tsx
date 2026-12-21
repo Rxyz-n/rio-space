@@ -9,12 +9,7 @@ interface Props {
 /** The frame's border, along the edges of the window. Goes over the background and under the cards, whose area keeps inside it. */
 export function FrameBorder({ border }: Props) {
   if (!border.width) return null;
-  const look: Bordered = {
-    border,
-    radius: [0, 0, 0, 0],
-    corner: "round",
-    opacity: 100,
-  };
+  const look: Bordered = { border, radius: [0, 0, 0, 0], opacity: 100 };
   const lights = border.look === "rgb" || border.look === "bar";
   return (
     <div class="pointer-events-none absolute inset-0">

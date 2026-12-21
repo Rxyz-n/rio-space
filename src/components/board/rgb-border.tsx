@@ -45,7 +45,7 @@ interface RingProps {
 
 /** Lights all around a card. Goes after the card's box: frosted glass blurs whatever is behind it. */
 export function RgbRing({ card, extra = 0 }: RingProps) {
-  const { border, radius, corner, opacity } = card;
+  const { border, radius, opacity } = card;
   return (
     <div
       class="pointer-events-none absolute inset-0 border-solid border-transparent [mask:linear-gradient(var(--color-shade)_0_0)_padding-box_exclude,linear-gradient(var(--color-shade)_0_0)_border-box]"
@@ -53,7 +53,6 @@ export function RgbRing({ card, extra = 0 }: RingProps) {
         opacity: opacity / 100,
         borderWidth: `${border.width + extra}px`,
         borderRadius: radius.map((r) => `${r}px`).join(" "),
-        cornerShape: corner,
         background: `conic-gradient(from 210deg, ${stopsCss(loopStops(border.stops))}) border-box`,
       }}
     />

@@ -1,5 +1,3 @@
-import type { ComponentChildren } from "preact";
-
 import { FieldGrid } from "@/components/ui/field-grid";
 import type { IconName } from "@/components/ui/icon";
 import { Icon } from "@/components/ui/icon";
@@ -39,8 +37,6 @@ interface Props {
   onChange: (value: Four, key: string) => void;
   /** See Section. */
   onReset?: () => void;
-  /** More fields, after the four. */
-  children?: ComponentChildren;
 }
 
 /** Four numbers, one per side or corner, with a lock to change them together. */
@@ -51,7 +47,6 @@ export function FourSection({
   value,
   onChange,
   onReset,
-  children,
 }: Props) {
   const [locked, setLocked] = useUi(lockKey, true);
   return (
@@ -81,7 +76,6 @@ export function FourSection({
             }
           />
         ))}
-        {children}
       </FieldGrid>
     </Section>
   );

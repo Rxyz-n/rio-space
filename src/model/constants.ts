@@ -7,7 +7,6 @@ import type {
   CardType,
   ClockFace,
   Component,
-  CornerShape,
   CountdownLook,
   Fill,
   FocusLook,
@@ -86,14 +85,6 @@ export const MAX_SCALE = 400;
 export const GRADIENT_SHAPES: Record<Gradient["shape"], string> = {
   linear: "Linear",
   radial: "Radial",
-};
-/** Chrome before 139 shows every one as round. */
-export const CORNER_SHAPES: Record<CornerShape, string> = {
-  round: "Round",
-  squircle: "Smooth",
-  bevel: "Cut",
-  notch: "Notch",
-  scoop: "Scoop",
 };
 export const OVERFLOWS: Record<Overflow, string> = {
   clip: "Clip content",
@@ -341,7 +332,6 @@ export const DEFAULT_STYLE: Style = {
   opacity: 100,
   border: DEFAULT_BORDER,
   radius: [0, 0, 0, 0],
-  corner: "round",
   shadow: { x: 0, y: 8, blur: 24, color: DARK, opacity: 0 },
   blur: 0,
   padding: [12, 12, 12, 12],

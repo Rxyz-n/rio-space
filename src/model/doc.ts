@@ -10,7 +10,6 @@ import {
   BORDER_SIDES,
   BUILT_IN,
   CLOCK_FACES,
-  CORNER_SHAPES,
   COUNTDOWN_LOOKS,
   DARK,
   DEFAULT_BORDER,
@@ -208,7 +207,6 @@ function cleanStyle(raw: unknown): Style {
     opacity: percent(r.opacity, def.opacity),
     border: cleanBorder(r.border),
     radius: four(r.radius, def.radius),
-    corner: oneOf(r.corner, CORNER_SHAPES, def.corner),
     shadow: {
       x: num(shadow.x, def.shadow.x, -200, 200),
       y: num(shadow.y, def.shadow.y, -200, 200),

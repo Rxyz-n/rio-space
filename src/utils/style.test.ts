@@ -150,7 +150,6 @@ describe("frameCss", () => {
     expect(frameCss(style, "frame.svg")).toEqual({
       opacity: 1,
       borderRadius: "0px 0px 0px 0px",
-      cornerShape: "round",
       borderImage: 'url("frame.svg") 30% 30% / 48px stretch',
     });
   });
