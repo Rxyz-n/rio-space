@@ -56,9 +56,32 @@ it("the text color and the accent color change apart", async () => {
 
 it("a place typed for a card that undo has just removed is dropped", async () => {
   const { duplicate, setRect, undo, getDoc, canRedo } = await open();
-  const copy = duplicate(card);
+  const [copy] = duplicate([card]);
   undo();
   setRect(copy, { x: 50 }, "x");
   expect(getDoc().cards).toEqual([card]);
   expect(canRedo()).toBe(true);
+});
+
+it("cards moved together stop as a whole at the top left edge", async () => {
+  const { duplicate, moveCards, getDoc } = await open();
+  const [copy] = duplicate([card]);
+  const ids = [card.id, copy];
+  moveCards(ids, (box) => ({ x: box.x - 1000, y: box.y + 10 }));
+  // The clock was at 0, 0: it may go no further left than its last 24px.
+  expect(getDoc().cards.map(({ x, y }) => [x, y])).toEqual([
+    [24 - 300, 10],
+    [24 - 300 + 24, 34],
+  ]);
+});
+
+it("moving cards by the keyboard is one undo step", async () => {
+  const { duplicate, moveCards, undo, getDoc } = await open();
+  const [copy] = duplicate([card]);
+  const ids = [card.id, copy];
+  for (let i = 0; i < 3; i++)
+    moveCards(ids, (box) => ({ x: box.x + 10 }), "nudge");
+  expect(getDoc().cards.map((c) => c.x)).toEqual([30, 54]);
+  undo();
+  expect(getDoc().cards.map((c) => c.x)).toEqual([0, 24]);
 });

@@ -1,8 +1,19 @@
 import { follow } from "@/layout/follow";
-import { freeSpot, reachable, rectOf, sameRect } from "@/layout/place";
+import {
+  boundsOf,
+  freeSpot,
+  reachable,
+  rectOf,
+  sameRect,
+} from "@/layout/place";
 import type { Part } from "@/model/component";
 import { ownParts, takeParts } from "@/model/component";
-import { DEFAULT_DATA, DEFAULT_SIZE, newPicture } from "@/model/constants";
+import {
+  DEFAULT_DATA,
+  DEFAULT_SIZE,
+  KEEP_PX,
+  newPicture,
+} from "@/model/constants";
 import { createCard } from "@/model/templates";
 import type {
   Card,
@@ -39,15 +50,20 @@ export function addCard(
   return card.id;
 }
 
-export function duplicate(card: Card): string {
-  const id = newId();
-  const copy = { ...card, id, x: card.x + 24, y: card.y + 24 };
-  commit((d) => ({ ...d, cards: [...d.cards, copy] }));
-  return id;
+/** Copies the cards a little lower and to the right. Returns the ids of the copies. */
+export function duplicate(cards: Card[]): string[] {
+  const copies = cards.map((c) => ({
+    ...c,
+    id: newId(),
+    x: c.x + 24,
+    y: c.y + 24,
+  }));
+  commit((d) => ({ ...d, cards: [...d.cards, ...copies] }));
+  return copies.map((c) => c.id);
 }
 
-export const remove = (id: string) =>
-  commit((d) => ({ ...d, cards: d.cards.filter((c) => c.id !== id) }));
+export const remove = (ids: string[]) =>
+  commit((d) => ({ ...d, cards: d.cards.filter((c) => !ids.includes(c.id)) }));
 
 /** Puts a card at a place, px. */
 export const setRect = (id: string, patch: Partial<Rect>, key = "") =>
@@ -63,9 +79,28 @@ export const setRect = (id: string, patch: Partial<Rect>, key = "") =>
     };
   }, key && `${id}.${key}`);
 
-/** Moves a card with the keyboard. */
-export const nudge = ({ id, x, y }: Card, dx: number, dy: number) =>
-  setRect(id, { x: x + dx, y: y + dy }, "nudge");
+/** Moves cards together, to where `to` puts the box around them. They all stay reachable: the group stops as a whole rather than lose its shape. */
+export const moveCards = (
+  ids: string[],
+  to: (box: Rect) => Partial<Rect>,
+  key = "",
+) =>
+  commit((d) => {
+    const group = d.cards.filter((c) => ids.includes(c.id));
+    // Undo took them away while their place was being typed.
+    if (!group.length) return d;
+    const box = boundsOf(group);
+    const { x = box.x, y = box.y } = to(box);
+    const dx = Math.max(x - box.x, ...group.map((c) => KEEP_PX - c.w - c.x));
+    const dy = Math.max(y - box.y, ...group.map((c) => KEEP_PX - c.h - c.y));
+    if (!dx && !dy) return d;
+    return {
+      ...d,
+      cards: d.cards.map((c) =>
+        ids.includes(c.id) ? { ...c, x: c.x + dx, y: c.y + dy } : c,
+      ),
+    };
+  }, key && `${ids.join()}.${key}`);
 
 const editCard = (id: string, edit: (c: Card) => Card, key = "") =>
   commit((d) => {

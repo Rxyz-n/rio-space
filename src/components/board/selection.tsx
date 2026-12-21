@@ -1,3 +1,4 @@
+import { boundsOf } from "@/layout/place";
 import type { Handle } from "@/layout/snap";
 import type { Rect } from "@/model/types";
 import { clsx } from "@/utils";
@@ -20,19 +21,14 @@ const HANDLES: Record<Handle, string> = {
 
 interface Props {
   rect: Rect;
-  /** Slides to a new place together with the card. */
-  glide: boolean;
   onResizeStart: (e: PointerEvent, handle: Handle) => void;
 }
 
 /** Outline around the selected card, with its resize handles. */
-export function Selection({ rect, glide, onResizeStart }: Props) {
+export function Selection({ rect, onResizeStart }: Props) {
   return (
     <div
-      class={clsx(
-        "selection pointer-events-none absolute z-2000 outline-2 outline-accent",
-        glide && "glide",
-      )}
+      class="selection pointer-events-none absolute z-2000 outline-2 outline-accent"
       style={px(rect)}
     >
       {Object.entries(HANDLES).map(([h, place]) => (
@@ -43,5 +39,33 @@ export function Selection({ rect, glide, onResizeStart }: Props) {
         />
       ))}
     </div>
+  );
+}
+
+interface GroupProps {
+  rects: Rect[];
+  /** How far the group is being dragged: the outlines slide on their layers, as the cards do. */
+  shift: { x: number; y: number };
+}
+
+/** Thin outlines around a group of selected cards, and one around them all. No resize handles: a group only moves. Each on a layer of its own: while a box drawn on the frame grows the group, they change without painting the cards under them again. */
+export function GroupSelection({ rects, shift }: GroupProps) {
+  const outline = (rect: Rect, width: string) => (
+    <div
+      class={clsx(
+        "selection pointer-events-none absolute z-2000 outline-accent will-change-transform",
+        width,
+      )}
+      style={{
+        ...px(rect),
+        transform: `translate(${shift.x}px, ${shift.y}px)`,
+      }}
+    />
+  );
+  return (
+    <>
+      {rects.map((r) => outline(r, "outline-1"))}
+      {outline(boundsOf(rects), "outline-2")}
+    </>
   );
 }

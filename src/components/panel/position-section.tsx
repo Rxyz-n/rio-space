@@ -8,12 +8,10 @@ import { setRect, toLayer } from "@/store/actions";
 
 interface Props {
   card: Card;
-  /** Called after each change. */
-  onPlace: () => void;
 }
 
 /** Place and size, in px, and which cards it covers. */
-export function PositionSection({ card, onPlace }: Props) {
+export function PositionSection({ card }: Props) {
   const { id } = card;
   const field = (axis: keyof Rect, name: string, min: number) => (
     <NumberField
@@ -22,10 +20,7 @@ export function PositionSection({ card, onPlace }: Props) {
       min={min}
       max={FAR_PX}
       value={card[axis]}
-      onChange={(n) => {
-        setRect(id, { [axis]: n }, axis);
-        onPlace();
-      }}
+      onChange={(n) => setRect(id, { [axis]: n }, axis)}
     />
   );
   return (

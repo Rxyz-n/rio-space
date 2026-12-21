@@ -19,8 +19,6 @@ interface Props {
   z: number;
   editing: boolean;
   dragging: boolean;
-  /** Slides to a new place. Off while moved by keyboard or from the properties panel, or it would lag behind. */
-  glide: boolean;
   onSelect: () => void;
   onDragStart: (e: PointerEvent) => void;
 }
@@ -32,7 +30,6 @@ export function CardSlot({
   z,
   editing,
   dragging,
-  glide,
   onSelect,
   onDragStart,
 }: Props) {
@@ -60,15 +57,24 @@ export function CardSlot({
         // Only the box catches the pointer, not what is cut off by its rounded corners.
         "slot pointer-events-none absolute",
         editing && clsx(EDITABLE, "hover:after:outline"),
-        dragging
-          ? "dragging cursor-grabbing"
-          : editing && clsx("cursor-grab", glide && "glide"),
+        dragging ? "dragging cursor-grabbing" : editing && "cursor-grab",
       )}
-      style={{ ...px(rect), zIndex: z }}
+      style={{
+        ...px(dragging ? { ...rect, x: card.x, y: card.y } : rect),
+        // While dragged it slides on a layer of its own instead: moving it by left and top would paint it again at every step, which lags with many cards.
+        ...(dragging && {
+          transform: `translate(${rect.x - card.x}px, ${rect.y - card.y}px)`,
+          willChange: "transform",
+        }),
+        zIndex: z,
+      }}
       tabIndex={editing ? 0 : undefined}
       role={editing ? "button" : undefined}
       aria-label={editing ? CARD_NAMES[card.type] : undefined}
-      onFocus={() => editing && onSelect()}
+      // Only from the keyboard: a press is handled by the drag, and may be adding the card to a group.
+      onFocus={(e) =>
+        editing && e.currentTarget.matches(":focus-visible") && onSelect()
+      }
       onPointerDown={editing ? onDragStart : undefined}
     >
       {lights && border.width > 0 && border.glow > 0 && (

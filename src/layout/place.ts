@@ -6,8 +6,20 @@ export const rectOf = ({ x, y, w, h }: Rect): Rect => ({ x, y, w, h });
 export const sameRect = (a: Rect, b: Rect) =>
   a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
 
-const overlaps = (a: Rect, b: Rect) =>
+export const overlaps = (a: Rect, b: Rect) =>
   a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+/** The smallest box around them all. */
+export function boundsOf(rects: Rect[]): Rect {
+  const x = Math.min(...rects.map((r) => r.x));
+  const y = Math.min(...rects.map((r) => r.y));
+  return {
+    x,
+    y,
+    w: Math.max(...rects.map((r) => r.x + r.w)) - x,
+    h: Math.max(...rects.map((r) => r.y + r.h)) - y,
+  };
+}
 
 /** The frame scrolls right and down only, so part of a card must stay past its left and top edges. */
 export const reachable = (r: Rect): Rect => ({

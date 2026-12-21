@@ -21,6 +21,7 @@ export const SHORTCUTS = {
   /** Deselects the card, or leaves edit mode when none is selected. */
   back: { keys: ["Escape"] },
   cancelDrag: { keys: ["Escape"], shift: "any" },
+  selectAll: { keys: ["a"], mod: true },
   duplicate: { keys: ["d"], mod: true },
   delete: { keys: ["Delete", "Backspace"] },
   /** Farther with Shift. */

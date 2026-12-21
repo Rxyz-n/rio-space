@@ -1,12 +1,12 @@
 import type { RefObject } from "preact";
 import { useState } from "preact/hooks";
 
-import { rectOf, sameRect } from "@/layout/place";
+import { boundsOf, rectOf, sameRect } from "@/layout/place";
 import type { Guide, Handle, Snapped } from "@/layout/snap";
 import { resizeRect, snapMove, snapResize } from "@/layout/snap";
 import { KEEP_PX } from "@/model/constants";
 import type { Card, Doc, Rect } from "@/model/types";
-import { setRect } from "@/store/actions";
+import { moveCards, setRect } from "@/store/actions";
 import { clamp } from "@/utils";
 import { useDrag } from "./use-drag";
 
@@ -22,11 +22,10 @@ function edgePush(pointer: number, start: number, size: number) {
 }
 
 interface Drag {
-  id: string;
-  /** Where the card is now, and will be after the drop. */
-  rect: Rect;
+  /** Where each dragged card is now, and will be after the drop. */
+  rects: Map<string, Rect>;
   guides: Guide[];
-  /** From the frame's corner to the farthest the card has been. The scroll area only grows during a drag: shrinking would scroll the frame under the user's hand. */
+  /** From the frame's corner to the farthest the cards have been. The scroll area only grows during a drag: shrinking would scroll the frame under the user's hand. */
   reach: Rect;
 }
 
@@ -35,27 +34,46 @@ interface Options {
   W: number;
   H: number;
   scroller: RefObject<HTMLDivElement | null>;
-  onSelect: (id: string) => void;
+  selected: string[];
+  onSelect: (ids: string[]) => void;
 }
 
-/** Drags and resizes cards; written to the layout on release, as one undo step. */
-export function useCardDrag({ doc, W, H, scroller, onSelect }: Options) {
+/** Drags and resizes cards; written to the layout on release, as one undo step. A card of a selected group moves the whole group. */
+export function useCardDrag({
+  doc,
+  W,
+  H,
+  scroller,
+  selected,
+  onSelect,
+}: Options) {
   const start = useDrag();
   const [drag, setDrag] = useState<Drag | null>(null);
 
   function begin(e: PointerEvent, card: Card, handle: Handle | null) {
-    onSelect(card.id);
+    const group =
+      !handle && selected.length > 1 && selected.includes(card.id)
+        ? doc.cards.filter((c) => selected.includes(c.id))
+        : [card];
+    if (group.length === 1) onSelect([card.id]);
+    const ids = group.map((c) => c.id);
 
     const box = scroller.current!;
     const from = { x: box.scrollLeft, y: box.scrollTop };
-    const origin = rectOf(card);
+    const origin = boundsOf(group);
+    // Each card keeps part of itself on screen, so the group stops as a whole.
+    const least = {
+      x: Math.max(...group.map((c) => KEEP_PX - c.w - c.x)),
+      y: Math.max(...group.map((c) => KEEP_PX - c.h - c.y)),
+    };
     const around = {
-      others: doc.cards.filter((c) => c.id !== card.id),
+      others: doc.cards.filter((c) => !ids.includes(c.id)),
       frame: doc.frame,
       size: { W, H },
     };
     let pointer = { x: e.clientX, y: e.clientY };
     let current: Snapped | null = null;
+    let rects = new Map<string, Rect>();
     let reach = { x: 0, y: 0, w: 0, h: 0 };
     let lastTime = performance.now();
 
@@ -74,13 +92,21 @@ export function useCardDrag({ doc, W, H, scroller, onSelect }: Options) {
             },
             around,
           );
-      const { x, y, w, h } = current.rect;
+      if (handle) rects = new Map([[card.id, current.rect]]);
+      else {
+        const mx = Math.max(current.rect.x - origin.x, least.x);
+        const my = Math.max(current.rect.y - origin.y, least.y);
+        rects = new Map(
+          group.map((c) => [c.id, { ...rectOf(c), x: c.x + mx, y: c.y + my }]),
+        );
+      }
+      const { x, y, w, h } = boundsOf([...rects.values()]);
       reach = {
         ...reach,
         w: Math.max(reach.w, x + w),
         h: Math.max(reach.h, y + h),
       };
-      setDrag({ id: card.id, ...current, reach });
+      setDrag({ rects, guides: current.guides, reach });
     };
     const autoScroll = (time: number) => {
       const step = (SCROLL_PX_PER_S * (time - lastTime)) / 1000;
@@ -99,8 +125,16 @@ export function useCardDrag({ doc, W, H, scroller, onSelect }: Options) {
         update();
       },
       onDrop() {
-        if (current && !sameRect(current.rect, origin))
-          setRect(card.id, current.rect);
+        // A press on a card of the group, without moving it, selects that card alone.
+        if (!current) return group.length > 1 && onSelect([card.id]);
+        if (handle) {
+          if (!sameRect(current.rect, origin)) setRect(card.id, current.rect);
+          return;
+        }
+        const moved = rects.get(card.id)!;
+        const dx = moved.x - card.x;
+        const dy = moved.y - card.y;
+        if (dx || dy) moveCards(ids, ({ x, y }) => ({ x: x + dx, y: y + dy }));
       },
       onEnd() {
         cancelAnimationFrame(frame);
@@ -110,8 +144,20 @@ export function useCardDrag({ doc, W, H, scroller, onSelect }: Options) {
     };
   }
 
-  const startDrag = (e: PointerEvent, card: Card, handle: Handle | null) =>
+  function startDrag(e: PointerEvent, card: Card, handle: Handle | null) {
+    // Shift adds the card to the selection, or takes it out, without moving anything.
+    if (e.shiftKey && !handle) {
+      if (e.button !== 0) return;
+      e.stopPropagation();
+      onSelect(
+        selected.includes(card.id)
+          ? selected.filter((id) => id !== card.id)
+          : [...selected, card.id],
+      );
+      return;
+    }
     start(e, () => begin(e, card, handle));
+  }
 
   return { drag, startDrag };
 }

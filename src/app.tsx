@@ -3,14 +3,14 @@ import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { Board } from "@/components/board";
 import { CardPanel } from "@/components/panel/card-panel";
 import { FramePanel } from "@/components/panel/frame-panel";
+import { GroupPanel } from "@/components/panel/group-panel";
 import { Toolbar } from "@/components/toolbar";
 import { Toast } from "@/components/ui/toast";
 import { useDoc } from "@/hooks/use-doc";
 import { useShortcuts } from "@/hooks/use-shortcuts";
 import { useToast } from "@/hooks/use-toast";
 import { useWindowSize } from "@/hooks/use-window-size";
-import type { Doc } from "@/model/types";
-import { getDoc, handleSaveError, setEditing as lockStore } from "@/store";
+import { handleSaveError, setEditing as lockStore } from "@/store";
 import { insideBorder } from "@/utils/style";
 
 export function App() {
@@ -19,15 +19,13 @@ export function App() {
   const { W, H } = insideBorder(useWindowSize(), doc.frame.border);
   const scroller = useRef<HTMLDivElement>(null);
   const [editing, setEditingState] = useState(false);
-  const [selected, select] = useState<string | null>(null);
-  /** The layout as last left by the Position fields; any other change makes a new one. */
-  const [placed, setPlaced] = useState<Doc | null>(null);
+  const [selected, select] = useState<string[]>([]);
   const { toast, showError, closeToast } = useToast();
 
   const setEditing = (on: boolean, id: string | null = null) => {
     lockStore(on);
     setEditingState(on);
-    select(id);
+    select(id ? [id] : []);
   };
 
   useEffect(
@@ -40,12 +38,14 @@ export function App() {
     if (editing) setEditing(false);
   }, [page]);
 
-  const card = doc.cards.find((c) => c.id === selected);
+  // Undo can take away selected cards.
+  const chosen = doc.cards.filter((c) => selected.includes(c.id));
+  const ids = chosen.map((c) => c.id);
+  const card = chosen.length === 1 ? chosen[0] : undefined;
 
-  const nudging = useShortcuts({
+  useShortcuts({
     editing,
-    // Undo can take away the selected card.
-    selected: card ? selected : null,
+    selected: ids,
     onSelect: select,
     onEditing: setEditing,
   });
@@ -59,8 +59,7 @@ export function App() {
         W={W}
         H={H}
         editing={editing}
-        selected={selected}
-        jumping={nudging || doc === placed}
+        selected={ids}
         scroller={scroller}
         onSelect={select}
         onHold={(id) => setEditing(true, id)}
@@ -70,11 +69,9 @@ export function App() {
         // Around both, so they only fade in on entering edit mode, not each time another card brings its own panel.
         <div class="transition-opacity duration-150 ease-out motion-reduce:transition-none starting:opacity-0">
           {card ? (
-            <CardPanel
-              doc={doc}
-              card={card}
-              onPlace={() => setPlaced(getDoc())}
-            />
+            <CardPanel doc={doc} card={card} />
+          ) : chosen.length > 1 ? (
+            <GroupPanel cards={chosen} />
           ) : (
             <FramePanel doc={doc} />
           )}
@@ -86,7 +83,7 @@ export function App() {
             size={{ W, H }}
             canUndo={canUndo}
             canRedo={canRedo}
-            onSelect={select}
+            onSelect={(id) => select([id])}
             onDone={() => setEditing(false)}
             onError={showError}
           />

@@ -1,18 +1,20 @@
 import type { RefObject } from "preact";
+import { useRef } from "preact/hooks";
 
 import { useCardDrag } from "@/hooks/use-card-drag";
 import { useHold } from "@/hooks/use-hold";
+import { useMarquee } from "@/hooks/use-marquee";
 import { usePaddingDrag } from "@/hooks/use-padding-drag";
 import { scrollSize } from "@/layout/place";
 import type { Card, Doc } from "@/model/types";
 import { clsx } from "@/utils";
-import { borderRoom } from "@/utils/style";
+import { borderRoom, px } from "@/utils/style";
 import { Background } from "./background";
 import { CardSlot } from "./card-slot";
 import { FrameBorder } from "./frame-border";
 import { Guides } from "./guides";
 import { PaddingHandle } from "./padding-handle";
-import { Selection } from "./selection";
+import { GroupSelection, Selection } from "./selection";
 
 interface Props {
   doc: Doc;
@@ -20,11 +22,9 @@ interface Props {
   W: number;
   H: number;
   editing: boolean;
-  selected: string | null;
-  /** The selected card jumps to its new place: it is being moved with the arrow keys or the properties panel. */
-  jumping: boolean;
+  selected: string[];
   scroller: RefObject<HTMLDivElement | null>;
-  onSelect: (id: string | null) => void;
+  onSelect: (ids: string[]) => void;
   onHold: (id: string | null) => void;
 }
 
@@ -34,22 +34,31 @@ export function Board({
   H,
   editing,
   selected,
-  jumping,
   scroller,
   onSelect,
   onHold,
 }: Props) {
-  const { drag, startDrag } = useCardDrag({ doc, W, H, scroller, onSelect });
+  const { drag, startDrag } = useCardDrag({
+    doc,
+    W,
+    H,
+    scroller,
+    selected,
+    onSelect,
+  });
   const startHold = useHold({ cards: doc.cards, editing, onHold, startDrag });
   const { frame, cards } = doc;
-  const pad = usePaddingDrag(frame.padding, editing, onSelect);
+  const pad = usePaddingDrag(frame.padding, editing, () => onSelect([]));
+  const content = useRef<HTMLDivElement>(null);
+  const { marquee, startMarquee } = useMarquee({ cards, selected, onSelect });
 
   const area = scrollSize(drag ? [...cards, drag.reach] : cards, frame, {
     W,
     H,
   });
-  const active = editing ? cards.find((c) => c.id === selected) : undefined;
-  const rect = (c: Card) => (drag?.id === c.id ? drag.rect : c);
+  const chosen = editing ? cards.filter((c) => selected.includes(c.id)) : [];
+  const active = chosen.length === 1 ? chosen[0] : undefined;
+  const rect = (c: Card) => drag?.rects.get(c.id) ?? c;
 
   return (
     <main class="fixed inset-0 h-screen w-screen select-none">
@@ -72,11 +81,12 @@ export function Board({
         onPointerDown={(e) => {
           // The content covers everything, so a press on the scroller itself means the scrollbar was pressed.
           if (e.target === e.currentTarget) return;
-          if (editing) onSelect(null);
+          if (editing) startMarquee(e, content.current!);
           else startHold(e);
         }}
       >
         <div
+          ref={content}
           class={clsx(
             "relative overflow-clip",
             !!pad.grab &&
@@ -98,9 +108,8 @@ export function Board({
               rect={rect(c)}
               z={i + 1}
               editing={editing}
-              dragging={drag?.id === c.id}
-              glide={!(jumping && c.id === selected)}
-              onSelect={() => onSelect(c.id)}
+              dragging={!!drag?.rects.has(c.id)}
+              onSelect={() => onSelect([c.id])}
               onDragStart={(e) => startDrag(e, c, null)}
             />
           ))}
@@ -108,8 +117,23 @@ export function Board({
             <Selection
               key={`selection-${active.id}`}
               rect={rect(active)}
-              glide={!drag && !jumping}
               onResizeStart={(e, handle) => startDrag(e, active, handle)}
+            />
+          )}
+          {chosen.length > 1 && (
+            <GroupSelection
+              rects={chosen}
+              shift={{
+                x: rect(chosen[0]).x - chosen[0].x,
+                y: rect(chosen[0]).y - chosen[0].y,
+              }}
+            />
+          )}
+          {marquee && (
+            <div
+              // On a layer of its own, so growing it doesn't paint the cards under it again.
+              class="pointer-events-none absolute z-2000 border border-solid border-accent bg-accent/10 will-change-transform"
+              style={px(marquee)}
             />
           )}
           {drag && <Guides guides={drag.guides} />}

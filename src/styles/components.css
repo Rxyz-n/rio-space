@@ -31,10 +31,6 @@
   }
 }
 
-/* While scrubbing a number in the panel cards must follow without delay. */
-body:has(.scrub:active) .slot {
-  transition: none;
-}
 /* Hide the toolbar and the properties panel while a card is being dragged, to keep them out of the way. */
 body:has(.slot.dragging) :is(.toolbar, .panel) {
   opacity: 0;

@@ -40,14 +40,6 @@
     transform: translateX(calc(-1 * var(--wave)));
   }
 }
-/* Cards slide to their new place instead of jumping. */
-@utility glide {
-  transition: 180ms ease;
-  transition-property: left, top, width, height;
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
-  }
-}
 /* A popover growing out of the button that opened it; set transform-origin to the corner next to that button. */
 @utility pop {
   transition: 150ms var(--ease-out);

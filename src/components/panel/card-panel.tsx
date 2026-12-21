@@ -47,11 +47,9 @@ function showsTextColor(card: Card) {
 interface Props {
   doc: Doc;
   card: Card;
-  /** Called after the card's place or size is changed here. */
-  onPlace: () => void;
 }
 
-export function CardPanel({ doc, card, onPlace }: Props) {
+export function CardPanel({ doc, card }: Props) {
   const component = doc.components.find((c) => c.id === card.component);
   const own = component ? ownParts(card.style, component.style) : [];
   const { fills, text, border, radius, cuts, padding, shadow, ...style } =
@@ -79,7 +77,7 @@ export function CardPanel({ doc, card, onPlace }: Props) {
       <ContentSection card={card} />
       <Separator />
 
-      <PositionSection card={card} onPlace={onPlace} />
+      <PositionSection card={card} />
       <Separator />
 
       <Section

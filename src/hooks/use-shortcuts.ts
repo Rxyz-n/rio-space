@@ -1,24 +1,23 @@
-import { useLayoutEffect, useState } from "preact/hooks";
+import { useLayoutEffect } from "preact/hooks";
 
 import { getDoc, redo, undo } from "@/store";
-import { duplicate, nudge, remove } from "@/store/actions";
+import { duplicate, moveCards, remove } from "@/store/actions";
 import { isShortcut, SHORTCUTS } from "@/utils/shortcuts";
 
 interface Options {
   editing: boolean;
-  selected: string | null;
-  onSelect: (id: string | null) => void;
+  selected: string[];
+  onSelect: (ids: string[]) => void;
   onEditing: (on: boolean) => void;
 }
 
-/** Runs the keyboard shortcuts, except the panel's own. Returns whether the selected card is being moved with the arrow keys. */
+/** Runs the keyboard shortcuts, except the panel's own. */
 export function useShortcuts({
   editing,
   selected,
   onSelect,
   onEditing,
 }: Options) {
-  const [nudging, setNudging] = useState(false);
   // Layout effect: a key pressed right after selecting a card must see the new selection, not the old one.
   useLayoutEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -36,18 +35,23 @@ export function useShortcuts({
         });
       if (!editing) return;
       if (isShortcut(e, SHORTCUTS.back))
-        return selected ? onSelect(null) : onEditing(false);
+        return selected.length ? onSelect([]) : onEditing(false);
       if (isShortcut(e, SHORTCUTS.undo)) return run(undo);
       if (isShortcut(e, SHORTCUTS.redo)) return run(redo);
-      const card = getDoc().cards.find((c) => c.id === selected);
-      // While typing in the properties panel, Backspace and arrow keys belong to that field, not to the card.
-      if (!card || (e.target as HTMLElement).closest(".panel")) return;
+      const target = e.target as HTMLElement;
+      // While typing in the properties panel, Backspace and arrow keys belong to that field, not to the cards.
+      if (target.closest(".panel")) return;
+      // In a text field, Ctrl+A selects its text.
+      if (isShortcut(e, SHORTCUTS.selectAll) && !target.matches("input"))
+        return run(() => onSelect(getDoc().cards.map((c) => c.id)));
+      const cards = getDoc().cards.filter((c) => selected.includes(c.id));
+      if (!cards.length) return;
       if (isShortcut(e, SHORTCUTS.duplicate))
-        return run(() => onSelect(duplicate(card)));
+        return run(() => onSelect(duplicate(cards)));
       if (isShortcut(e, SHORTCUTS.delete)) {
         return run(() => {
-          remove(card.id);
-          onSelect(null);
+          remove(selected);
+          onSelect([]);
         });
       }
       const dir = {
@@ -58,19 +62,15 @@ export function useShortcuts({
       }[e.key];
       if (!dir || !isShortcut(e, SHORTCUTS.nudge)) return;
       const n = e.shiftKey ? 10 : 1;
-      run(() => {
-        setNudging(true);
-        nudge(card, dir[0] * n, dir[1] * n);
-      });
+      run(() =>
+        moveCards(
+          selected,
+          ({ x, y }) => ({ x: x + dir[0] * n, y: y + dir[1] * n }),
+          "nudge",
+        ),
+      );
     };
-    const onKeyUp = () => setNudging(false);
     addEventListener("keydown", onKey);
-    addEventListener("keyup", onKeyUp);
-    return () => {
-      removeEventListener("keydown", onKey);
-      removeEventListener("keyup", onKeyUp);
-      setNudging(false);
-    };
+    return () => removeEventListener("keydown", onKey);
   }, [editing, selected]);
-  return nudging;
 }
