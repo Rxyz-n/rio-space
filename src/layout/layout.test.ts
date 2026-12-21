@@ -4,6 +4,7 @@ import { DEFAULT_FRAME, DEFAULT_SIZE, KEEP_PX } from "@/model/constants";
 import type { Frame, Rect } from "@/model/types";
 import { COLS, cellsToPx, ROWS } from "./cells";
 import { follow } from "./follow";
+import { dragPadding, paddingAt, sidesOf } from "./padding";
 import { freeSpot, reachable, scrollSize } from "./place";
 import { resizeRect, snapMove, snapResize } from "./snap";
 
@@ -467,5 +468,65 @@ describe("cards following the padding and the gap", () => {
   it("changes nothing when the padding and the gap stay the same", () => {
     const cards = [...row, free, rect(12, 300, 1416, 60)];
     expect(to({}, cards)).toEqual(cards);
+  });
+});
+
+describe("dragging the padding", () => {
+  const pad: [number, number, number, number] = [24, 40, 0, 16];
+  const at = (x: number, y: number) => paddingAt(x, y, pad, size);
+  const none = { alt: false, shift: false, locked: false };
+
+  it("finds the side under the pointer", () => {
+    expect(at(700, 10)).toBe(0);
+    expect(at(1420, 400)).toBe(1);
+    expect(at(700, 805)).toBe(2);
+    expect(at(10, 400)).toBe(3);
+    expect(at(700, 400)).toBe(null);
+  });
+
+  it("grabs a thin or zero padding near its edge", () => {
+    expect(at(700, 803)).toBe(2);
+    expect(at(700, 802)).toBe(null);
+  });
+
+  it("takes the side closest to its edge where two meet", () => {
+    expect(at(5, 20)).toBe(3);
+    expect(at(14, 3)).toBe(0);
+  });
+
+  it("grows inward and stops at 0", () => {
+    expect(dragPadding(pad, 3, 10, 0, none)).toEqual([24, 40, 0, 26]);
+    expect(dragPadding(pad, 1, 10, 0, none)).toEqual([24, 30, 0, 16]);
+    expect(dragPadding(pad, 0, 0, -30, none)).toEqual([0, 40, 0, 16]);
+    expect(dragPadding(pad, 2, 0, -12, none)).toEqual([24, 40, 12, 16]);
+    expect(dragPadding(pad, 3, 5000, 0, none)).toEqual([24, 40, 0, 1000]);
+  });
+
+  it("changes the opposite side with Alt, all four with Alt+Shift or the lock", () => {
+    const alt = { ...none, alt: true };
+    expect(dragPadding(pad, 3, 4, 0, alt)).toEqual([24, 20, 0, 20]);
+    expect(dragPadding(pad, 3, 4, 0, { ...alt, shift: true })).toEqual([
+      20, 20, 20, 20,
+    ]);
+    expect(dragPadding(pad, 3, 4, 0, { ...none, locked: true })).toEqual([
+      20, 20, 20, 20,
+    ]);
+  });
+
+  it("lists the sides that change", () => {
+    expect(sidesOf(1, none)).toEqual([1]);
+    expect(sidesOf(1, { ...none, alt: true })).toEqual([1, 3]);
+    expect(sidesOf(2, { ...none, alt: true })).toEqual([2, 0]);
+    expect(sidesOf(1, { ...none, shift: true })).toEqual([1]);
+    expect(sidesOf(1, { ...none, alt: true, shift: true })).toEqual([
+      0, 1, 2, 3,
+    ]);
+    expect(sidesOf(1, { ...none, locked: true })).toEqual([0, 1, 2, 3]);
+  });
+
+  it("moves in steps of 8 with Shift", () => {
+    const shift = { ...none, shift: true };
+    expect(dragPadding(pad, 3, 5, 0, shift)).toEqual([24, 40, 0, 24]);
+    expect(dragPadding(pad, 3, 3, 0, shift)).toEqual([24, 40, 0, 16]);
   });
 });

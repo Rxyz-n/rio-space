@@ -2,11 +2,14 @@ import type { RefObject } from "preact";
 
 import { useCardDrag } from "@/hooks/use-card-drag";
 import { useHold } from "@/hooks/use-hold";
+import { usePaddingDrag } from "@/hooks/use-padding-drag";
 import { scrollSize } from "@/layout/place";
 import type { Card, Doc } from "@/model/types";
+import { clsx } from "@/utils";
 import { Background } from "./background";
 import { CardSlot } from "./card-slot";
 import { Guides } from "./guides";
+import { PaddingHandle } from "./padding-handle";
 import { Selection } from "./selection";
 
 interface Props {
@@ -36,6 +39,7 @@ export function Board({
   const { drag, startDrag } = useCardDrag({ doc, W, H, scroller, onSelect });
   const startHold = useHold({ cards: doc.cards, editing, onHold, startDrag });
   const { frame, cards } = doc;
+  const pad = usePaddingDrag(frame.padding, editing, onSelect);
 
   const area = scrollSize(drag ? [...cards, drag.reach] : cards, frame, {
     W,
@@ -58,12 +62,19 @@ export function Board({
         }}
       >
         <div
-          class="relative overflow-clip"
+          class={clsx(
+            "relative overflow-clip",
+            !!pad.grab &&
+              (pad.grab.side % 2 ? "cursor-ew-resize" : "cursor-ns-resize"),
+          )}
           // 100%, not the window's size: one scrollbar takes room, which would bring up the other one.
           style={{
             width: area.W > W ? `${area.W}px` : "100%",
             height: area.H > H ? `${area.H}px` : "100%",
           }}
+          onPointerMove={pad.onPointerMove}
+          onPointerLeave={pad.onPointerLeave}
+          onPointerDown={pad.onPointerDown}
         >
           {cards.map((c, i) => (
             <CardSlot
@@ -87,6 +98,9 @@ export function Board({
             />
           )}
           {drag && <Guides guides={drag.guides} />}
+          {pad.grab && (
+            <PaddingHandle grab={pad.grab} padding={frame.padding} />
+          )}
         </div>
       </div>
     </main>
