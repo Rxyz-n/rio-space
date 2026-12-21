@@ -12,8 +12,8 @@ const SIDES: Record<BorderSide, number> = {
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
-/** The outline of a card `w` × `h` px with its cuts and rounded corners, as an SVG path running clockwise. */
-export function cutPath(cuts: Cut[], radius: Four, w: number, h: number) {
+/** The pieces of a card's outline, clockwise: corner i is where side i starts. */
+function outline(cuts: Cut[], radius: Four, w: number, h: number) {
   const most = Math.min(w, h) / 2;
   const lengths = [w, h, w, h];
   /** A point `t` px along side `i` (clockwise: top, right, bottom, left) and `d` px in from it. */
@@ -50,18 +50,49 @@ export function cutPath(cuts: Cut[], radius: Four, w: number, h: number) {
       .sort((a, b) => a.from - b.from);
   };
 
-  let d = `M${at(3, h - corners[0].size, 0)}`;
-  corners.forEach(({ size, bevel }, i) => {
-    if (size)
-      d += bevel
+  return {
+    /** Where corner i begins, at the end of the side before it. */
+    start: (i: number) => {
+      const before = (i + 3) % 4;
+      return at(before, lengths[before] - corners[i].size, 0);
+    },
+    /** Corner i, as path commands. */
+    corner: (i: number) => {
+      const { size, bevel } = corners[i];
+      if (!size) return "";
+      return bevel
         ? `L${at(i, size, 0)}`
         : `A${round(size)} ${round(size)} 0 0 1 ${at(i, size, 0)}`;
-    for (const { from, to, depth } of dents(i)) {
-      // The 45° ends meet in a point when the dent is narrower than twice its depth.
-      const deep = Math.min(depth, (to - from) / 2);
-      d += `L${at(i, from, 0)}L${at(i, from + deep, deep)}L${at(i, to - deep, deep)}L${at(i, to, 0)}`;
-    }
-    d += `L${at(i, lengths[i] - corners[(i + 1) % 4].size, 0)}`;
-  });
-  return `${d}Z`;
+    },
+    /** Side i with its dents, up to where the next corner begins, as path commands. */
+    side: (i: number) => {
+      let d = "";
+      for (const { from, to, depth } of dents(i)) {
+        // The 45° ends meet in a point when the dent is narrower than twice its depth.
+        const deep = Math.min(depth, (to - from) / 2);
+        d += `L${at(i, from, 0)}L${at(i, from + deep, deep)}L${at(i, to - deep, deep)}L${at(i, to, 0)}`;
+      }
+      return `${d}L${at(i, lengths[i] - corners[(i + 1) % 4].size, 0)}`;
+    },
+  };
+}
+
+/** The outline of a card `w` × `h` px with its cuts and rounded corners, as an SVG path running clockwise. */
+export function cutPath(cuts: Cut[], radius: Four, w: number, h: number) {
+  const o = outline(cuts, radius, w, h);
+  const pieces = [0, 1, 2, 3].map((i) => o.corner(i) + o.side(i));
+  return `M${o.start(0)}${pieces.join("")}Z`;
+}
+
+/** One side of that outline with the corners at its two ends, as an open SVG path. */
+export function sidePath(
+  cuts: Cut[],
+  radius: Four,
+  w: number,
+  h: number,
+  side: BorderSide,
+) {
+  const o = outline(cuts, radius, w, h);
+  const i = SIDES[side];
+  return `M${o.start(i)}${o.corner(i)}${o.side(i)}${o.corner((i + 1) % 4)}`;
 }

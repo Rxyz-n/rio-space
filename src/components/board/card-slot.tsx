@@ -2,7 +2,7 @@ import { CardContent } from "@/components/cards/card-content";
 import { CARD_NAMES } from "@/model/constants";
 import type { Card, Rect } from "@/model/types";
 import { clsx } from "@/utils";
-import { cutPath } from "@/utils/cut";
+import { cutPath, sidePath } from "@/utils/cut";
 import { cardCss, px } from "@/utils/style";
 import { CutBorder, CutShadow } from "./cut-outline";
 import { Fills } from "./fills";
@@ -41,7 +41,15 @@ export function CardSlot({
   const framed = border.look === "image" && border.width > 0;
   const { cuts, radius, shadow } = card.style;
   const path = cuts.length ? cutPath(cuts, radius, rect.w, rect.h) : "";
-  // Also cuts what goes along the edges without following the outline: RGB edge, a picture frame.
+  const outline = path
+    ? {
+        path,
+        side: sidePath(cuts, radius, rect.w, rect.h, border.side),
+        w: rect.w,
+        h: rect.h,
+      }
+    : undefined;
+  // Also cuts what goes along the edges without following the outline: a picture frame.
   const clip = path ? { clipPath: `path("${path}")` } : undefined;
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: only interactive while editing, when it has role="button"
@@ -64,7 +72,7 @@ export function CardSlot({
       onPointerDown={editing ? onDragStart : undefined}
     >
       {lights && border.width > 0 && border.glow > 0 && (
-        <RgbGlow card={card.style} />
+        <RgbGlow card={card.style} outline={outline} />
       )}
       {path && shadow.opacity > 0 && (
         <CutShadow card={card.style} path={path} w={rect.w} h={rect.h} />
@@ -74,7 +82,7 @@ export function CardSlot({
         style={{ ...cardCss(card.style), ...clip }}
       >
         <Fills fills={card.style.fills} />
-        {border.look === "bar" && <RgbBar border={border} />}
+        {border.look === "bar" && <RgbBar border={border} outline={outline} />}
         {card.style.blur > 0 && (
           <div class="pointer-events-none absolute inset-0 rounded-[inherit] border border-solid border-ink/16" />
         )}
@@ -103,7 +111,7 @@ export function CardSlot({
       )}
       <div class="pointer-events-none absolute inset-0" style={clip}>
         {border.look === "rgb" && border.width > 0 && (
-          <RgbRing card={card.style} />
+          <RgbRing card={card.style} outline={outline} />
         )}
         {framed && <ImageBorder card={card.style} />}
       </div>
