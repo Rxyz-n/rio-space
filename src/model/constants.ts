@@ -7,7 +7,9 @@ import type {
   CardType,
   ClockFace,
   Component,
+  Corner,
   CountdownLook,
+  Cut,
   Fill,
   FocusLook,
   Frame,
@@ -111,6 +113,19 @@ export const BORDER_SIDES: Record<BorderSide, string> = {
   right: "Right",
   bottom: "Bottom",
   left: "Left",
+};
+
+/** In the order of `Four`. */
+export const CORNERS: Record<Corner, string> = {
+  topLeft: "Top left",
+  topRight: "Top right",
+  bottomRight: "Bottom right",
+  bottomLeft: "Bottom left",
+};
+export const CUT_TYPES: Record<Cut["type"], string> = {
+  corner: "Corner",
+  notch: "Notch",
+  recess: "Recess",
 };
 
 export const CLOCK_FACES: Record<ClockFace, string> = {
@@ -332,6 +347,7 @@ export const DEFAULT_STYLE: Style = {
   opacity: 100,
   border: DEFAULT_BORDER,
   radius: [0, 0, 0, 0],
+  cuts: [],
   shadow: { x: 0, y: 8, blur: 24, color: DARK, opacity: 0 },
   blur: 0,
   padding: [12, 12, 12, 12],

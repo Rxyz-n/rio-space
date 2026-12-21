@@ -4,6 +4,7 @@ import { DEFAULT_STYLE, solid } from "@/model/constants";
 import type { Fill, Style } from "@/model/types";
 import {
   borderRoom,
+  cardCss,
   fillCss,
   fillsCss,
   frameCss,
@@ -200,5 +201,28 @@ describe("borderRoom", () => {
         border({ look: "bar", width: 5, side: "top" }),
       ),
     ).toEqual({ W: 800, H: 595 });
+  });
+});
+
+describe("cardCss", () => {
+  it("leaves the border and shadow of a cut card to its outline", () => {
+    const style: Style = {
+      ...DEFAULT_STYLE,
+      border: { ...DEFAULT_STYLE.border, look: "solid", width: 2 },
+      shadow: { ...DEFAULT_STYLE.shadow, opacity: 40 },
+    };
+    expect(cardCss(style)).toMatchObject({
+      border: `2px solid ${DEFAULT_STYLE.border.color}`,
+    });
+    expect(cardCss(style).boxShadow).not.toBe("none");
+    const cut = cardCss({
+      ...style,
+      cuts: [{ type: "corner", corner: "topLeft", size: 24 }],
+    });
+    // Still takes the room, so the content stays inside it.
+    expect(cut).toMatchObject({
+      border: "2px solid transparent",
+      boxShadow: "none",
+    });
   });
 });

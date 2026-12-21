@@ -202,17 +202,20 @@ export function isDark(hex: string) {
 export function cardCss(s: Style): Record<string, string | number> {
   const { shadow, text } = s;
   const [top, right, bottom, left] = s.padding;
+  // A cut card has its border and shadow drawn along its outline instead: see CutBorder and CutShadow.
+  const cut = s.cuts.length > 0;
   return {
     opacity: s.opacity / 100,
     // RgbBorder draws the lights, in the room left here. ImageBorder goes over the fills.
     border:
       s.border.width && (s.border.look === "solid" || s.border.look === "rgb")
-        ? `${s.border.width}px solid ${s.border.look === "rgb" ? "transparent" : s.border.color}`
+        ? `${s.border.width}px solid ${s.border.look === "rgb" || cut ? "transparent" : s.border.color}`
         : "none",
     borderRadius: s.radius.map((r) => `${r}px`).join(" "),
-    boxShadow: shadow.opacity
-      ? `${shadow.x}px ${shadow.y}px ${shadow.blur}px ${withAlpha(shadow.color, shadow.opacity)}`
-      : "none",
+    boxShadow:
+      shadow.opacity && !cut
+        ? `${shadow.x}px ${shadow.y}px ${shadow.blur}px ${withAlpha(shadow.color, shadow.opacity)}`
+        : "none",
     // Blurring washes colors out; the extra saturation brings them back.
     backdropFilter: s.blur ? `blur(${s.blur}px) saturate(1.5)` : "none",
     color: text.color,

@@ -12,6 +12,7 @@ import { resetCard, setStyle, setText } from "@/store/actions";
 import { BorderSection } from "./border-section";
 import { ComponentSection } from "./component-section";
 import { ContentSection } from "./content-section";
+import { CutsSection } from "./cuts-section";
 import { FillsSection } from "./fills-section";
 import { FourSection } from "./four-section";
 import { GapSection } from "./gap-section";
@@ -53,7 +54,8 @@ interface Props {
 export function CardPanel({ doc, card, onPlace }: Props) {
   const component = doc.components.find((c) => c.id === card.component);
   const own = component ? ownParts(card.style, component.style) : [];
-  const { fills, text, border, radius, padding, shadow, ...style } = card.style;
+  const { fills, text, border, radius, cuts, padding, shadow, ...style } =
+    card.style;
   const set = (patch: Partial<Style>, key?: string) =>
     setStyle(card.id, patch, key);
   /** For a section that edits these parts: how to undo what was changed on this card, if anything was. */
@@ -118,6 +120,13 @@ export function CardPanel({ doc, card, onPlace }: Props) {
         value={radius}
         onReset={reset("radius")}
         onChange={(next, key) => set({ radius: next }, `radius.${key}`)}
+      />
+      <Separator />
+
+      <CutsSection
+        cuts={cuts}
+        onReset={reset("cuts")}
+        onChange={(next, key) => set({ cuts: next }, key && `cuts.${key}`)}
       />
       <Separator />
 

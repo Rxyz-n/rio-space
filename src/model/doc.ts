@@ -10,6 +10,7 @@ import {
   BORDER_SIDES,
   BUILT_IN,
   CLOCK_FACES,
+  CORNERS,
   COUNTDOWN_LOOKS,
   DARK,
   DEFAULT_BORDER,
@@ -53,6 +54,7 @@ import type {
   CardType,
   Component,
   CountdownDate,
+  Cut,
   Doc,
   Fill,
   Four,
@@ -179,6 +181,45 @@ function cleanBorder(raw: unknown): Style["border"] {
   };
 }
 
+const cleanCuts = (raw: unknown): Cut[] =>
+  (Array.isArray(raw) ? raw : []).flatMap((item): Cut[] => {
+    const r = obj(item);
+    const side = oneOf(r.side, BORDER_SIDES, "top");
+    const depth = num(r.depth, 6, 0, 1000);
+    switch (r.type) {
+      case "corner":
+        return [
+          {
+            type: "corner",
+            corner: oneOf(r.corner, CORNERS, "topLeft"),
+            size: num(r.size, 24, 0, 1000),
+          },
+        ];
+      case "notch":
+        return [
+          {
+            type: "notch",
+            side,
+            at: percent(r.at, 50),
+            width: num(r.width, 52, 0, 2000),
+            depth,
+          },
+        ];
+      case "recess":
+        return [
+          {
+            type: "recess",
+            side,
+            from: percent(r.from, 30),
+            to: percent(r.to, 70),
+            depth,
+          },
+        ];
+      default:
+        return [];
+    }
+  });
+
 function cleanFrame(raw: unknown): Frame {
   const r = obj(raw);
   const def = DEFAULT_FRAME;
@@ -207,6 +248,7 @@ function cleanStyle(raw: unknown): Style {
     opacity: percent(r.opacity, def.opacity),
     border: cleanBorder(r.border),
     radius: four(r.radius, def.radius),
+    cuts: cleanCuts(r.cuts),
     shadow: {
       x: num(shadow.x, def.shadow.x, -200, 200),
       y: num(shadow.y, def.shadow.y, -200, 200),

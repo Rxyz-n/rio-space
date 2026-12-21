@@ -179,6 +179,12 @@ describe("parseDoc", () => {
           style: {
             border: 7,
             radius: "x",
+            cuts: [
+              { type: "corner", corner: "middle", size: -4 },
+              { type: "notch", side: "top", at: 150, width: 52 },
+              { type: "hole" },
+              null,
+            ],
             text: { align: "weird", size: -1, lineHeight: 900 },
           },
         },
@@ -198,6 +204,10 @@ describe("parseDoc", () => {
     expect(doc.cards).toHaveLength(2);
     expect(doc.cards[0]).toMatchObject({ x: 0, y: 20000, w: 24, h: 252 });
     expect(doc.cards[0].style.border).toEqual(DEFAULT_STYLE.border);
+    expect(doc.cards[0].style.cuts).toEqual([
+      { type: "corner", corner: "topLeft", size: 0 },
+      { type: "notch", side: "top", at: 100, width: 52, depth: 6 },
+    ]);
     expect(doc.cards[0].style.text).toMatchObject({
       align: "start",
       size: 10,

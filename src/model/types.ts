@@ -9,6 +9,8 @@ export interface Rect {
 export type Four = [number, number, number, number];
 export type Overflow = "clip" | "auto";
 export type Align = "start" | "center" | "end";
+/** Clockwise from the top left, in the order of `Four`. */
+export type Corner = "topLeft" | "topRight" | "bottomRight" | "bottomLeft";
 
 interface FillBase {
   opacity: number;
@@ -28,6 +30,30 @@ export interface Gradient {
   stops: Stop[];
 }
 export type ImageFit = "fill" | "fit" | "tile";
+
+/** A corner cut off at 45°, `size` px along each side. Its `radius` is then not used. */
+interface CornerCut {
+  type: "corner";
+  corner: Corner;
+  size: number;
+}
+/** A dent with 45° ends, `width` px at the edge, centered `at` percent along the side, read from the left or the top. Keeps its size when the card is resized. */
+interface NotchCut {
+  type: "notch";
+  side: BorderSide;
+  at: number;
+  width: number;
+  depth: number;
+}
+/** A dent with 45° ends, between `from` and `to` percent along the side, read from the left or the top. Grows with the card. */
+interface RecessCut {
+  type: "recess";
+  side: BorderSide;
+  from: number;
+  to: number;
+  depth: number;
+}
+export type Cut = CornerCut | NotchCut | RecessCut;
 /** A drawing repeated all over: dots, slanted lines, lines across like an old screen, or film grain. */
 export type PatternKind = "dots" | "lines" | "scan" | "grain";
 export type Fill = FillBase &
@@ -104,6 +130,8 @@ export interface Style {
     inset: number;
   };
   radius: Four;
+  /** Parts cut out of the card's edges. The border and shadow follow them. */
+  cuts: Cut[];
   shadow: {
     x: number;
     y: number;

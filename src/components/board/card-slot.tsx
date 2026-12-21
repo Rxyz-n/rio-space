@@ -2,7 +2,9 @@ import { CardContent } from "@/components/cards/card-content";
 import { CARD_NAMES } from "@/model/constants";
 import type { Card, Rect } from "@/model/types";
 import { clsx } from "@/utils";
+import { cutPath } from "@/utils/cut";
 import { cardCss, px } from "@/utils/style";
+import { CutBorder, CutShadow } from "./cut-outline";
 import { Fills } from "./fills";
 import { ImageBorder } from "./image-border";
 import { RgbBar, RgbGlow, RgbRing } from "./rgb-border";
@@ -37,6 +39,10 @@ export function CardSlot({
   const { border } = card.style;
   const lights = border.look === "rgb" || border.look === "bar";
   const framed = border.look === "image" && border.width > 0;
+  const { cuts, radius, shadow } = card.style;
+  const path = cuts.length ? cutPath(cuts, radius, rect.w, rect.h) : "";
+  // Also cuts what goes along the edges without following the outline: RGB edge, a picture frame.
+  const clip = path ? { clipPath: `path("${path}")` } : undefined;
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: only interactive while editing, when it has role="button"
     // biome-ignore lint/a11y/useAriaPropsSupportedByRole: aria-label is only set while editing, together with role="button"
@@ -60,9 +66,12 @@ export function CardSlot({
       {lights && border.width > 0 && border.glow > 0 && (
         <RgbGlow card={card.style} />
       )}
+      {path && shadow.opacity > 0 && (
+        <CutShadow card={card.style} path={path} w={rect.w} h={rect.h} />
+      )}
       <div
         class="pointer-events-auto absolute inset-0 overflow-clip has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
-        style={cardCss(card.style)}
+        style={{ ...cardCss(card.style), ...clip }}
       >
         <Fills fills={card.style.fills} />
         {border.look === "bar" && <RgbBar border={border} />}
@@ -89,10 +98,15 @@ export function CardSlot({
           </div>
         </div>
       </div>
-      {border.look === "rgb" && border.width > 0 && (
-        <RgbRing card={card.style} />
+      {path && border.look === "solid" && border.width > 0 && (
+        <CutBorder card={card.style} path={path} w={rect.w} h={rect.h} />
       )}
-      {framed && <ImageBorder card={card.style} />}
+      <div class="pointer-events-none absolute inset-0" style={clip}>
+        {border.look === "rgb" && border.width > 0 && (
+          <RgbRing card={card.style} />
+        )}
+        {framed && <ImageBorder card={card.style} />}
+      </div>
     </div>
   );
 }
