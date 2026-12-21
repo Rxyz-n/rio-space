@@ -31,6 +31,9 @@ import type {
   Style,
   SystemLook,
   SystemRow,
+  TickerDirection,
+  TickerPhrase,
+  TickerSlant,
   TodoFilter,
   WeatherLook,
 } from "./types";
@@ -64,6 +67,7 @@ export const WIDGET_NAMES: Record<Exclude<CardType, "empty">, string> = {
   pictures: "Pictures",
   system: "CPU & RAM",
   search: "Search",
+  ticker: "Ticker",
 };
 export const CARD_NAMES: Record<CardType, string> = {
   empty: "Card",
@@ -192,6 +196,25 @@ export const SYSTEM_LOOKS: Record<SystemLook, string> = {
   hardware: "Hardware",
 };
 
+export const TICKER_SLANTS: Record<TickerSlant, string> = {
+  flat: "Flat",
+  up: "Slant up",
+  down: "Slant down",
+};
+
+export const TICKER_DIRECTIONS: Record<TickerDirection, string> = {
+  left: "Run left",
+  right: "Run right",
+};
+
+/** A ticker's font size in px and its line height as a share of it, at a text size and line height of 100%. Its words don't grow with the card, whose height sets the slant. */
+export const TICKER_FONT = 20;
+export const TICKER_LINE = 1.2;
+/** Fastest a ticker's words run, in px a second. */
+export const MAX_TICKER_SPEED = 600;
+/** Thickest outline of letters, in px. */
+export const MAX_OUTLINE = 20;
+
 export const PICTURES_LOOKS: Record<PicturesLook, string> = {
   full: "Full",
   grid: "Grid",
@@ -220,6 +243,14 @@ export const newSite = (id: string): Site => ({
   title: "",
   url: "",
   ...NO_ICON,
+});
+
+export const newPhrase = (id: string, text = ""): TickerPhrase => ({
+  id,
+  text,
+  color: "",
+  outline: 0,
+  outlineColor: "",
 });
 
 export const DEFAULT_DATA: CardData = {
@@ -266,6 +297,17 @@ export const DEFAULT_DATA: CardData = {
     ...NO_ICON,
     placeholder: "",
   },
+  ticker: {
+    phrases: [
+      newPhrase("focus", "Focus mode"),
+      newPhrase("disturb", "Do not disturb"),
+      newPhrase("one", "One thing at a time"),
+    ],
+    separator: "／",
+    speed: 60,
+    direction: "left",
+    slant: "flat",
+  },
 };
 
 /** Size of a new card, in px. Two cards and the default gap are as wide as the widest ones. */
@@ -285,6 +327,7 @@ export const DEFAULT_SIZE: Record<CardType, Pick<Rect, "w" | "h">> = {
   pictures: { w: 240, h: 252 },
   system: { w: 240, h: 156 },
   search: { w: 492, h: 54 },
+  ticker: { w: 492, h: 54 },
 };
 
 /** Near black and near white: the defaults never use the pure ones. */
@@ -363,6 +406,8 @@ export const DEFAULT_STYLE: Style = {
     align: "start",
     valign: "end",
     trim: false,
+    outline: 0,
+    outlineColor: DARK,
   },
   overflow: "clip",
 };

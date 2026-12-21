@@ -11,6 +11,7 @@ import { Pictures } from "./pictures";
 import { Progress } from "./progress";
 import { Search } from "./search";
 import { System } from "./system";
+import { Ticker } from "./ticker";
 import { Todo } from "./todo";
 import { Weather } from "./weather";
 
@@ -50,5 +51,7 @@ export function CardContent({ card }: Props) {
       return <System card={card} />;
     case "search":
       return <Search card={card} />;
+    case "ticker":
+      return <Ticker card={card} />;
   }
 }

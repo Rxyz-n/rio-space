@@ -61,7 +61,7 @@ export function NoteToolbar({ marks, textColor, run }: Props) {
     <div
       role="group"
       aria-label="Text formatting"
-      class="mt-[calc(-1*var(--pt))] mr-[calc(-1*var(--pr))] mb-2 ml-[calc(-1*var(--pl))] flex flex-none items-center self-stretch border-0 border-b border-solid border-current/15 px-1.5 py-0.5 @max-[170px]:hidden [@container(max-height:80px)]:hidden"
+      class="mt-[calc(-1*var(--pt))] mr-[calc(-1*var(--pr))] mb-2 ml-[calc(-1*var(--pl))] flex flex-none items-center self-stretch border-0 border-b border-solid border-current/15 px-1.5 py-0.5 @max-[170px]:hidden [@container(max-height:80px)]:hidden [-webkit-text-stroke-width:0]"
       // Keeps the text selected while clicking the buttons.
       onMouseDown={(e) =>
         !(e.target as Element).closest("input") && e.preventDefault()

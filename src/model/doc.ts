@@ -31,10 +31,13 @@ import {
   LOGO_COLORS,
   MAX_FILLS,
   MAX_NAME,
+  MAX_OUTLINE,
   MAX_SCALE,
   MAX_STOPS,
+  MAX_TICKER_SPEED,
   MIN_PX,
   MIN_SCALE,
+  newPhrase,
   newPicture,
   OVERFLOWS,
   PATTERNS,
@@ -42,6 +45,8 @@ import {
   PICTURES_LOOKS,
   PROGRESS_LOOKS,
   SYSTEM_LOOKS,
+  TICKER_DIRECTIONS,
+  TICKER_SLANTS,
   TODO_FILTERS,
   WEATHER_LOOKS,
 } from "./constants";
@@ -68,6 +73,7 @@ import type {
   Stop,
   Style,
   Task,
+  TickerPhrase,
 } from "./types";
 
 // ---- Reading untrusted data (imported files, data saved by older versions) ----
@@ -275,6 +281,8 @@ function cleanStyle(raw: unknown): Style {
       align: oneOf(text.align, ALIGNS, def.text.align),
       valign: oneOf(text.valign, ALIGNS, def.text.valign),
       trim: text.trim === true,
+      outline: int(text.outline, def.text.outline, 0, MAX_OUTLINE),
+      outlineColor: color(text.outlineColor, def.text.outlineColor),
     },
     overflow: oneOf(r.overflow, OVERFLOWS, def.overflow),
   };
@@ -317,6 +325,27 @@ const cleanItems = (raw: unknown): ProgressItem[] =>
       total,
     };
   });
+
+/** Tickers used to keep their words as text, one phrase a line. */
+function cleanPhrases({ phrases, text }: Obj): TickerPhrase[] {
+  if (!Array.isArray(phrases))
+    return typeof text === "string"
+      ? text
+          .split("\n")
+          .filter((line) => line.trim())
+          .map((line) => newPhrase(newId(), line.trim()))
+      : DEFAULT_DATA.ticker.phrases;
+  return phrases.map((item) => {
+    const r = obj(item);
+    return {
+      id: isId(r.id) ? r.id : newId(),
+      text: typeof r.text === "string" ? r.text : "",
+      color: color(r.color, ""),
+      outline: int(r.outline, 0, 0, MAX_OUTLINE),
+      outlineColor: color(r.outlineColor, ""),
+    };
+  });
+}
 
 const cleanIcon = ({ icon, logo, image }: Obj): IconChoice => ({
   icon: typeof icon === "string" ? icon : "",
@@ -417,6 +446,14 @@ function cleanData(raw: unknown, type: CardType): object {
       ...data,
       // Search boxes used to have only logos, saved as `icon`.
       ...cleanIcon(typeof src.logo === "string" ? src : { logo: src.icon }),
+    };
+  if (type === "ticker")
+    return {
+      ...data,
+      phrases: cleanPhrases(src),
+      speed: int(src.speed, DEFAULT_DATA.ticker.speed, 1, MAX_TICKER_SPEED),
+      direction: oneOf(src.direction, TICKER_DIRECTIONS, "left"),
+      slant: oneOf(src.slant, TICKER_SLANTS, "flat"),
     };
   return data;
 }

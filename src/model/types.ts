@@ -157,6 +157,9 @@ export interface Style {
     align: Align;
     valign: Align;
     trim: boolean;
+    /** px out from the letters, 0 for none. */
+    outline: number;
+    outlineColor: string;
   };
   overflow: Overflow;
 }
@@ -251,6 +254,19 @@ export type PicturesLook = "full" | "grid" | "panels" | "accordion";
 /** When the pictures change: each time a tab is opened, every hour or every day. */
 export type PicturesEvery = "tab" | "hour" | "day";
 
+/** A ticker's band lies across the card, or runs from its bottom left corner up to the top right one, or down to the bottom right one. */
+export type TickerSlant = "flat" | "up" | "down";
+/** Where a ticker's words run to. */
+export type TickerDirection = "left" | "right";
+/** Words a ticker shows, with a look of their own. color: "" for the card's text color. outline, outlineColor: 0 and "" for the card's. */
+export interface TickerPhrase {
+  id: string;
+  text: string;
+  color: string;
+  outline: number;
+  outlineColor: string;
+}
+
 /** The widget inside a card and its content. The rest of the card is a wrapper that stays the same when the widget changes. */
 export interface CardData {
   /** No widget yet. */
@@ -302,6 +318,14 @@ export interface CardData {
   system: { look: SystemLook };
   /** placeholder: "" shows the default, SEARCH_PLACEHOLDER. */
   search: IconChoice & { placeholder: string };
+  /** phrases: shown one after another in this order, round and round. separator: shown after each, in the accent color; "" leaves only a space. speed: px a second. */
+  ticker: {
+    phrases: TickerPhrase[];
+    separator: string;
+    speed: number;
+    direction: TickerDirection;
+    slant: TickerSlant;
+  };
 }
 export type CardType = keyof CardData;
 

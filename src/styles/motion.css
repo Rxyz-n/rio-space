@@ -40,6 +40,21 @@
     transform: translateX(calc(-1 * var(--wave)));
   }
 }
+/* A ticker's words: two of the same run, moved by one, so the loop has no seam. Set --time; add "reverse" to run them to the right. */
+@utility ticker {
+  animation: ticker var(--time) linear infinite;
+  &.reverse {
+    animation-direction: reverse;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+@keyframes ticker {
+  to {
+    transform: translateX(-50%);
+  }
+}
 /* A popover growing out of the button that opened it; set transform-origin to the corner next to that button. */
 @utility pop {
   transition: 150ms var(--ease-out);

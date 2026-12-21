@@ -8,7 +8,7 @@ import { NumberField } from "@/components/ui/number-field";
 import { Section } from "@/components/ui/section";
 import { Select } from "@/components/ui/select";
 import { useFonts } from "@/hooks/use-fonts";
-import { LED_FONT } from "@/model/constants";
+import { LED_FONT, MAX_OUTLINE } from "@/model/constants";
 import type { Align, Style } from "@/model/types";
 
 const FONTS = [
@@ -112,6 +112,20 @@ export function TextSection({ text, showsColor, onChange, onReset }: Props) {
           max={300}
           value={text.lineHeight}
           onChange={(lineHeight) => onChange({ lineHeight }, "lineHeight")}
+        />
+        <NumberField
+          tag="Outline"
+          label="Outline: px around the letters"
+          max={MAX_OUTLINE}
+          value={text.outline}
+          onChange={(outline) => onChange({ outline }, "outline")}
+        />
+        <ColorField
+          label="Outline color"
+          value={text.outlineColor}
+          onChange={(outlineColor) =>
+            onChange({ outlineColor }, "outlineColor")
+          }
         />
       </FieldGrid>
       <div class="flex justify-between">

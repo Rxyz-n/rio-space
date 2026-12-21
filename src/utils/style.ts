@@ -199,11 +199,14 @@ export function isDark(hex: string) {
   return 0.299 * r + 0.587 * g + 0.114 * b < 128;
 }
 
-export function cardCss(s: Style): Record<string, string | number> {
+/** `cut`: whether the card has an outline of its own, from its cuts or a slanted ticker. */
+export function cardCss(
+  s: Style,
+  cut = s.cuts.length > 0,
+): Record<string, string | number> {
   const { shadow, text } = s;
   const [top, right, bottom, left] = s.padding;
   // A cut card has its border and shadow drawn along its outline instead: see CutBorder and CutShadow.
-  const cut = s.cuts.length > 0;
   return {
     opacity: s.opacity / 100,
     // RgbBorder draws the lights, in the room left here. ImageBorder goes over the fills.
@@ -221,6 +224,10 @@ export function cardCss(s: Style): Record<string, string | number> {
     color: text.color,
     fontFamily: `${JSON.stringify(text.font)}, "Segoe UI", system-ui, sans-serif`,
     fontWeight: text.weight,
+    // Under the letters, so only the outer half shows. Widgets' text takes it, and ticker phrases change it.
+    ...(text.outline > 0 && { WebkitTextStrokeWidth: `${text.outline * 2}px` }),
+    WebkitTextStrokeColor: text.outlineColor,
+    paintOrder: "stroke fill",
     textAlign: text.align,
     "--pt": `${top}px`,
     "--pr": `${right}px`,

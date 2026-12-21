@@ -32,6 +32,7 @@ const ABOUT: Record<
   pictures: { icon: "image", text: "Your photos and GIFs" },
   system: { icon: "cpu", text: "How busy your computer is" },
   search: { icon: "search", text: "Search the web" },
+  ticker: { icon: "ticker", text: "Words running across, or slanted" },
 };
 
 interface Props {

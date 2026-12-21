@@ -3,6 +3,7 @@ import { CARD_NAMES } from "@/model/constants";
 import type { Card, Rect } from "@/model/types";
 import { clsx } from "@/utils";
 import { cutPath, sidePath } from "@/utils/cut";
+import { clipToBand, slantedBand } from "@/utils/slant";
 import { cardCss, px } from "@/utils/style";
 import { CutBorder, CutShadow } from "./cut-outline";
 import { Fills } from "./fills";
@@ -37,11 +38,20 @@ export function CardSlot({
   const lights = border.look === "rgb" || border.look === "bar";
   const framed = border.look === "image" && border.width > 0;
   const { cuts, radius, shadow } = card.style;
-  const path = cuts.length ? cutPath(cuts, radius, rect.w, rect.h) : "";
+  // A slanted ticker's band, cut where the card would be.
+  const band =
+    card.type === "ticker"
+      ? slantedBand(card.data.slant, card.style, rect.w, rect.h)
+      : null;
+  const cutOutline =
+    band || cuts.length ? cutPath(cuts, radius, rect.w, rect.h) : "";
+  const path = band ? clipToBand(cutOutline, band.corners) : cutOutline;
   const outline = path
     ? {
         path,
-        side: sidePath(cuts, radius, rect.w, rect.h, border.side),
+        side: band
+          ? band.side(border.side)
+          : sidePath(cuts, radius, rect.w, rect.h, border.side),
         w: rect.w,
         h: rect.h,
       }
@@ -85,7 +95,7 @@ export function CardSlot({
       )}
       <div
         class="pointer-events-auto absolute inset-0 overflow-clip has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
-        style={{ ...cardCss(card.style), ...clip }}
+        style={{ ...cardCss(card.style, !!path), ...clip }}
       >
         <Fills fills={card.style.fills} />
         {border.look === "bar" && <RgbBar border={border} outline={outline} />}

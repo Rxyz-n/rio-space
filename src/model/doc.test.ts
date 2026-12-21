@@ -10,7 +10,9 @@ import {
   LED_FONT,
   LIGHT,
   MAX_FILLS,
+  MAX_OUTLINE,
   MAX_STOPS,
+  MAX_TICKER_SPEED,
   newPicture,
   solid,
 } from "./constants";
@@ -263,6 +265,40 @@ describe("parseDoc", () => {
     expect(imageIds(doc)).toEqual(["i-1"]);
   });
 
+  it("ticker: turns words saved as lines into phrases, and repairs phrases", () => {
+    const doc = parseDoc({
+      version: 4,
+      cards: [
+        { text: "Focus\n\n  Rest  ", speed: 9999, slant: "sideways" },
+        {
+          separator: "",
+          phrases: [
+            { id: "p-1", text: "Hi", color: "#eceef2", outline: 2 },
+            { text: 5, color: "red", outline: -3, outlineColor: "#111215" },
+          ],
+        },
+      ].map((data) => ({ type: "ticker", data })),
+    })!;
+    const [lines, repaired] = doc.cards.map((c) =>
+      c.type === "ticker" ? c.data : null,
+    );
+    expect(lines!.phrases.map((p) => p.text)).toEqual(["Focus", "Rest"]);
+    expect(lines!.speed).toBe(MAX_TICKER_SPEED);
+    expect(lines!.slant).toBe("flat");
+    expect(lines!.separator).toBe("／");
+    expect(repaired!.separator).toBe("");
+    expect(repaired!.phrases).toEqual([
+      { id: "p-1", text: "Hi", color: "#eceef2", outline: 2, outlineColor: "" },
+      {
+        id: expect.any(String),
+        text: "",
+        color: "",
+        outline: 0,
+        outlineColor: "#111215",
+      },
+    ]);
+  });
+
   it("replaces the digital font of earlier versions", () => {
     const doc = parseDoc({
       version: 3,
@@ -288,6 +324,21 @@ describe("parseDoc", () => {
     });
     expect(read({ accent: "#3ddc97" }).accent).toBe("#3ddc97");
     expect(read({ accent: "red" }).accent).toBe("");
+  });
+
+  it("text outline: none in older layouts, keeps a valid one, repairs a broken one", () => {
+    const read = (text: object) =>
+      parseDoc({ version: 4, cards: [{ type: "clock", style: { text } }] })!
+        .cards[0].style.text;
+    expect(read({})).toMatchObject({ outline: 0, outlineColor: DARK });
+    expect(read({ outline: 2, outlineColor: "#e5243b" })).toMatchObject({
+      outline: 2,
+      outlineColor: "#e5243b",
+    });
+    expect(read({ outline: 999, outlineColor: "red" })).toMatchObject({
+      outline: MAX_OUTLINE,
+      outlineColor: DARK,
+    });
   });
 
   it("accent color: a card saved before it existed takes its component's", () => {

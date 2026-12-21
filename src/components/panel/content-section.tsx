@@ -25,6 +25,7 @@ import { CountdownFields } from "./countdown-fields";
 import { LinkFields } from "./link-fields";
 import { PicturesFields } from "./pictures-fields";
 import { SearchIconField } from "./search-icon-field";
+import { TickerFields } from "./ticker-fields";
 
 interface Props {
   card: Card;
@@ -151,6 +152,15 @@ export function ContentSection({ card }: Props) {
             onChange={(placeholder) => setData(card.id, { placeholder })}
           />
         </div>
+      )}
+      {card.type === "ticker" && (
+        // Keyed so the phrase being edited doesn't carry over to another card.
+        <TickerFields
+          key={card.id}
+          id={card.id}
+          data={card.data}
+          text={card.style.text}
+        />
       )}
     </Section>
   );
