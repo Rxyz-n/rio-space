@@ -7,7 +7,13 @@ import { Separator } from "@/components/ui/separator";
 import { useUi } from "@/hooks/use-ui";
 import { isBuiltIn } from "@/model/constants";
 import type { Doc } from "@/model/types";
-import { deleteComponent, setFrame, setSpacing } from "@/store/actions";
+import {
+  alignLayout,
+  deleteComponent,
+  setFrame,
+  setSpacing,
+} from "@/store/actions";
+import { AlignButtons } from "./align-buttons";
 import { BorderSection } from "./border-section";
 import { FillsSection } from "./fills-section";
 import { FourRow } from "./four-row";
@@ -78,6 +84,17 @@ export function FramePanel({ doc }: Props) {
           checked={overflow === "clip"}
           onChange={(clip) => setFrame({ overflow: clip ? "clip" : "auto" })}
         />
+      </Section>
+
+      <Separator />
+
+      <Section title="Align cards">
+        <div class="flex justify-between">
+          <AlignButtons
+            disabled={doc.cards.length === 0}
+            onAlign={alignLayout}
+          />
+        </div>
       </Section>
 
       <Separator />

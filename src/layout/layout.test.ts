@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { DEFAULT_FRAME, DEFAULT_SIZE, KEEP_PX } from "@/model/constants";
 import type { Frame, Rect } from "@/model/types";
+import { align, alignAt, distribute } from "./arrange";
 import { COLS, cellsToPx, ROWS } from "./cells";
 import { follow } from "./follow";
 import { dragPadding, paddingAt, sidesOf } from "./padding";
@@ -541,5 +542,50 @@ describe("dragging the padding", () => {
     const shift = { ...none, shift: true };
     expect(dragPadding(pad, 3, 5, 0, shift)).toEqual([24, 40, 0, 24]);
     expect(dragPadding(pad, 3, 3, 0, shift)).toEqual([24, 40, 0, 16]);
+  });
+});
+
+describe("align and distribute", () => {
+  const cards = [rect(100, 40, 200, 100), rect(20, 300, 60, 50)];
+
+  it("lines cards up at a side or the middle of the box around them", () => {
+    expect(align(cards, "x", "start", 10).map((c) => c.x)).toEqual([20, 20]);
+    expect(align(cards, "x", "end", 10).map((c) => c.x)).toEqual([100, 240]);
+    expect(align(cards, "x", "center", 10).map((c) => c.x)).toEqual([60, 130]);
+    expect(align(cards, "y", "end", 10).map((c) => c.y)).toEqual([250, 300]);
+  });
+
+  it("puts cards that would pile up a gap apart, keeping their order", () => {
+    // A row, the middle card highest: lined up at the left, it becomes a column from the top, left to right.
+    const row = [
+      rect(400, 60, 100, 50),
+      rect(0, 80, 100, 70),
+      rect(200, 20, 100, 40),
+    ];
+    expect(align(row, "x", "start", 10)).toEqual([
+      rect(0, 150, 100, 50),
+      rect(0, 20, 100, 70),
+      rect(0, 100, 100, 40),
+    ]);
+  });
+
+  it("keeps the first card and puts each next one a gap after the one before", () => {
+    const row = [
+      rect(500, 0, 100, 50),
+      rect(10, 200, 80, 50),
+      rect(300, 90, 40, 50),
+    ];
+    expect(distribute(row, "x", 16)).toEqual([
+      rect(162, 0, 100, 50),
+      rect(10, 200, 80, 50),
+      rect(106, 90, 40, 50),
+    ]);
+    expect(distribute(row, "y", 10).map((c) => c.y)).toEqual([0, 120, 60]);
+  });
+
+  it("puts something at an end or the middle of a span", () => {
+    expect(alignAt(100, "start", 20, 520)).toBe(20);
+    expect(alignAt(100, "center", 20, 520)).toBe(220);
+    expect(alignAt(100, "end", 20, 520)).toBe(420);
   });
 });

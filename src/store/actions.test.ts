@@ -85,3 +85,38 @@ it("moving cards by the keyboard is one undo step", async () => {
   undo();
   expect(getDoc().cards.map((c) => c.x)).toEqual([0, 24]);
 });
+
+it("lining cards up is one undo step, and none when they already are", async () => {
+  const { duplicate, alignCards, distributeCards, undo, getDoc } = await open();
+  const [copy] = duplicate([card]);
+  const ids = [card.id, copy];
+  const places = () => getDoc().cards.map(({ x, y }) => [x, y]);
+  const { gapX, gapY } = getDoc().frame;
+  // The copy lies over the clock: lined up, they would pile up, so they go a gap apart.
+  alignCards(ids, "x", "end");
+  alignCards(ids, "x", "end");
+  expect(places()).toEqual([
+    [24, 0],
+    [24, 200 + gapY],
+  ]);
+  undo();
+  expect(places()).toEqual([
+    [0, 0],
+    [24, 24],
+  ]);
+  distributeCards(ids, "x");
+  expect(places()).toEqual([
+    [0, 0],
+    [300 + gapX, 24],
+  ]);
+});
+
+it("moves the whole layout to the middle of the frame", async () => {
+  const { alignLayout, getDoc } = await open();
+  const [, right, bottom, left] = getDoc().frame.padding;
+  alignLayout("x", "center");
+  alignLayout("y", "end");
+  const { x, y } = getDoc().cards[0];
+  expect(x).toBe(left + Math.round((1400 - left - right - 300) / 2));
+  expect(y).toBe(900 - bottom - 200);
+});

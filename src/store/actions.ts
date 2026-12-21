@@ -1,3 +1,4 @@
+import { align, alignAt, distribute } from "@/layout/arrange";
 import { follow } from "@/layout/follow";
 import {
   boundsOf,
@@ -16,6 +17,7 @@ import {
 } from "@/model/constants";
 import { createCard } from "@/model/templates";
 import type {
+  Align,
   Card,
   CardData,
   CardType,
@@ -30,7 +32,7 @@ import type {
 import { resetRun } from "@/services/focus";
 import { isEqual, newId } from "@/utils";
 import { insideBorder } from "@/utils/style";
-import { commit, windowSize } from "./index";
+import { commit, getDoc, windowSize } from "./index";
 
 export function addCard(
   type: CardType,
@@ -101,6 +103,52 @@ export const moveCards = (
       ),
     };
   }, key && `${ids.join()}.${key}`);
+
+/** Gives cards new places, worked out from their present ones and the frame. */
+const placeCards = (
+  ids: string[],
+  place: (cards: Rect[], frame: Frame) => Rect[],
+) =>
+  commit((d) => {
+    const group = d.cards.filter((c) => ids.includes(c.id));
+    const places = place(group.map(rectOf), d.frame);
+    const moved = new Map(group.map((c, i) => [c, reachable(places[i])]));
+    // Already in place: nothing to undo.
+    if (group.every((c) => sameRect(c, moved.get(c)!))) return d;
+    return {
+      ...d,
+      cards: d.cards.map((c) => {
+        const to = moved.get(c);
+        return to ? { ...c, ...to } : c;
+      }),
+    };
+  });
+
+/** Lines cards up at one side, or the middle, of the box around them; cards that would pile up go a gap apart instead. */
+export const alignCards = (ids: string[], axis: "x" | "y", to: Align) =>
+  placeCards(ids, (cards, frame) =>
+    align(cards, axis, to, axis === "x" ? frame.gapY : frame.gapX),
+  );
+
+/** Moves every card together to one side, or the middle, of the frame, inside its padding. */
+export function alignLayout(axis: "x" | "y", to: Align) {
+  const { cards, frame } = getDoc();
+  const { W, H } = insideBorder(windowSize(), frame.border);
+  const [top, right, bottom, left] = frame.padding;
+  const [start, end] = axis === "x" ? [left, W - right] : [top, H - bottom];
+  moveCards(
+    cards.map((c) => c.id),
+    (box) => ({
+      [axis]: alignAt(axis === "x" ? box.w : box.h, to, start, end),
+    }),
+  );
+}
+
+/** Puts cards in one line, each the frame's gap after the one before. */
+export const distributeCards = (ids: string[], axis: "x" | "y") =>
+  placeCards(ids, (cards, frame) =>
+    distribute(cards, axis, axis === "x" ? frame.gapX : frame.gapY),
+  );
 
 const editCard = (id: string, edit: (c: Card) => Card, key = "") =>
   commit((d) => {

@@ -1,10 +1,12 @@
 import { FieldGrid } from "@/components/ui/field-grid";
+import { IconButton } from "@/components/ui/icon-button";
 import { NumberField } from "@/components/ui/number-field";
 import { Section } from "@/components/ui/section";
 import { boundsOf } from "@/layout/place";
 import { FAR_PX, KEEP_PX } from "@/model/constants";
 import type { Card } from "@/model/types";
-import { moveCards } from "@/store/actions";
+import { alignCards, distributeCards, moveCards } from "@/store/actions";
+import { AlignButtons } from "./align-buttons";
 import { Panel } from "./index";
 
 interface Props {
@@ -12,7 +14,7 @@ interface Props {
   cards: Card[];
 }
 
-/** Several selected cards: for now they can only be moved together. X and Y are those of the box around them. */
+/** Several selected cards: they can be moved together, lined up and spread out. X and Y are those of the box around them. */
 export function GroupPanel({ cards }: Props) {
   const box = boundsOf(cards);
   const ids = cards.map((c) => c.id);
@@ -36,6 +38,21 @@ export function GroupPanel({ cards }: Props) {
           {field("x", "w", "X")}
           {field("y", "h", "Y")}
         </FieldGrid>
+        <div class="flex justify-between">
+          <AlignButtons onAlign={(axis, to) => alignCards(ids, axis, to)} />
+          <div class="flex">
+            <IconButton
+              icon="distributeX"
+              label="Distribute horizontally, a gap apart"
+              onClick={() => distributeCards(ids, "x")}
+            />
+            <IconButton
+              icon="distributeY"
+              label="Distribute vertically, a gap apart"
+              onClick={() => distributeCards(ids, "y")}
+            />
+          </div>
+        </div>
       </Section>
     </Panel>
   );
