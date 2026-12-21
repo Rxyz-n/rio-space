@@ -6,7 +6,7 @@ import { Select } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import type { Part } from "@/model/component";
 import { ownParts, TEXT_PARTS } from "@/model/component";
-import { CARD_NAMES, OVERFLOWS } from "@/model/constants";
+import { CARD_NAMES, CORNER_SHAPES, OVERFLOWS } from "@/model/constants";
 import type { Card, Doc, Style } from "@/model/types";
 import { resetCard, setStyle, setText } from "@/store/actions";
 import { BorderSection } from "./border-section";
@@ -116,9 +116,17 @@ export function CardPanel({ doc, card, onPlace }: Props) {
         of="corners"
         lockKey="radiusLocked"
         value={radius}
-        onReset={reset("radius")}
+        onReset={reset("radius", "corner")}
         onChange={(next, key) => set({ radius: next }, `radius.${key}`)}
-      />
+      >
+        <Select
+          class="col-span-2"
+          label="Corner shape"
+          value={style.corner}
+          options={CORNER_SHAPES}
+          onChange={(corner) => set({ corner })}
+        />
+      </FourSection>
       <Separator />
 
       <BorderSection

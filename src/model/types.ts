@@ -8,6 +8,8 @@ export interface Rect {
 /** Four sides in the order top, right, bottom, left; or four corners clockwise from the top left. */
 export type Four = [number, number, number, number];
 export type Overflow = "clip" | "auto";
+/** Values of CSS corner-shape. */
+export type CornerShape = "round" | "squircle" | "bevel" | "notch" | "scoop";
 export type Align = "start" | "center" | "end";
 
 interface FillBase {
@@ -104,6 +106,8 @@ export interface Style {
     inset: number;
   };
   radius: Four;
+  /** Shape of every corner; how deep it goes comes from `radius`. */
+  corner: CornerShape;
   shadow: {
     x: number;
     y: number;
@@ -134,7 +138,7 @@ export interface Style {
 }
 
 /** What drawing a border needs. */
-export type Bordered = Pick<Style, "border" | "radius" | "opacity">;
+export type Bordered = Pick<Style, "border" | "radius" | "corner" | "opacity">;
 
 /** A look shared by several cards. Their content, place and size stay their own. */
 export interface Component {

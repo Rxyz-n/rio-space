@@ -67,7 +67,7 @@ export function CardSlot({
         <Fills fills={card.style.fills} />
         {border.look === "bar" && <RgbBar border={border} />}
         {card.style.blur > 0 && (
-          <div class="pointer-events-none absolute inset-0 rounded-[inherit] border border-solid border-ink/16" />
+          <div class="pointer-events-none absolute inset-0 rounded-[inherit] border border-solid border-ink/16 [corner-shape:inherit]" />
         )}
         <div
           class={clsx(

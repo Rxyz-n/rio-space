@@ -179,6 +179,7 @@ describe("parseDoc", () => {
           style: {
             border: 7,
             radius: "x",
+            corner: "zigzag",
             text: { align: "weird", size: -1, lineHeight: 900 },
           },
         },
@@ -198,6 +199,7 @@ describe("parseDoc", () => {
     expect(doc.cards).toHaveLength(2);
     expect(doc.cards[0]).toMatchObject({ x: 0, y: 20000, w: 24, h: 252 });
     expect(doc.cards[0].style.border).toEqual(DEFAULT_STYLE.border);
+    expect(doc.cards[0].style.corner).toBe("round");
     expect(doc.cards[0].style.text).toMatchObject({
       align: "start",
       size: 10,

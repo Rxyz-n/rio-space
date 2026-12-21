@@ -150,10 +150,14 @@ function frameImage(
 }
 
 /** The sides of a card drawn with a picture of a frame. `url`: '' shows one color instead. */
-export function frameCss({ border, radius, opacity }: Bordered, url: string) {
+export function frameCss(
+  { border, radius, corner, opacity }: Bordered,
+  url: string,
+) {
   const base = {
     opacity: opacity / 100,
     borderRadius: radius.map((r) => `${r}px`).join(" "),
+    cornerShape: corner,
   };
   return url
     ? { ...base, borderImage: frameImage(border, url) }
@@ -210,6 +214,7 @@ export function cardCss(s: Style): Record<string, string | number> {
         ? `${s.border.width}px solid ${s.border.look === "rgb" ? "transparent" : s.border.color}`
         : "none",
     borderRadius: s.radius.map((r) => `${r}px`).join(" "),
+    cornerShape: s.corner,
     boxShadow: shadow.opacity
       ? `${shadow.x}px ${shadow.y}px ${shadow.blur}px ${withAlpha(shadow.color, shadow.opacity)}`
       : "none",
