@@ -124,18 +124,25 @@ const placeCards = (
     };
   });
 
-/** Lines cards up at one side, or the middle, of the box around them; cards that would pile up go a gap apart instead. */
+/** Where cards go along an axis: inside the frame's border and padding, in the window as it is now. */
+function frameSpan(frame: Frame, axis: "x" | "y"): [number, number] {
+  const { W, H } = insideBorder(windowSize(), frame.border);
+  const [top, right, bottom, left] = frame.padding;
+  return axis === "x" ? [left, W - right] : [top, H - bottom];
+}
+
+/** Lines cards up at one side, or the middle, of the box around them; cards that would pile up go a gap apart instead, kept inside the frame when they fit. */
 export const alignCards = (ids: string[], axis: "x" | "y", to: Align) =>
   placeCards(ids, (cards, frame) =>
-    align(cards, axis, to, axis === "x" ? frame.gapY : frame.gapX),
+    axis === "x"
+      ? align(cards, axis, to, frame.gapY, frameSpan(frame, "y"))
+      : align(cards, axis, to, frame.gapX, frameSpan(frame, "x")),
   );
 
 /** Moves every card together to one side, or the middle, of the frame, inside its padding. */
 export function alignLayout(axis: "x" | "y", to: Align) {
   const { cards, frame } = getDoc();
-  const { W, H } = insideBorder(windowSize(), frame.border);
-  const [top, right, bottom, left] = frame.padding;
-  const [start, end] = axis === "x" ? [left, W - right] : [top, H - bottom];
+  const [start, end] = frameSpan(frame, axis);
   moveCards(
     cards.map((c) => c.id),
     (box) => ({

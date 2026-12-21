@@ -547,12 +547,21 @@ describe("dragging the padding", () => {
 
 describe("align and distribute", () => {
   const cards = [rect(100, 40, 200, 100), rect(20, 300, 60, 50)];
+  const wide: [number, number] = [0, 10000];
 
   it("lines cards up at a side or the middle of the box around them", () => {
-    expect(align(cards, "x", "start", 10).map((c) => c.x)).toEqual([20, 20]);
-    expect(align(cards, "x", "end", 10).map((c) => c.x)).toEqual([100, 240]);
-    expect(align(cards, "x", "center", 10).map((c) => c.x)).toEqual([60, 130]);
-    expect(align(cards, "y", "end", 10).map((c) => c.y)).toEqual([250, 300]);
+    expect(align(cards, "x", "start", 10, wide).map((c) => c.x)).toEqual([
+      20, 20,
+    ]);
+    expect(align(cards, "x", "end", 10, wide).map((c) => c.x)).toEqual([
+      100, 240,
+    ]);
+    expect(align(cards, "x", "center", 10, wide).map((c) => c.x)).toEqual([
+      60, 130,
+    ]);
+    expect(align(cards, "y", "end", 10, wide).map((c) => c.y)).toEqual([
+      250, 300,
+    ]);
   });
 
   it("puts cards that would pile up a gap apart, keeping their order", () => {
@@ -562,10 +571,33 @@ describe("align and distribute", () => {
       rect(0, 80, 100, 70),
       rect(200, 20, 100, 40),
     ];
-    expect(align(row, "x", "start", 10)).toEqual([
+    expect(align(row, "x", "start", 10, wide)).toEqual([
       rect(0, 150, 100, 50),
       rect(0, 20, 100, 70),
       rect(0, 100, 100, 40),
+    ]);
+  });
+
+  it("keeps cards beside one another in their order across the line", () => {
+    // Lined up at the bottom, the wide one and the small one pile up. The tall one starts higher than the small one but lies to its right, and stays there.
+    const mixed = [
+      rect(100, 0, 300, 20),
+      rect(200, 50, 100, 40),
+      rect(340, 40, 100, 200),
+    ];
+    expect(align(mixed, "y", "end", 10, wide).map((c) => c.x)).toEqual([
+      100, 410, 520,
+    ]);
+  });
+
+  it("starts a line earlier rather than let it go past the room it has", () => {
+    const mixed = [rect(100, 0, 300, 20), rect(200, 50, 100, 40)];
+    expect(align(mixed, "y", "end", 10, [0, 450]).map((c) => c.x)).toEqual([
+      40, 350,
+    ]);
+    // Too long to fit: from the start of the room.
+    expect(align(mixed, "y", "end", 10, [20, 300]).map((c) => c.x)).toEqual([
+      20, 330,
     ]);
   });
 
