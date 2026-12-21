@@ -139,7 +139,7 @@ describe("snap", () => {
   });
 
   it("leaves a card alone when nothing is near", () => {
-    const live = rect(240, 300, 101, 77);
+    const live = rect(400, 380, 101, 77);
     expect(snapMove(live, around())).toEqual({ rect: live, guides: [] });
   });
 
@@ -168,22 +168,22 @@ describe("snap", () => {
 
   it("keeps the gap to a card beside it, not to one in another row", () => {
     const other = rect(500, 300, 200, 100);
-    const beside = snapMove(rect(709, 330, 90, 200), around([other]));
+    const beside = snapMove(rect(709, 340, 90, 200), around([other]));
     expect(beside.rect.x).toBe(712);
     expect(beside.guides).toEqual([
-      { kind: "gap", rect: rect(700, 330, 12, 70) },
+      { kind: "gap", rect: rect(700, 340, 12, 60) },
     ]);
     // The edge at 700, though the gap at 712 would be closer.
     expect(snapMove(rect(709, 600, 90, 90), around([other])).rect.x).toBe(700);
-    const left = snapMove(rect(400, 330, 90, 200), around([other]));
+    const left = snapMove(rect(400, 340, 90, 200), around([other]));
     expect(left.rect.x).toBe(398);
-    expect(left.guides[0].rect).toEqual(rect(488, 330, 12, 70));
+    expect(left.guides[0].rect).toEqual(rect(488, 340, 12, 60));
   });
 
   it("no band when the gap is 0: the edges just touch", () => {
     const f = frame({ gapX: 0, gapY: 0 });
     const { rect: r, guides } = snapMove(
-      rect(702, 330, 90, 200),
+      rect(702, 340, 90, 200),
       around([rect(500, 300, 200, 100)], f),
     );
     expect(r.x).toBe(700);
@@ -203,12 +203,12 @@ describe("snap", () => {
   it("fills the whole padding on each side the card keeps it", () => {
     const f = frame({ padding: [10, 20, 30, 40] });
     const guides = (x: number, y: number) =>
-      snapMove(rect(x, y, 100, 77), around([], f)).guides;
+      snapMove(rect(x, y, 160, 30), around([], f)).guides;
     expect(guides(43, 12)).toEqual([
       { kind: "gap", rect: rect(0, 0, 40, 810) },
       { kind: "gap", rect: rect(0, 0, 1440, 10) },
     ]);
-    expect(guides(1440 - 100 - 22, 810 - 77 - 32)).toEqual([
+    expect(guides(1440 - 160 - 22, 810 - 30 - 32)).toEqual([
       { kind: "gap", rect: rect(1420, 0, 20, 810) },
       { kind: "gap", rect: rect(0, 780, 1440, 30) },
     ]);
@@ -221,8 +221,8 @@ describe("snap", () => {
     ]);
   });
 
-  it.each([360, 720, 1080])(
-    "snaps edges and center to %ipx, a quarter line",
+  it.each([144, 720, 1296])(
+    "snaps edges and center to %ipx, a tenth line",
     (at) => {
       const x = (live: number) => snapMove(rect(live, 300, 100, 77), around());
       expect(x(at + 4).rect.x).toBe(at);
@@ -234,14 +234,13 @@ describe("snap", () => {
     },
   );
 
-  it("snaps to quarter lines vertically, and when resizing", () => {
-    // 810 / 4 falls between two px.
-    const moved = snapMove(rect(500, 200, 100, 77), around());
-    expect(moved.rect.y).toBe(203);
+  it("snaps to tenth lines vertically, and when resizing", () => {
+    const moved = snapMove(rect(500, 85, 100, 50), around());
+    expect(moved.rect.y).toBe(81);
     expect(moved.guides).toHaveLength(1);
-    const wider = rect(300, 300, 416, 77);
+    const wider = rect(300, 300, 560, 77);
     expect(snapResize(wider, "e", around()).rect).toEqual(
-      rect(300, 300, 420, 77),
+      rect(300, 300, 564, 77),
     );
   });
 
@@ -254,7 +253,7 @@ describe("snap", () => {
 
   it("allows cards to overlap, and to go past the right and bottom edges", () => {
     const other = rect(500, 300, 300, 300);
-    const inside = rect(560, 330, 100, 100);
+    const inside = rect(620, 370, 100, 100);
     expect(snapMove(inside, around([other])).rect).toEqual(inside);
     const outside = rect(2000, 1500, 100, 100);
     expect(snapMove(outside, around()).rect).toEqual(outside);

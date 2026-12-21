@@ -6,7 +6,7 @@ import { reachable } from "./place";
 const PULL = 12;
 
 /** Where the frame is divided; its edges, 0 and 1, are apart from these. */
-const DIVISIONS = [0.25, 0.5, 0.75];
+const DIVISIONS = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9];
 const ANCHORS: Anchor[] = [0, 0.5, 1];
 
 /** A line the card is aligned to, or the gap between it and a card next to it or the edge of the frame. */
