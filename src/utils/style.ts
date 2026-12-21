@@ -199,7 +199,7 @@ export function isDark(hex: string) {
   return 0.299 * r + 0.587 * g + 0.114 * b < 128;
 }
 
-/** `cut`: whether the card has an outline of its own, from its cuts or a slanted ticker. */
+/** `cut`: whether the card has an outline of its own, from its cuts or a slanted marquee. */
 export function cardCss(
   s: Style,
   cut = s.cuts.length > 0,
@@ -224,7 +224,7 @@ export function cardCss(
     color: text.color,
     fontFamily: `${JSON.stringify(text.font)}, "Segoe UI", system-ui, sans-serif`,
     fontWeight: text.weight,
-    // Under the letters, so only the outer half shows. Widgets' text takes it, and ticker phrases change it.
+    // Under the letters, so only the outer half shows. Widgets' text takes it, and marquee phrases change it.
     ...(text.outline > 0 && { WebkitTextStrokeWidth: `${text.outline * 2}px` }),
     WebkitTextStrokeColor: text.outlineColor,
     paintOrder: "stroke fill",

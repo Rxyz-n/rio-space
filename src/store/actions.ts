@@ -267,7 +267,7 @@ export function setFocus(
 /** Changes one site of a shortcut. */
 export const setSite = (id: string, site: string, patch: Partial<Site>) =>
   editCard(id, (c) =>
-    c.type === "link"
+    c.type === "shortcut"
       ? {
           ...c,
           data: {

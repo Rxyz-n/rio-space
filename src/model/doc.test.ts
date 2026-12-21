@@ -10,9 +10,9 @@ import {
   LED_FONT,
   LIGHT,
   MAX_FILLS,
+  MAX_MARQUEE_SPEED,
   MAX_OUTLINE,
   MAX_STOPS,
-  MAX_TICKER_SPEED,
   newPicture,
   solid,
 } from "./constants";
@@ -137,10 +137,12 @@ describe("parseDoc", () => {
     }
     expect(at(3, "clock")).toBe("end");
     expect(at(3, "weather", { look: "scene" }, { gapY: 0 })).toBe("start");
-    expect(at(3, "link", two)).toBe("center");
+    expect(at(3, "shortcut", two)).toBe("center");
     // It followed the alignment already, once it had a gap.
-    expect(at(3, "link", two, { gapY: 0 })).toBe("end");
-    expect(at(3, "link", { ...two, look: "list" }, { gapY: 0 })).toBe("start");
+    expect(at(3, "shortcut", two, { gapY: 0 })).toBe("end");
+    expect(at(3, "shortcut", { ...two, look: "list" }, { gapY: 0 })).toBe(
+      "start",
+    );
     // The same for a card that follows a component, which keeps its own.
     const followed = parseDoc({
       version: 3,
@@ -228,14 +230,14 @@ describe("parseDoc", () => {
     expect(doc.cards[0].data).toEqual({});
   });
 
-  const systems = (...data: object[]) =>
+  const cpuRams = (...data: object[]) =>
     parseDoc({
       version: 3,
-      cards: data.map((d) => ({ type: "system", data: d })),
-    })!.cards.map((c) => (c as CardOf<"system">).data);
+      cards: data.map((d) => ({ type: "cpu-ram", data: d })),
+    })!.cards.map((c) => (c as CardOf<"cpu-ram">).data);
 
-  it("system: keeps a known look, and stays a graph without one", () => {
-    expect(systems({}, { look: "cores" }, { look: "bars" })).toEqual([
+  it("cpu-ram: keeps a known look, and stays a graph without one", () => {
+    expect(cpuRams({}, { look: "cores" }, { look: "bars" })).toEqual([
       { look: "graph" },
       { look: "cores" },
       { look: "graph" },
@@ -265,7 +267,7 @@ describe("parseDoc", () => {
     expect(imageIds(doc)).toEqual(["i-1"]);
   });
 
-  it("ticker: turns words saved as lines into phrases, and repairs phrases", () => {
+  it("marquee: turns words saved as lines into phrases, and repairs phrases", () => {
     const doc = parseDoc({
       version: 4,
       cards: [
@@ -277,13 +279,13 @@ describe("parseDoc", () => {
             { text: 5, color: "red", outline: -3, outlineColor: "#111215" },
           ],
         },
-      ].map((data) => ({ type: "ticker", data })),
+      ].map((data) => ({ type: "marquee", data })),
     })!;
     const [lines, repaired] = doc.cards.map((c) =>
-      c.type === "ticker" ? c.data : null,
+      c.type === "marquee" ? c.data : null,
     );
     expect(lines!.phrases.map((p) => p.text)).toEqual(["Focus", "Rest"]);
-    expect(lines!.speed).toBe(MAX_TICKER_SPEED);
+    expect(lines!.speed).toBe(MAX_MARQUEE_SPEED);
     expect(lines!.slant).toBe("flat");
     expect(lines!.separator).toBe("／");
     expect(repaired!.separator).toBe("");
@@ -588,7 +590,7 @@ describe("parseDoc", () => {
     );
   });
 
-  it("link: keeps its looks, and repairs the sites", () => {
+  it("shortcut: keeps its looks, and repairs the sites", () => {
     const blank = { title: "", url: "", icon: "", logo: "", image: "" };
     const site = { ...blank, id: "s", title: "A", url: "a.com", icon: "🎬" };
     const logo = { ...blank, id: "l", logo: "telegram" };
@@ -600,7 +602,7 @@ describe("parseDoc", () => {
         { look: "pile", color: "rainbow", sites: [{ ...site, url: 5 }, null] },
         { sites: [] },
         { sites: [logo, image, { ...logo, logo: "nobody", image: "../x" }] },
-      ].map((data, i) => ({ type: "link", id: `l${i}`, data })),
+      ].map((data, i) => ({ type: "shortcut", id: `l${i}`, data })),
     })!;
     const id = expect.any(String);
     const empty = { ...blank, id };
@@ -614,11 +616,13 @@ describe("parseDoc", () => {
     expect(imageIds(doc)).toEqual(["i-1"]);
   });
 
-  it("link: reads the one site of older shortcuts", () => {
+  it("shortcut: reads the one site of older shortcuts", () => {
     const old = { title: "A", url: "https://a.com/", icon: "B" };
     const doc = parseDoc({
       version: 3,
-      cards: [{ type: "link", id: "l", data: { ...old, showTitle: false } }],
+      cards: [
+        { type: "shortcut", id: "l", data: { ...old, showTitle: false } },
+      ],
     })!;
     expect(doc.cards[0].data).toEqual({
       look: "grid",

@@ -1,16 +1,16 @@
 import { useSize } from "@/hooks/use-size";
-import { newPhrase, TICKER_FONT, TICKER_LINE } from "@/model/constants";
+import { MARQUEE_FONT, MARQUEE_LINE, newPhrase } from "@/model/constants";
 import type { CardOf } from "@/model/types";
 import { clsx } from "@/utils";
 import { slantedBand } from "@/utils/slant";
 import { WHOLE_CARD } from "./styles";
 
 interface Props {
-  card: CardOf<"ticker">;
+  card: CardOf<"marquee">;
 }
 
 /** A band of words running round and round, across the card or slanted from corner to corner. The card's fills, border and shadow follow a slanted band: see CardSlot. */
-export function Ticker({ card }: Props) {
+export function Marquee({ card }: Props) {
   const { separator, speed, direction, slant } = card.data;
   const shown = card.data.phrases.filter((phrase) => phrase.text.trim());
   const phrases = shown.length
@@ -46,8 +46,8 @@ export function Ticker({ card }: Props) {
             "absolute top-1/2 left-1/2 flex flex-col justify-center pt-[var(--pt)] pb-[var(--pb)]",
         )}
         style={{
-          fontSize: `calc(${TICKER_FONT}px * var(--ts))`,
-          lineHeight: `calc(${TICKER_LINE} * var(--lh))`,
+          fontSize: `calc(${MARQUEE_FONT}px * var(--ts))`,
+          lineHeight: `calc(${MARQUEE_LINE} * var(--lh))`,
           // Through the card's center, past the ends that are cut straight up and down.
           ...(band &&
             box.size && {
@@ -60,7 +60,7 @@ export function Ticker({ card }: Props) {
         <div
           class={clsx(
             "flex w-max",
-            time > 0 && "ticker",
+            time > 0 && "marquee",
             direction === "right" && "reverse",
           )}
           style={{ "--time": `${time}s` }}

@@ -2,10 +2,10 @@ import type { ComponentChildren } from "preact";
 import { Fragment } from "preact";
 import { useLayoutEffect, useRef } from "preact/hooks";
 
+import { useCpuRam } from "@/hooks/use-cpu-ram";
 import { useSize } from "@/hooks/use-size";
-import { useSystem } from "@/hooks/use-system";
 import { ROW_NAMES } from "@/model/constants";
-import type { Sample } from "@/model/system";
+import type { Sample } from "@/model/cpu-ram";
 import {
   graphLines,
   lastSamples,
@@ -13,8 +13,8 @@ import {
   memoryText,
   ramUsage,
   tileColumns,
-} from "@/model/system";
-import type { Align, CardOf, SystemLook, SystemRow } from "@/model/types";
+} from "@/model/cpu-ram";
+import type { Align, CardOf, CpuRamLook, CpuRamRow } from "@/model/types";
 import { clamp, clsx } from "@/utils";
 import { FLEX } from "@/utils/style";
 import { ACCENT_OR_BLUE, LED_TRIM, ONE_LINE, TRIM } from "./styles";
@@ -27,7 +27,7 @@ const ROWS = ["cpu", "ram"] as const;
 const HOT = "text-[color-mix(in_oklab,#ff5a52_var(--tint),var(--text))]";
 
 /** How processor and memory share the card. Side by side in the "hardware" look, and in low cards with tiles. */
-const LAYOUTS: Record<SystemLook, string> = {
+const LAYOUTS: Record<CpuRamLook, string> = {
   graph: "flex-col gap-[6cqh]",
   cores:
     "flex-col gap-[max(6px,5cqh)] [@container(height<90px)_and_(width>=150px)]:flex-row [@container(height<90px)_and_(width>=150px)]:gap-[16px]",
@@ -35,20 +35,20 @@ const LAYOUTS: Record<SystemLook, string> = {
   hardware: "gap-[max(8px,7cqw)]",
 };
 /** Size of the numbers. The text and the drawing of their row go by it. */
-const SIZES: Record<SystemLook, string> = {
+const SIZES: Record<CpuRamLook, string> = {
   graph: "text-[length:calc(clamp(14px,min(9.5cqw,18cqh),48px)*var(--ts))]",
   cores: "text-[length:calc(clamp(14px,min(8.5cqw,15cqh),30px)*var(--ts))]",
   led: "text-[length:calc(var(--em)*var(--ts))]",
   hardware: "text-[length:calc(clamp(14px,min(8.5cqw,15cqh),32px)*var(--ts))]",
 };
 /** Memory next to the processor: only as high as its number and one or two rows of blocks, or one line of lights. Never so low that the blocks go beside the number. */
-const LOW: Partial<Record<SystemLook, string>> = {
+const LOW: Partial<Record<CpuRamLook, string>> = {
   cores:
     "flex-[0_1_max(2.05em,var(--line)+max(18px,14cqh))] [@container(height<90px)_and_(width>=150px)]:flex-1",
   led: "flex-[0_1_calc(var(--line)+var(--below))]",
 };
 /** Where the drawing goes. In the "hardware" look, as large as it fits above or beside the number. Set --ratio: its width for a height of 1. */
-const DRAWINGS: Record<SystemLook, string> = {
+const DRAWINGS: Record<CpuRamLook, string> = {
   graph: "h-full min-w-0 flex-1",
   cores:
     "min-h-0 flex-1 [@container(height<2em)]:self-stretch [@container(height<2em)_and_(width<6em)]:hidden",
@@ -65,14 +65,14 @@ const SMALL_TEXT = "text-[length:max(11px,0.6em)]";
 type Place = "beside" | "below";
 
 interface Props {
-  card: CardOf<"system">;
+  card: CardOf<"cpu-ram">;
 }
 
 /** Processor and memory usage. */
-export function System({ card }: Props) {
+export function CpuRam({ card }: Props) {
   const { look } = card.data;
   const { gapX, gapY, text } = card.style;
-  const { reading, samples, threads } = useSystem();
+  const { reading, samples, threads } = useCpuRam();
   const { ref, size } = useSize();
   const line = (LINE * text.lineHeight) / 100;
 
@@ -113,7 +113,7 @@ export function System({ card }: Props) {
     ram: reading && memoryText(reading),
   };
   /** `low`: one line of lights instead of a panel. */
-  const drawing = (id: SystemRow, low: boolean) => {
+  const drawing = (id: CpuRamRow, low: boolean) => {
     const value = usage[id];
     switch (look) {
       case "graph":
@@ -249,7 +249,7 @@ export function System({ card }: Props) {
 }
 
 interface MeterProps {
-  look: SystemLook;
+  look: CpuRamLook;
   /** Only for the LED look. */
   place: Place;
   title: string;
@@ -326,7 +326,7 @@ interface WordsProps {
   /** undefined until it is known. */
   percent: number | undefined;
   color: string | false;
-  look: SystemLook;
+  look: CpuRamLook;
   trim: boolean;
   /** With lights beside it: takes the room of this many digits, so the lights of both rows start at the same place. */
   digits: number | undefined;
@@ -493,7 +493,7 @@ const Blocks = ({ used, count }: BlocksProps) => (
 );
 
 interface LightsProps {
-  id: SystemRow;
+  id: CpuRamRow;
   samples: Sample[];
   /** Percent. */
   value: number | undefined;

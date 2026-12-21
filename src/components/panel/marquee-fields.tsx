@@ -9,33 +9,33 @@ import { Select } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { TextField } from "@/components/ui/text-field";
 import {
+  MARQUEE_DIRECTIONS,
+  MARQUEE_SLANTS,
+  MAX_MARQUEE_SPEED,
   MAX_OUTLINE,
-  MAX_TICKER_SPEED,
   newPhrase,
-  TICKER_DIRECTIONS,
-  TICKER_SLANTS,
 } from "@/model/constants";
-import type { CardData, Style, TickerPhrase } from "@/model/types";
+import type { CardData, MarqueePhrase, Style } from "@/model/types";
 import { setData } from "@/store/actions";
 import { clsx, newId } from "@/utils";
 
 interface Props {
   id: string;
-  data: CardData["ticker"];
+  data: CardData["marquee"];
   /** The card's text style, which phrases follow where they have no look of their own. */
   text: Style["text"];
 }
 
 /** How the words run, and the phrases: like pictures, one of them is edited at a time, below the list. */
-export function TickerFields({ id, data, text }: Props) {
+export function MarqueeFields({ id, data, text }: Props) {
   const { phrases, separator, speed, direction, slant } = data;
   const [edited, setEdited] = useState("");
-  const set = (patch: Partial<CardData["ticker"]>, key?: string) =>
+  const set = (patch: Partial<CardData["marquee"]>, key?: string) =>
     setData(id, patch, key);
   // -1 when none is edited, also when undo took it away.
   const at = phrases.findIndex((p) => p.id === edited);
   const phrase = phrases[at];
-  const change = (patch: Partial<TickerPhrase>, key?: string) =>
+  const change = (patch: Partial<MarqueePhrase>, key?: string) =>
     set(
       { phrases: phrases.with(at, { ...phrase, ...patch }) },
       key && `${phrase.id}.${key}`,
@@ -49,20 +49,20 @@ export function TickerFields({ id, data, text }: Props) {
           tag="Speed"
           label="Speed: px a second"
           min={1}
-          max={MAX_TICKER_SPEED}
+          max={MAX_MARQUEE_SPEED}
           value={speed}
           onChange={(next) => set({ speed: next }, "speed")}
         />
         <Select
           label="Direction"
           value={direction}
-          options={TICKER_DIRECTIONS}
+          options={MARQUEE_DIRECTIONS}
           onChange={(next) => set({ direction: next })}
         />
         <Select
           label="Slant: from corner to corner; the card's height sets how steep"
           value={slant}
-          options={TICKER_SLANTS}
+          options={MARQUEE_SLANTS}
           onChange={(next) => set({ slant: next })}
         />
         <TextField

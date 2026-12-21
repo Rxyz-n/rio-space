@@ -23,16 +23,16 @@ const ABOUT: Record<
   countdown: { icon: "hourglass", text: "Time left until a date" },
   weather: { icon: "sun", text: "Forecast for your city" },
   greeting: { icon: "smile", text: "A hello for the time of day" },
-  link: { icon: "link", text: "Open a site in one click" },
+  shortcut: { icon: "link", text: "Open a site in one click" },
   note: { icon: "note", text: "Quick thoughts, saved as you type" },
   todo: { icon: "todo", text: "A checklist of tasks" },
   progress: { icon: "progress", text: "What you watch, read or play" },
   games: { icon: "gamepad", text: "Giveaways ending soon" },
   focus: { icon: "timer", text: "Rounds of work and breaks" },
   pictures: { icon: "image", text: "Your photos and GIFs" },
-  system: { icon: "cpu", text: "How busy your computer is" },
+  "cpu-ram": { icon: "cpu", text: "How busy your computer is" },
   search: { icon: "search", text: "Search the web" },
-  ticker: { icon: "ticker", text: "Words running across, or slanted" },
+  marquee: { icon: "marquee", text: "Words running across, or slanted" },
 };
 
 interface Props {

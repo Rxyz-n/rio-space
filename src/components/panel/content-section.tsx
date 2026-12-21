@@ -8,12 +8,12 @@ import { Separator } from "@/components/ui/separator";
 import { TextField } from "@/components/ui/text-field";
 import {
   CLOCK_FACES,
+  CPU_RAM_LOOKS,
   FOCUS_LOOKS,
   GAMES_LOOKS,
   GREETING_LOOKS,
   PROGRESS_LOOKS,
   SEARCH_PLACEHOLDER,
-  SYSTEM_LOOKS,
   WEATHER_LOOKS,
   WIDGET_NAMES,
 } from "@/model/constants";
@@ -22,10 +22,10 @@ import type { Card, CardData, CardType } from "@/model/types";
 import { setData, setFocus, setWidget } from "@/store/actions";
 import { AddDelete } from "./add-delete";
 import { CountdownFields } from "./countdown-fields";
-import { LinkFields } from "./link-fields";
+import { MarqueeFields } from "./marquee-fields";
 import { PicturesFields } from "./pictures-fields";
 import { SearchIconField } from "./search-icon-field";
-import { TickerFields } from "./ticker-fields";
+import { ShortcutFields } from "./shortcut-fields";
 
 interface Props {
   card: Card;
@@ -99,9 +99,9 @@ export function ContentSection({ card }: Props) {
           />
         </FieldGroup>
       )}
-      {card.type === "link" && (
+      {card.type === "shortcut" && (
         // Keyed so the site being edited is the first one again on another card.
-        <LinkFields key={card.id} id={card.id} data={card.data} />
+        <ShortcutFields key={card.id} id={card.id} data={card.data} />
       )}
       {card.type === "progress" && (
         <Select
@@ -130,11 +130,11 @@ export function ContentSection({ card }: Props) {
         // Keyed so a message about one card's files doesn't carry over to another card.
         <PicturesFields key={card.id} id={card.id} data={card.data} />
       )}
-      {card.type === "system" && (
+      {card.type === "cpu-ram" && (
         <Select
           label="Look"
           value={card.data.look}
-          options={SYSTEM_LOOKS}
+          options={CPU_RAM_LOOKS}
           onChange={(look) => setData(card.id, { look })}
         />
       )}
@@ -153,9 +153,9 @@ export function ContentSection({ card }: Props) {
           />
         </div>
       )}
-      {card.type === "ticker" && (
+      {card.type === "marquee" && (
         // Keyed so the phrase being edited doesn't carry over to another card.
-        <TickerFields
+        <MarqueeFields
           key={card.id}
           id={card.id}
           data={card.data}

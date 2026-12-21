@@ -27,7 +27,7 @@ function showsTextColor(card: Card) {
     case "pictures":
       // Only the message shown instead of pictures has text.
       return !card.data.images.some((p) => p.visible);
-    case "link": {
+    case "shortcut": {
       const { look, color, showTitle, sites } = card.data;
       const many = sites.length > 1;
       if (many && look === "list") return true;

@@ -8,7 +8,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Select } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { TextField } from "@/components/ui/text-field";
-import { LINK_LOOKS, LOGO_COLORS, newSite } from "@/model/constants";
+import { LOGO_COLORS, newSite, SHORTCUT_LOOKS } from "@/model/constants";
 import type { CardData, Site } from "@/model/types";
 import { setData, setSite } from "@/store/actions";
 import { clsx, newId, safeUrl } from "@/utils";
@@ -16,11 +16,11 @@ import { IconDialog } from "./icon-dialog";
 
 interface Props {
   id: string;
-  data: CardData["link"];
+  data: CardData["shortcut"];
 }
 
 /** The look, and the sites: one of them is edited at a time. */
-export function LinkFields({ id, data }: Props) {
+export function ShortcutFields({ id, data }: Props) {
   const { look, color, showTitle, sites } = data;
   const [edited, setEdited] = useState("");
   const [picking, setPicking] = useState(false);
@@ -31,7 +31,7 @@ export function LinkFields({ id, data }: Props) {
   );
   const site = sites[at];
   const many = sites.length > 1;
-  const set = (patch: Partial<CardData["link"]>) => setData(id, patch);
+  const set = (patch: Partial<CardData["shortcut"]>) => setData(id, patch);
   const change = (patch: Partial<Site>) => setSite(id, site.id, patch);
   const move = (by: 1 | -1) => {
     setEdited(site.id);
@@ -43,7 +43,7 @@ export function LinkFields({ id, data }: Props) {
         <Select
           label="Look"
           value={look}
-          options={LINK_LOOKS}
+          options={SHORTCUT_LOOKS}
           onChange={(next) => set({ look: next })}
         />
       )}

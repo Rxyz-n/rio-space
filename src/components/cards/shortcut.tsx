@@ -21,18 +21,18 @@ const FOCUS =
   "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-current";
 
 interface Props {
-  card: CardOf<"link">;
+  card: CardOf<"shortcut">;
 }
 
 /** One site fills the card; several are laid out by the card's look. */
-export function Link({ card: { data, style } }: Props) {
+export function Shortcut({ card: { data, style } }: Props) {
   if (data.sites.length === 1) return <One data={data} style={style} />;
   if (data.look === "list") return <List data={data} style={style} />;
   return <Icons data={data} style={style} />;
 }
 
 interface LookProps {
-  data: CardData["link"];
+  data: CardData["shortcut"];
   /** The card's look. */
   style: Style;
 }

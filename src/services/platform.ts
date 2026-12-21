@@ -1,4 +1,4 @@
-import type { Reading } from "@/model/system";
+import type { Reading } from "@/model/cpu-ram";
 
 /** The only layer that touches browser APIs: chrome.* in the extension, localStorage on the web. */
 export const isExtension =

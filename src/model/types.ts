@@ -191,7 +191,7 @@ export interface IconChoice {
 }
 
 /** Several sites in one card: icons with their names below, or a list of names. */
-export type LinkLook = "grid" | "list";
+export type ShortcutLook = "grid" | "list";
 export interface Site extends IconChoice {
   id: string;
   /** "" shows the brand or the address. */
@@ -242,9 +242,9 @@ export type GamesLook = "list" | "covers" | "spotlight";
 export type FocusLook = "digits" | "minutes" | "water";
 
 /** Graphs of the last minute, a tile for each thread of the processor and for each GB of memory, an LED panel, or a fan and memory sticks. */
-export type SystemLook = "graph" | "cores" | "led" | "hardware";
+export type CpuRamLook = "graph" | "cores" | "led" | "hardware";
 /** The processor or the memory. */
-export type SystemRow = "cpu" | "ram";
+export type CpuRamRow = "cpu" | "ram";
 
 /** The weather now above that of the next hours, or only now, over a landscape under the same sky. */
 export type WeatherLook = "forecast" | "scene";
@@ -254,12 +254,12 @@ export type PicturesLook = "full" | "grid" | "panels" | "accordion";
 /** When the pictures change: each time a tab is opened, every hour or every day. */
 export type PicturesEvery = "tab" | "hour" | "day";
 
-/** A ticker's band lies across the card, or runs from its bottom left corner up to the top right one, or down to the bottom right one. */
-export type TickerSlant = "flat" | "up" | "down";
-/** Where a ticker's words run to. */
-export type TickerDirection = "left" | "right";
-/** Words a ticker shows, with a look of their own. color: "" for the card's text color. outline, outlineColor: 0 and "" for the card's. */
-export interface TickerPhrase {
+/** A marquee's band lies across the card, or runs from its bottom left corner up to the top right one, or down to the bottom right one. */
+export type MarqueeSlant = "flat" | "up" | "down";
+/** Where a marquee's words run to. */
+export type MarqueeDirection = "left" | "right";
+/** Words a marquee shows, with a look of their own. color: "" for the card's text color. outline, outlineColor: 0 and "" for the card's. */
+export interface MarqueePhrase {
   id: string;
   text: string;
   color: string;
@@ -286,8 +286,8 @@ export interface CardData {
   /** name: "" greets without a name. */
   greeting: { look: GreetingLook; name: string };
   /** look: only for several sites. color: of the logos, for sites in model/brands.ts. showTitle: not used by the "list" look. sites: at least one, in the order they show. */
-  link: {
-    look: LinkLook;
+  shortcut: {
+    look: ShortcutLook;
     color: LogoColor;
     showTitle: boolean;
     sites: Site[];
@@ -315,16 +315,16 @@ export interface CardData {
     every: PicturesEvery;
     shuffle: boolean;
   };
-  system: { look: SystemLook };
+  "cpu-ram": { look: CpuRamLook };
   /** placeholder: "" shows the default, SEARCH_PLACEHOLDER. */
   search: IconChoice & { placeholder: string };
   /** phrases: shown one after another in this order, round and round. separator: shown after each, in the accent color; "" leaves only a space. speed: px a second. */
-  ticker: {
-    phrases: TickerPhrase[];
+  marquee: {
+    phrases: MarqueePhrase[];
     separator: string;
     speed: number;
-    direction: TickerDirection;
-    slant: TickerSlant;
+    direction: MarqueeDirection;
+    slant: MarqueeSlant;
   };
 }
 export type CardType = keyof CardData;

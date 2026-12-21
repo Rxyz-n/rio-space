@@ -38,9 +38,9 @@ export function CardSlot({
   const lights = border.look === "rgb" || border.look === "bar";
   const framed = border.look === "image" && border.width > 0;
   const { cuts, radius, shadow } = card.style;
-  // A slanted ticker's band, cut where the card would be.
+  // A slanted marquee's band, cut where the card would be.
   const band =
-    card.type === "ticker"
+    card.type === "marquee"
       ? slantedBand(card.data.slant, card.style, rect.w, rect.h)
       : null;
   const cutOutline =

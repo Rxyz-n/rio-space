@@ -9,6 +9,8 @@ import type {
   Component,
   Corner,
   CountdownLook,
+  CpuRamLook,
+  CpuRamRow,
   Cut,
   Fill,
   FocusLook,
@@ -19,21 +21,19 @@ import type {
   IconChoice,
   ImageFill,
   ImageFit,
-  LinkLook,
   LogoColor,
+  MarqueeDirection,
+  MarqueePhrase,
+  MarqueeSlant,
   Overflow,
   PatternKind,
   PicturesEvery,
   PicturesLook,
   ProgressLook,
   Rect,
+  ShortcutLook,
   Site,
   Style,
-  SystemLook,
-  SystemRow,
-  TickerDirection,
-  TickerPhrase,
-  TickerSlant,
   TodoFilter,
   WeatherLook,
 } from "./types";
@@ -58,16 +58,16 @@ export const WIDGET_NAMES: Record<Exclude<CardType, "empty">, string> = {
   countdown: "Countdown",
   weather: "Weather",
   greeting: "Greeting",
-  link: "Shortcut",
+  shortcut: "Shortcut",
   note: "Note",
   todo: "To-do",
   progress: "Progress",
   games: "Free games",
   focus: "Focus timer",
   pictures: "Pictures",
-  system: "CPU & RAM",
+  "cpu-ram": "CPU & RAM",
   search: "Search",
-  ticker: "Ticker",
+  marquee: "Marquee",
 };
 export const CARD_NAMES: Record<CardType, string> = {
   empty: "Card",
@@ -148,7 +148,7 @@ export const LOGO_COLORS: Record<LogoColor, string> = {
   mono: "One color",
 };
 
-export const LINK_LOOKS: Record<LinkLook, string> = {
+export const SHORTCUT_LOOKS: Record<ShortcutLook, string> = {
   grid: "Grid",
   list: "List",
 };
@@ -189,29 +189,29 @@ export const FOCUS_LOOKS: Record<FocusLook, string> = {
   water: "Water",
 };
 
-export const SYSTEM_LOOKS: Record<SystemLook, string> = {
+export const CPU_RAM_LOOKS: Record<CpuRamLook, string> = {
   graph: "Graph",
   cores: "Cores",
   led: "LED",
   hardware: "Hardware",
 };
 
-export const TICKER_SLANTS: Record<TickerSlant, string> = {
+export const MARQUEE_SLANTS: Record<MarqueeSlant, string> = {
   flat: "Flat",
   up: "Slant up",
   down: "Slant down",
 };
 
-export const TICKER_DIRECTIONS: Record<TickerDirection, string> = {
+export const MARQUEE_DIRECTIONS: Record<MarqueeDirection, string> = {
   left: "Run left",
   right: "Run right",
 };
 
-/** A ticker's font size in px and its line height as a share of it, at a text size and line height of 100%. Its words don't grow with the card, whose height sets the slant. */
-export const TICKER_FONT = 20;
-export const TICKER_LINE = 1.2;
-/** Fastest a ticker's words run, in px a second. */
-export const MAX_TICKER_SPEED = 600;
+/** A marquee's font size in px and its line height as a share of it, at a text size and line height of 100%. Its words don't grow with the card, whose height sets the slant. */
+export const MARQUEE_FONT = 20;
+export const MARQUEE_LINE = 1.2;
+/** Fastest a marquee's words run, in px a second. */
+export const MAX_MARQUEE_SPEED = 600;
 /** Thickest outline of letters, in px. */
 export const MAX_OUTLINE = 20;
 
@@ -228,7 +228,7 @@ export const PICTURES_EVERY: Record<PicturesEvery, string> = {
   day: "Change every day",
 };
 
-export const ROW_NAMES: Record<SystemRow, string> = {
+export const ROW_NAMES: Record<CpuRamRow, string> = {
   cpu: "CPU",
   ram: "RAM",
 };
@@ -245,7 +245,7 @@ export const newSite = (id: string): Site => ({
   ...NO_ICON,
 });
 
-export const newPhrase = (id: string, text = ""): TickerPhrase => ({
+export const newPhrase = (id: string, text = ""): MarqueePhrase => ({
   id,
   text,
   color: "",
@@ -278,7 +278,7 @@ export const DEFAULT_DATA: CardData = {
     city: "",
   },
   greeting: { look: "scene", name: "" },
-  link: {
+  shortcut: {
     look: "grid",
     color: "tiles",
     showTitle: true,
@@ -290,14 +290,14 @@ export const DEFAULT_DATA: CardData = {
   games: { look: "list" },
   focus: { look: "digits", work: 25, rest: 5, longRest: 15, rounds: 4 },
   pictures: { look: "full", images: [], every: "tab", shuffle: false },
-  system: {
+  "cpu-ram": {
     look: "graph",
   },
   search: {
     ...NO_ICON,
     placeholder: "",
   },
-  ticker: {
+  marquee: {
     phrases: [
       newPhrase("focus", "Focus mode"),
       newPhrase("disturb", "Do not disturb"),
@@ -318,16 +318,16 @@ export const DEFAULT_SIZE: Record<CardType, Pick<Rect, "w" | "h">> = {
   countdown: { w: 240, h: 156 },
   weather: { w: 240, h: 156 },
   greeting: { w: 492, h: 120 },
-  link: { w: 240, h: 252 },
+  shortcut: { w: 240, h: 252 },
   note: { w: 366, h: 252 },
   todo: { w: 240, h: 252 },
   progress: { w: 240, h: 252 },
   games: { w: 240, h: 252 },
   focus: { w: 240, h: 252 },
   pictures: { w: 240, h: 252 },
-  system: { w: 240, h: 156 },
+  "cpu-ram": { w: 240, h: 156 },
   search: { w: 492, h: 54 },
-  ticker: { w: 492, h: 54 },
+  marquee: { w: 492, h: 54 },
 };
 
 /** Near black and near white: the defaults never use the pure ones. */
@@ -477,7 +477,7 @@ const placed = (valign: Align) => ({ ...DEFAULT_STYLE.text, valign });
 /** What a widget changes in CARD_STYLE for its shape. */
 export const WIDGET_STYLE: Partial<Record<CardType, Partial<Style>>> = {
   // Often small, so more room for the icon.
-  link: { padding: [12, 12, 12, 12], text: placed("center") },
+  shortcut: { padding: [12, 12, 12, 12], text: placed("center") },
   // Read from the top.
   calendar: { text: placed("start") },
   note: { text: placed("start") },
@@ -486,7 +486,7 @@ export const WIDGET_STYLE: Partial<Record<CardType, Partial<Style>>> = {
   games: { text: placed("start") },
   weather: { text: placed("start") },
   focus: { text: placed("center") },
-  system: { text: placed("center") },
+  "cpu-ram": { text: placed("center") },
   // A pill, like the browser's own search bar.
   search: {
     radius: [999, 999, 999, 999],

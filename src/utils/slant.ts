@@ -1,5 +1,5 @@
-import { TICKER_FONT, TICKER_LINE } from "@/model/constants";
-import type { BorderSide, Style, TickerSlant } from "@/model/types";
+import { MARQUEE_FONT, MARQUEE_LINE } from "@/model/constants";
+import type { BorderSide, MarqueeSlant, Style } from "@/model/types";
 
 type Point = [number, number];
 
@@ -13,10 +13,10 @@ function toPath(points: Point[]) {
   return `M${kept.join("L")}Z`;
 }
 
-/** How thick a ticker's band is across, px: a line of its words, and the padding above and below. */
+/** How thick a marquee's band is across, px: a line of its words, and the padding above and below. */
 export function bandThickness({ text, padding }: Style) {
   const line =
-    TICKER_FONT * (text.size / 100) * TICKER_LINE * (text.lineHeight / 100);
+    MARQUEE_FONT * (text.size / 100) * MARQUEE_LINE * (text.lineHeight / 100);
   return line + padding[0] + padding[2];
 }
 
@@ -30,9 +30,9 @@ export function bandEnd(across: number, w: number, h: number) {
   return (-b + Math.sqrt(b * b - 4 * a * c)) / (2 * a);
 }
 
-/** A ticker's band, slanted across a `w` × `h` card. null when it lies flat, also when the card can't slant it. */
+/** A marquee's band, slanted across a `w` × `h` card. null when it lies flat, also when the card can't slant it. */
 export function slantedBand(
-  slant: TickerSlant,
+  slant: MarqueeSlant,
   style: Style,
   w: number,
   h: number,

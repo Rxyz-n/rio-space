@@ -12,6 +12,7 @@ import {
   CLOCK_FACES,
   CORNERS,
   COUNTDOWN_LOOKS,
+  CPU_RAM_LOOKS,
   DARK,
   DEFAULT_BORDER,
   DEFAULT_DATA,
@@ -27,14 +28,15 @@ import {
   isBuiltIn,
   LED_FONT,
   LIGHT,
-  LINK_LOOKS,
   LOGO_COLORS,
+  MARQUEE_DIRECTIONS,
+  MARQUEE_SLANTS,
   MAX_FILLS,
+  MAX_MARQUEE_SPEED,
   MAX_NAME,
   MAX_OUTLINE,
   MAX_SCALE,
   MAX_STOPS,
-  MAX_TICKER_SPEED,
   MIN_PX,
   MIN_SCALE,
   newPhrase,
@@ -44,9 +46,7 @@ import {
   PICTURES_EVERY,
   PICTURES_LOOKS,
   PROGRESS_LOOKS,
-  SYSTEM_LOOKS,
-  TICKER_DIRECTIONS,
-  TICKER_SLANTS,
+  SHORTCUT_LOOKS,
   TODO_FILTERS,
   WEATHER_LOOKS,
 } from "./constants";
@@ -66,6 +66,7 @@ import type {
   Frame,
   IconChoice,
   ImageFill,
+  MarqueePhrase,
   ProgressItem,
   Rect,
   Site,
@@ -73,7 +74,6 @@ import type {
   Stop,
   Style,
   Task,
-  TickerPhrase,
 } from "./types";
 
 // ---- Reading untrusted data (imported files, data saved by older versions) ----
@@ -326,15 +326,15 @@ const cleanItems = (raw: unknown): ProgressItem[] =>
     };
   });
 
-/** Tickers used to keep their words as text, one phrase a line. */
-function cleanPhrases({ phrases, text }: Obj): TickerPhrase[] {
+/** Marquees used to keep their words as text, one phrase a line. */
+function cleanPhrases({ phrases, text }: Obj): MarqueePhrase[] {
   if (!Array.isArray(phrases))
     return typeof text === "string"
       ? text
           .split("\n")
           .filter((line) => line.trim())
           .map((line) => newPhrase(newId(), line.trim()))
-      : DEFAULT_DATA.ticker.phrases;
+      : DEFAULT_DATA.marquee.phrases;
   return phrases.map((item) => {
     const r = obj(item);
     return {
@@ -399,10 +399,10 @@ function cleanData(raw: unknown, type: CardType): object {
   // Greetings saved before there were scenes stay as text.
   if (type === "greeting")
     return { ...data, look: oneOf(src.look, GREETING_LOOKS, "text") };
-  if (type === "link")
+  if (type === "shortcut")
     return {
       ...data,
-      look: oneOf(src.look, LINK_LOOKS, "grid"),
+      look: oneOf(src.look, SHORTCUT_LOOKS, "grid"),
       color: oneOf(src.color, LOGO_COLORS, "tiles"),
       sites: cleanSites(src),
     };
@@ -439,21 +439,21 @@ function cleanData(raw: unknown, type: CardType): object {
       every: oneOf(src.every, PICTURES_EVERY, "tab"),
     };
   // Saved without anything before there were several looks.
-  if (type === "system")
-    return { look: oneOf(src.look, SYSTEM_LOOKS, "graph") };
+  if (type === "cpu-ram")
+    return { look: oneOf(src.look, CPU_RAM_LOOKS, "graph") };
   if (type === "search")
     return {
       ...data,
       // Search boxes used to have only logos, saved as `icon`.
       ...cleanIcon(typeof src.logo === "string" ? src : { logo: src.icon }),
     };
-  if (type === "ticker")
+  if (type === "marquee")
     return {
       ...data,
       phrases: cleanPhrases(src),
-      speed: int(src.speed, DEFAULT_DATA.ticker.speed, 1, MAX_TICKER_SPEED),
-      direction: oneOf(src.direction, TICKER_DIRECTIONS, "left"),
-      slant: oneOf(src.slant, TICKER_SLANTS, "flat"),
+      speed: int(src.speed, DEFAULT_DATA.marquee.speed, 1, MAX_MARQUEE_SPEED),
+      direction: oneOf(src.direction, MARQUEE_DIRECTIONS, "left"),
+      slant: oneOf(src.slant, MARQUEE_SLANTS, "flat"),
     };
   return data;
 }
@@ -516,9 +516,9 @@ function oldValign({ type, data, style }: Card): Align {
       return data.look === "list" ? "start" : text.valign;
     case "focus":
       return gapY === null ? "center" : text.valign;
-    case "system":
+    case "cpu-ram":
       return "center";
-    case "link":
+    case "shortcut":
       if (data.sites.length === 1)
         return data.showTitle ? text.valign : "center";
       if (data.look === "list") return "start";
@@ -568,7 +568,7 @@ export const lookImageIds = (doc: Doc): string[] => {
       .map((f) => (f.type === "image" ? f.image : "")),
     ...[doc.frame, ...styles].map((s) => s.border.image),
     ...doc.cards.flatMap((c) =>
-      c.type === "link"
+      c.type === "shortcut"
         ? c.data.sites.map((s) => s.image)
         : c.type === "search"
           ? [c.data.image]

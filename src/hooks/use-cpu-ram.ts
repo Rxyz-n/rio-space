@@ -1,7 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 
-import type { Reading, Sample } from "@/model/system";
-import { addSample, cpuUsage, PERIOD, ramUsage } from "@/model/system";
+import type { Reading, Sample } from "@/model/cpu-ram";
+import { addSample, cpuUsage, PERIOD, ramUsage } from "@/model/cpu-ram";
 import { readSystem } from "@/services/platform";
 
 /** Processor usage needs two readings; the second comes sooner, to show a number right away. */
@@ -16,7 +16,7 @@ interface State {
 }
 
 /** Processor and memory usage of the computer, measured only while the tab is visible. */
-export function useSystem() {
+export function useCpuRam() {
   const [state, setState] = useState<State>({
     reading: null,
     samples: [],

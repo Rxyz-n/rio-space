@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import type { Reading, Sample } from "./system";
+import type { Reading, Sample } from "./cpu-ram";
 import {
   addSample,
   cpuUsage,
@@ -11,7 +11,7 @@ import {
   ramUsage,
   SPAN,
   tileColumns,
-} from "./system";
+} from "./cpu-ram";
 
 const GB = 1024 ** 3;
 const reading = (patch: Partial<Reading>): Reading => ({

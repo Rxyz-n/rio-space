@@ -2,16 +2,16 @@ import type { Card } from "@/model/types";
 import { Calendar } from "./calendar";
 import { Clock } from "./clock";
 import { Countdown } from "./countdown";
+import { CpuRam } from "./cpu-ram";
 import { Focus } from "./focus";
 import { Games } from "./games";
 import { Greeting } from "./greeting";
-import { Link } from "./link";
+import { Marquee } from "./marquee";
 import { Note } from "./note";
 import { Pictures } from "./pictures";
 import { Progress } from "./progress";
 import { Search } from "./search";
-import { System } from "./system";
-import { Ticker } from "./ticker";
+import { Shortcut } from "./shortcut";
 import { Todo } from "./todo";
 import { Weather } from "./weather";
 
@@ -33,8 +33,8 @@ export function CardContent({ card }: Props) {
       return <Weather card={card} />;
     case "greeting":
       return <Greeting data={card.data} text={card.style.text} />;
-    case "link":
-      return <Link card={card} />;
+    case "shortcut":
+      return <Shortcut card={card} />;
     case "note":
       return <Note card={card} />;
     case "todo":
@@ -47,11 +47,11 @@ export function CardContent({ card }: Props) {
       return <Focus card={card} />;
     case "pictures":
       return <Pictures card={card} />;
-    case "system":
-      return <System card={card} />;
+    case "cpu-ram":
+      return <CpuRam card={card} />;
     case "search":
       return <Search card={card} />;
-    case "ticker":
-      return <Ticker card={card} />;
+    case "marquee":
+      return <Marquee card={card} />;
   }
 }

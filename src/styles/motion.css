@@ -40,9 +40,9 @@
     transform: translateX(calc(-1 * var(--wave)));
   }
 }
-/* A ticker's words: two of the same run, moved by one, so the loop has no seam. Set --time; add "reverse" to run them to the right. */
-@utility ticker {
-  animation: ticker var(--time) linear infinite;
+/* A marquee's words: two of the same run, moved by one, so the loop has no seam. Set --time; add "reverse" to run them to the right. */
+@utility marquee {
+  animation: marquee var(--time) linear infinite;
   &.reverse {
     animation-direction: reverse;
   }
@@ -50,7 +50,7 @@
     animation: none;
   }
 }
-@keyframes ticker {
+@keyframes marquee {
   to {
     transform: translateX(-50%);
   }
