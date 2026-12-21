@@ -2,6 +2,7 @@ import { FieldGrid } from "@/components/ui/field-grid";
 import { IconButton } from "@/components/ui/icon-button";
 import { NumberField } from "@/components/ui/number-field";
 import { Section } from "@/components/ui/section";
+import { Separator } from "@/components/ui/separator";
 import { boundsOf } from "@/layout/place";
 import { FAR_PX, KEEP_PX } from "@/model/constants";
 import type { Card } from "@/model/types";
@@ -38,6 +39,11 @@ export function GroupPanel({ cards }: Props) {
           {field("x", "w", "X")}
           {field("y", "h", "Y")}
         </FieldGrid>
+      </Section>
+
+      <Separator />
+
+      <Section title="Alignment">
         <div class="flex justify-between">
           <AlignButtons onAlign={(axis, to) => alignCards(ids, axis, to)} />
           <div class="flex">

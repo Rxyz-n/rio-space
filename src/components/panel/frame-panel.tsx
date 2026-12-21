@@ -88,7 +88,7 @@ export function FramePanel({ doc }: Props) {
 
       <Separator />
 
-      <Section title="Align cards">
+      <Section title="Alignment">
         <div class="flex justify-between">
           <AlignButtons
             disabled={doc.cards.length === 0}
