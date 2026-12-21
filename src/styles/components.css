@@ -22,6 +22,10 @@
   grid-template-columns: 1fr 1fr;
   gap: 1px;
   margin-top: 1px;
+  /* No header above: the group's border is the line. */
+  &:first-child {
+    margin-top: 0;
+  }
   > * {
     box-shadow: 0 0 0 1px var(--color-line);
   }

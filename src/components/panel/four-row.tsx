@@ -1,11 +1,9 @@
-import { FieldGrid } from "@/components/ui/field-grid";
 import type { IconName } from "@/components/ui/icon";
 import { Icon } from "@/components/ui/icon";
-import { IconButton } from "@/components/ui/icon-button";
 import { NumberField } from "@/components/ui/number-field";
-import { Section } from "@/components/ui/section";
 import { useUi } from "@/hooks/use-ui";
 import type { Four } from "@/model/types";
+import { LockRow } from "./lock-row";
 
 interface Field {
   icon: IconName;
@@ -40,7 +38,7 @@ interface Props {
 }
 
 /** Four numbers, one per side or corner, with a lock to change them together. */
-export function FourSection({
+export function FourRow({
   title,
   of,
   lockKey,
@@ -49,34 +47,34 @@ export function FourSection({
   onReset,
 }: Props) {
   const [locked, setLocked] = useUi(lockKey, true);
+  const setAll = (n: number) => onChange([n, n, n, n], "all");
   return (
-    <Section
+    <LockRow
       title={title}
+      locked={locked}
+      lockLabel={`Change all 4 ${of} together`}
+      onLock={setLocked}
+      same={value.every((n) => n === value[0])}
       onReset={onReset}
-      action={
-        <IconButton
-          icon={locked ? "lock" : "unlock"}
-          label={`Change all 4 ${of} together`}
-          pressed={locked}
-          onClick={() => setLocked(!locked)}
+      one={
+        <NumberField
+          tag={<Icon name={of === "sides" ? "padding" : "radiusTopLeft"} />}
+          label={`${title}, all 4 ${of}`}
+          value={value[0]}
+          onChange={setAll}
         />
       }
-    >
-      <FieldGrid>
-        {(of === "sides" ? SIDES : CORNERS).map(({ icon, name, at }) => (
-          <NumberField
-            key={name}
-            tag={<Icon name={icon} />}
-            label={`${title} ${name}`}
-            value={value[at]}
-            onChange={(n) =>
-              locked
-                ? onChange([n, n, n, n], "all")
-                : onChange(value.with(at, n) as Four, `${at}`)
-            }
-          />
-        ))}
-      </FieldGrid>
-    </Section>
+      each={(of === "sides" ? SIDES : CORNERS).map(({ icon, name, at }) => (
+        <NumberField
+          key={name}
+          tag={<Icon name={icon} />}
+          label={`${title} ${name}`}
+          value={value[at]}
+          onChange={(n) =>
+            locked ? setAll(n) : onChange(value.with(at, n) as Four, `${at}`)
+          }
+        />
+      ))}
+    />
   );
 }

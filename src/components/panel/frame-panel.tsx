@@ -1,4 +1,5 @@
 import { Checkbox } from "@/components/ui/checkbox";
+import { Icon } from "@/components/ui/icon";
 import { IconButton } from "@/components/ui/icon-button";
 import { NumberField } from "@/components/ui/number-field";
 import { Section } from "@/components/ui/section";
@@ -9,8 +10,9 @@ import type { Doc } from "@/model/types";
 import { deleteComponent, setFrame, setSpacing } from "@/store/actions";
 import { BorderSection } from "./border-section";
 import { FillsSection } from "./fills-section";
-import { FourSection } from "./four-section";
+import { FourRow } from "./four-row";
 import { Panel } from "./index";
+import { LockRow } from "./lock-row";
 
 interface Props {
   doc: Doc;
@@ -30,41 +32,47 @@ export function FramePanel({ doc }: Props) {
 
   return (
     <Panel title="Frame">
-      <FourSection
-        title="Padding"
-        of="sides"
-        lockKey="paddingLocked"
-        value={padding}
-        onChange={(next, key) =>
-          setSpacing({ padding: next }, `padding.${key}`)
-        }
-      />
-
-      <Section
-        title="Gap"
-        action={
-          <IconButton
-            icon={gapLocked ? "lock" : "unlock"}
-            label="Change both together"
-            pressed={gapLocked}
-            onClick={() => setGapLocked(!gapLocked)}
-          />
-        }
-      >
-        <div class="flex gap-2">
-          <NumberField
-            tag="X"
-            label="Horizontal gap"
-            value={gapX}
-            onChange={(n) => setGap("gapX", n)}
-          />
-          <NumberField
-            tag="Y"
-            label="Vertical gap"
-            value={gapY}
-            onChange={(n) => setGap("gapY", n)}
-          />
-        </div>
+      <Section>
+        <FourRow
+          title="Padding"
+          of="sides"
+          lockKey="paddingLocked"
+          value={padding}
+          onChange={(next, key) =>
+            setSpacing({ padding: next }, `padding.${key}`)
+          }
+        />
+        <LockRow
+          title="Gap"
+          locked={gapLocked}
+          lockLabel="Change both together"
+          onLock={setGapLocked}
+          same={gapX === gapY}
+          one={
+            <NumberField
+              tag={<Icon name="gap" />}
+              label="Gap, both directions"
+              value={gapX}
+              onChange={(n) => setGap("gapX", n)}
+            />
+          }
+          each={
+            <>
+              <NumberField
+                tag="X"
+                label="Horizontal gap"
+                value={gapX}
+                onChange={(n) => setGap("gapX", n)}
+              />
+              <NumberField
+                tag="Y"
+                label="Vertical gap"
+                value={gapY}
+                onChange={(n) => setGap("gapY", n)}
+              />
+            </>
+          }
+        />
         <Checkbox
           label="Clip content"
           checked={overflow === "clip"}
