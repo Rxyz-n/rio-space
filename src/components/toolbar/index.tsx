@@ -7,7 +7,7 @@ import type { IconName } from "@/components/ui/icon";
 import { Icon } from "@/components/ui/icon";
 import { Menu } from "@/components/ui/menu";
 import { WIDGET_NAMES } from "@/model/constants";
-import type { Card, Doc, Page } from "@/model/types";
+import type { Card, Doc, Page, Size } from "@/model/types";
 import { redo, undo } from "@/store";
 import { addCard, setWidget } from "@/store/actions";
 import { SHORTCUTS, shortcutText } from "@/utils/shortcuts";
@@ -41,8 +41,8 @@ interface Props {
   doc: Doc;
   /** The selected card. */
   card: Card | undefined;
-  /** Width of the window. */
-  W: number;
+  /** Room inside the frame's border. */
+  size: Size;
   canUndo: boolean;
   canRedo: boolean;
   onSelect: (id: string) => void;
@@ -55,7 +55,7 @@ export function Toolbar({
   page,
   doc,
   card,
-  W,
+  size,
   canUndo,
   canRedo,
   onSelect,
@@ -84,7 +84,7 @@ export function Toolbar({
                   items: doc.components.map((c) => ({
                     key: c.id,
                     text: c.name,
-                    onPick: () => onSelect(addCard("empty", doc, W, c)),
+                    onPick: () => onSelect(addCard("empty", doc, size, c)),
                   })),
                 },
               ]
@@ -94,7 +94,7 @@ export function Toolbar({
               {
                 key: "blank",
                 text: "Blank card",
-                onPick: () => onSelect(addCard("empty", doc, W)),
+                onPick: () => onSelect(addCard("empty", doc, size)),
               },
             ],
           },
@@ -122,7 +122,7 @@ export function Toolbar({
               onClick={() => {
                 setPicking(false);
                 if (blank) setWidget(blank.id, type);
-                else onSelect(addCard(type, doc, W));
+                else onSelect(addCard(type, doc, size));
               }}
             >
               <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-line text-accent">

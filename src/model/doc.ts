@@ -188,6 +188,7 @@ function cleanFrame(raw: unknown): Frame {
     gapY: num(r.gapY, def.gapY, 0, 1000),
     fills: cleanFills(r.fills, def.fills),
     border: cleanBorder(r.border),
+    overflow: oneOf(r.overflow, OVERFLOWS, def.overflow),
   };
 }
 

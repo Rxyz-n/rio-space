@@ -83,7 +83,7 @@ export function App() {
             page={page}
             doc={doc}
             card={card}
-            W={W}
+            size={{ W, H }}
             canUndo={canUndo}
             canRedo={canRedo}
             onSelect={select}

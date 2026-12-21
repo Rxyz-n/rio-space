@@ -86,7 +86,7 @@ describe("scroll area", () => {
 
 describe("place of a new card", () => {
   const spot = (cards: Rect[], w = 240, h = 252) =>
-    freeSpot({ w, h }, cards, DEFAULT_FRAME, size.W);
+    freeSpot({ w, h }, cards, DEFAULT_FRAME, size);
 
   it("starts at the padding, then goes a gap after the others, row by row", () => {
     const cards: Rect[] = [];
@@ -107,13 +107,27 @@ describe("place of a new card", () => {
   });
   it("goes below a full page, and works in a window narrower than the card", () => {
     expect(spot([rect(0, 0, 1440, 810)])).toMatchObject({ x: 12, y: 822 });
-    expect(freeSpot(DEFAULT_SIZE.clock, [], DEFAULT_FRAME, 300)).toMatchObject({
+    expect(
+      freeSpot(DEFAULT_SIZE.clock, [], DEFAULT_FRAME, { W: 300, H: 300 }),
+    ).toMatchObject({
       x: 12,
       y: 12,
     });
   });
   it("ignores cards hanging over the top left corner when there is room", () => {
     expect(spot([rect(-190, -90, 200, 100)])).toMatchObject({ x: 22, y: 12 });
+  });
+  it("goes to the top left corner of a full page that clips", () => {
+    const clip = frame({ overflow: "clip" });
+    const full = [rect(0, 0, 1440, 700)];
+    expect(freeSpot({ w: 240, h: 86 }, full, clip, size)).toMatchObject({
+      x: 12,
+      y: 712,
+    });
+    expect(freeSpot({ w: 240, h: 87 }, full, clip, size)).toMatchObject({
+      x: 12,
+      y: 12,
+    });
   });
 });
 

@@ -13,6 +13,7 @@ import type {
   Frame,
   Rect,
   Site,
+  Size,
   Style,
 } from "@/model/types";
 import { resetRun } from "@/services/focus";
@@ -23,12 +24,12 @@ import { commit, windowSize } from "./index";
 export function addCard(
   type: CardType,
   doc: Doc,
-  W: number,
+  size: Size,
   component?: Component,
 ): string {
   const card = createCard(
     type,
-    freeSpot(DEFAULT_SIZE[type], doc.cards, doc.frame, W),
+    freeSpot(DEFAULT_SIZE[type], doc.cards, doc.frame, size),
   );
   if (component) {
     card.component = component.id;

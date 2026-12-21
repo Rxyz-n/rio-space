@@ -20,7 +20,7 @@ const LOCK = "images";
 let db: Promise<IDBDatabase> | undefined;
 const open = () =>
   (db ??= new Promise((resolve, reject) => {
-    const req = indexedDB.open("lumi-start", 1);
+    const req = indexedDB.open("rio-space", 1);
     req.onupgradeneeded = () => req.result.createObjectStore(STORE);
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);

@@ -1,3 +1,4 @@
+import { Checkbox } from "@/components/ui/checkbox";
 import { IconButton } from "@/components/ui/icon-button";
 import { NumberField } from "@/components/ui/number-field";
 import { Section } from "@/components/ui/section";
@@ -16,7 +17,7 @@ interface Props {
 }
 
 export function FramePanel({ doc }: Props) {
-  const { padding, gapX, gapY, fills, border } = doc.frame;
+  const { padding, gapX, gapY, fills, border, overflow } = doc.frame;
   // The built-in ones are in every layout, so they can't be deleted.
   const components = doc.components.filter((c) => !isBuiltIn(c.id));
   const [gapLocked, setGapLocked] = useUi("gapLocked", true);
@@ -64,6 +65,11 @@ export function FramePanel({ doc }: Props) {
             onChange={(n) => setGap("gapY", n)}
           />
         </div>
+        <Checkbox
+          label="Clip content"
+          checked={overflow === "clip"}
+          onChange={(clip) => setFrame({ overflow: clip ? "clip" : "auto" })}
+        />
       </Section>
 
       <Separator />

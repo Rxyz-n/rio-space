@@ -24,14 +24,14 @@ export function scrollSize(cards: Rect[], frame: Frame, { W, H }: Size): Size {
   return { W: x > W ? x + right : W, H: y > H ? y + bottom : H };
 }
 
-/** First place, row by row, where a new card fits between the others: inside the padding, a gap away from them, below them all if needed. */
+/** First place, row by row, where a new card fits between the others: inside the padding, a gap away from them, below them all if needed. A frame that clips puts it at the top left corner instead. */
 export function freeSpot(
   { w, h }: Pick<Rect, "w" | "h">,
   cards: Rect[],
-  { padding, gapX, gapY }: Frame,
-  W: number,
+  { padding, gapX, gapY, overflow }: Frame,
+  { W, H }: Size,
 ): Rect {
-  const [top, right, , left] = padding;
+  const [top, right, bottom, left] = padding;
   const ascending = (a: number, b: number) => a - b;
   const xs = cards
     .map((c) => c.x + c.w + gapX)
@@ -48,11 +48,12 @@ export function freeSpot(
     h: c.h + 2 * gapY,
   }));
   for (const y of [top, ...ys]) {
+    if (overflow === "clip" && y + h > H - bottom) break;
     for (const x of [left, ...xs]) {
       const spot = { x, y, w, h };
       if (!taken.some((t) => overlaps(spot, t))) return spot;
     }
   }
-  // Not reached: the last row is below every card.
-  return { x: left, y: ys.at(-1) ?? top, w, h };
+  // Clipped, or not reached: the last row is below every card.
+  return { x: left, y: overflow === "clip" ? top : (ys.at(-1) ?? top), w, h };
 }

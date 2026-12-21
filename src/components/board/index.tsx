@@ -57,7 +57,12 @@ export function Board({
       <FrameBorder border={frame.border} />
       <div
         ref={scroller}
-        class="absolute overflow-auto [scrollbar-width:thin]"
+        class={clsx(
+          "absolute",
+          frame.overflow === "clip"
+            ? "overflow-clip"
+            : "overflow-auto [scrollbar-width:thin]",
+        )}
         // Inside the frame's border, as a card's content is inside its own.
         style={{
           inset: borderRoom(frame.border)

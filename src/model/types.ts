@@ -66,6 +66,8 @@ export interface Frame {
   fills: Fill[];
   /** Along the edges of the window. The cards' area keeps inside it. */
   border: Style["border"];
+  /** "clip": cards past the edges are cut off, and new ones that don't fit go to the top left corner. */
+  overflow: Overflow;
 }
 
 /** One color, lights in every color all around the card or in a bar along one side, or a picture of a frame. */

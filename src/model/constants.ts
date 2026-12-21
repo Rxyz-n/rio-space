@@ -324,6 +324,7 @@ export const DEFAULT_FRAME: Frame = {
   gapY: 12,
   fills: [solid(DARK)],
   border: DEFAULT_BORDER,
+  overflow: "auto",
 };
 
 export const DEFAULT_STYLE: Style = {
