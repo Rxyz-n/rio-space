@@ -632,7 +632,7 @@ export const WIDGET_STYLE: Partial<Record<CardType, Partial<Style>>> = {
   // Read from the top.
   calendar: { text: placed("start") },
   note: { text: placed("start") },
-  todo: { text: placed("start") },
+  todo: { text: placed("start"), gapX: 6, gapY: 8 },
   progress: { text: placed("start") },
   games: { text: placed("start") },
   weather: { text: placed("start") },

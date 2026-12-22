@@ -160,6 +160,18 @@ export function dueLabel(due: string, now: string) {
   return (sameYear ? shortDate : fullDate).format(date);
 }
 
+/** Color of a task's ticket: "" is gray. Done is gray. Then the priority: 1 is alert, 2 warning, 3 accent. Without one, the date: today is alert, tomorrow warning, late or none gray, later accent. */
+export function ticketTone(
+  { priority, due, done }: Pick<Task, "priority" | "due" | "done">,
+  now: string,
+): "alert" | "warning" | "accent" | "" {
+  if (done) return "";
+  if (priority) return (["alert", "warning", "accent"] as const)[priority - 1];
+  if (due === now) return "alert";
+  if (due === addDays(now, 1)) return "warning";
+  return !due || due < now ? "" : "accent";
+}
+
 export const matches = (
   { done, due }: Pick<Task, "done" | "due">,
   filter: TodoFilter,

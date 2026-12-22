@@ -104,13 +104,21 @@ interface DeleteButtonProps {
   /** Title of the item it deletes. */
   name: string;
   onClick: () => void;
+  class?: string;
 }
 
 /** Shown while the pointer is over the item, which needs the class "group". */
-export const DeleteButton = ({ name, onClick }: DeleteButtonProps) => (
+export const DeleteButton = ({
+  name,
+  onClick,
+  class: extra,
+}: DeleteButtonProps) => (
   <button
     type="button"
-    class="grid size-[1.35em] flex-none cursor-pointer place-items-center rounded-sm border-0 bg-transparent p-0 opacity-0 group-hover:opacity-60 hover:bg-current/15 hover:opacity-100 active:bg-current/25 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-current [&>svg]:size-[1em]"
+    class={clsx(
+      "grid size-[1.35em] flex-none cursor-pointer place-items-center rounded-sm border-0 bg-transparent p-0 opacity-0 group-hover:opacity-60 hover:bg-current/15 hover:opacity-100 active:bg-current/25 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-current [&>svg]:size-[1em]",
+      extra,
+    )}
     title="Delete"
     aria-label={`Delete ${name}`}
     onClick={onClick}

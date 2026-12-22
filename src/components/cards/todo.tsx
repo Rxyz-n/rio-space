@@ -10,15 +10,25 @@ import {
   matches,
   parseTask,
   taskText,
+  ticketTone,
+  toDate,
   toDay,
 } from "@/model/todo";
 import type { CardData, CardOf, Task, TodoFilter } from "@/model/types";
 import { write } from "@/store";
 import { clsx, newId } from "@/utils";
 import { AddBox, DeleteButton, ItemEditor, ScrollList } from "./list-parts";
-import { ALERT, SECONDARY, WARNING } from "./styles";
+import { ALERT, ONE_LINE, SECONDARY, WARNING } from "./styles";
 
-const PRIORITY_COLOR = { 1: ALERT, 2: WARNING, 3: SECONDARY };
+const PRIORITY_COLOR = { 1: ALERT, 2: WARNING, 3: "card-accent" };
+const TONE = {
+  alert: "var(--alert)",
+  warning: "var(--warning)",
+  accent: "var(--card-accent)",
+  "": "",
+};
+/** On the stub, above the day. */
+const MONTH = new Intl.DateTimeFormat("en-US", { month: "short" });
 
 interface Props {
   card: CardOf<"todo">;
@@ -57,6 +67,92 @@ export function Todo({ card }: Props) {
       filter: matches(task, data.filter, now) ? data.filter : "all",
     }));
     return true;
+  };
+
+  const ticket = (task: Task) => {
+    const { title, priority, due, done } = task;
+    const tone = TONE[ticketTone(task, now)];
+    return (
+      <li
+        key={task.id}
+        class={clsx(
+          // The two notches beside the stub are holes: the card shows through.
+          "group flex h-[3.1em] flex-none rounded-[0.55em] [--notch:0.4em] [--stub:3.1em] [mask:radial-gradient(circle_at_var(--stub)_0,#0000_var(--notch),#000_calc(var(--notch)+0.5px))_top/100%_51%_no-repeat,radial-gradient(circle_at_var(--stub)_100%,#0000_var(--notch),#000_calc(var(--notch)+0.5px))_bottom/100%_51%_no-repeat]",
+          tone ? "bg-(--tone)/7" : "bg-current/8",
+          done && "opacity-50",
+        )}
+        style={tone ? { "--tone": tone } : undefined}
+      >
+        <span
+          class={clsx(
+            "grid w-(--stub) flex-none place-content-center justify-items-center border-0 border-r-[1.5px] border-dashed border-current/45 leading-none",
+            tone ? "bg-(--tone)/22 text-(--tone)" : SECONDARY,
+          )}
+        >
+          <small class="text-[0.55em] font-bold tracking-[0.08em] opacity-75">
+            {due ? MONTH.format(toDate(due)).toUpperCase() : "NO"}
+          </small>
+          <b
+            class={clsx(
+              "mt-[0.12em] tabular-nums",
+              due ? "text-[1.05em]" : "text-[0.9em]",
+            )}
+          >
+            {due ? toDate(due).getDate() : "—"}
+          </b>
+        </span>
+        <span class="flex min-w-0 flex-1 items-center gap-[0.6em] py-[0.45em] pr-[0.6em] pl-[0.7em]">
+          {editing === task.id ? (
+            <ItemEditor
+              label="Edit task"
+              text={taskText(task)}
+              onDone={(text) => {
+                setEditing("");
+                const next = parseTask(text, now);
+                if (next.title) edit(task.id, next);
+              }}
+            />
+          ) : (
+            <span class="min-w-0 flex-1">
+              {priority > 0 && !done && (
+                <span
+                  class={clsx(
+                    "block text-[0.55em] font-bold tracking-[0.08em] uppercase",
+                    ONE_LINE,
+                    PRIORITY_COLOR[priority as keyof typeof PRIORITY_COLOR],
+                  )}
+                >
+                  Priority {priority}
+                </span>
+              )}
+              <button
+                type="button"
+                class={clsx(
+                  "block w-full cursor-text rounded-sm border-0 bg-transparent p-0 [text-align:inherit] focus-visible:outline-2 focus-visible:outline-current",
+                  ONE_LINE,
+                  done && "line-through",
+                )}
+                title={due ? `${title} · ${dueLabel(due, now)}` : title}
+                onClick={() => setEditing(task.id)}
+              >
+                {title}
+              </button>
+            </span>
+          )}
+          <DeleteButton
+            name={title}
+            // Takes no room until shown, so that the title can be longer.
+            class="-ml-[0.6em] w-0 overflow-hidden group-hover:ml-0 group-hover:w-[1.35em] focus-visible:ml-0 focus-visible:w-[1.35em]"
+            onClick={() =>
+              save((data) => ({
+                tasks: data.tasks.filter((t) => t.id !== task.id),
+              }))
+            }
+          />
+          <Check task={task} onChange={(done) => edit(task.id, { done })} />
+        </span>
+      </li>
+    );
   };
 
   return (
@@ -105,49 +201,8 @@ export function Todo({ card }: Props) {
           }
         </Popover>
       </div>
-      <ScrollList class="flex min-h-0 flex-col [--in:4px] empty:hidden gap-[var(--gy,0.7em)]">
-        {shown.map((task) => (
-          <li
-            key={task.id}
-            class="group flex flex-none items-start gap-[0.6em]"
-          >
-            <Check task={task} onChange={(done) => edit(task.id, { done })} />
-            {editing === task.id ? (
-              <ItemEditor
-                label="Edit task"
-                text={taskText(task)}
-                onDone={(text) => {
-                  setEditing("");
-                  const next = parseTask(text, now);
-                  if (next.title) edit(task.id, next);
-                }}
-              />
-            ) : (
-              <div class={clsx("min-w-0 flex-1", task.done && "opacity-50")}>
-                <button
-                  type="button"
-                  class={clsx(
-                    "block w-full cursor-text rounded-sm border-0 bg-transparent p-0 [text-align:inherit] [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-current",
-                    task.done && "line-through",
-                  )}
-                  title="Edit"
-                  onClick={() => setEditing(task.id)}
-                >
-                  {task.title}
-                </button>
-                <Details task={task} now={now} />
-              </div>
-            )}
-            <DeleteButton
-              name={task.title}
-              onClick={() =>
-                save((data) => ({
-                  tasks: data.tasks.filter((t) => t.id !== task.id),
-                }))
-              }
-            />
-          </li>
-        ))}
+      <ScrollList class="flex min-h-0 flex-col [--in:4px] empty:hidden gap-[var(--gy,0.45em)]">
+        {shown.map(ticket)}
         {!shown.length && tasks.length > 0 && (
           <li class={SECONDARY}>No tasks here</li>
         )}
@@ -162,7 +217,7 @@ interface CheckProps {
 }
 
 const Check = ({ task, onChange }: CheckProps) => (
-  <span class="relative mt-[0.1em] size-[1.15em] flex-none">
+  <span class="relative size-[1.15em] flex-none">
     <input
       type="checkbox"
       // The box is drawn smaller than the area that can be clicked.
@@ -176,42 +231,3 @@ const Check = ({ task, onChange }: CheckProps) => (
     </span>
   </span>
 );
-
-interface DetailsProps {
-  task: Task;
-  /** Today, YYYY-MM-DD. */
-  now: string;
-}
-
-/** Priority and date, under the title. */
-function Details({ task, now }: DetailsProps) {
-  const { priority, due, done } = task;
-  if (!priority && !due) return null;
-  const dueColor = due < now ? ALERT : due === now ? WARNING : SECONDARY;
-  return (
-    <div class="mt-[0.15em] flex flex-wrap items-center gap-[0.5em] text-[0.82em]">
-      {priority > 0 && (
-        <span
-          class={clsx(
-            "rounded-[0.4em] bg-current/15 px-[0.45em] font-semibold",
-            PRIORITY_COLOR[priority as keyof typeof PRIORITY_COLOR],
-          )}
-          title={`Priority ${priority}`}
-        >
-          P{priority}
-        </span>
-      )}
-      {due && (
-        <span
-          class={clsx(
-            "flex items-center gap-[0.35em] whitespace-nowrap [&>svg]:size-[1em]",
-            done ? SECONDARY : dueColor,
-          )}
-        >
-          <Icon name="calendar" />
-          {dueLabel(due, now)}
-        </span>
-      )}
-    </div>
-  );
-}

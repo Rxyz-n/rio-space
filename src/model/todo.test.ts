@@ -7,6 +7,7 @@ import {
   matches,
   parseTask,
   taskText,
+  ticketTone,
 } from "./todo";
 import type { Task } from "./types";
 
@@ -131,4 +132,20 @@ it("byUrgency: priority, then date, done last", () => {
     "plain",
     "done",
   ]);
+});
+
+it("ticketTone: done, then priority, then date", () => {
+  const tone = (patch: Partial<Task>) => ticketTone(task(patch), NOW);
+  expect(tone({ priority: 1, due: "2026-12-30", done: true })).toBe("");
+  expect(tone({ priority: 1 })).toBe("alert");
+  expect(tone({ priority: 1, due: "2026-12-01" })).toBe("alert");
+  expect(tone({ priority: 2, due: NOW })).toBe("warning");
+  expect(tone({ priority: 3, due: NOW })).toBe("accent");
+  expect(tone({ due: NOW })).toBe("alert");
+  expect(tone({ priority: 2, due: "2026-12-01" })).toBe("warning");
+  expect(tone({ due: "2026-12-19" })).toBe("warning");
+  expect(tone({ due: "2026-12-17" })).toBe("");
+  expect(tone({ priority: 3 })).toBe("accent");
+  expect(tone({})).toBe("");
+  expect(tone({ due: "2026-12-20" })).toBe("accent");
 });
