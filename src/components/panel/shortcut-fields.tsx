@@ -13,6 +13,7 @@ import type { CardData, Site } from "@/model/types";
 import { setData, setSite } from "@/store/actions";
 import { clsx, newId, safeUrl } from "@/utils";
 import { IconDialog } from "./icon-dialog";
+import { ItemHeader } from "./item-header";
 
 interface Props {
   id: string;
@@ -100,30 +101,21 @@ export function ShortcutFields({ id, data }: Props) {
       <FieldGroup key={site.id}>
         {many && (
           <>
-            <div class="flex items-center">
+            <ItemHeader
+              name="site"
+              inTurn
+              isFirst={at === 0}
+              isLast={at === sites.length - 1}
+              onUp={() => move(-1)}
+              onDown={() => move(1)}
+              onRemove={() => {
+                const rest = sites.toSpliced(at, 1);
+                set({ sites: rest });
+                setEdited((rest[at] ?? rest[at - 1]).id);
+              }}
+            >
               <span class="mr-auto px-2">Site {at + 1}</span>
-              <IconButton
-                icon="up"
-                label="Show site earlier"
-                disabled={at === 0}
-                onClick={() => move(-1)}
-              />
-              <IconButton
-                icon="down"
-                label="Show site later"
-                disabled={at === sites.length - 1}
-                onClick={() => move(1)}
-              />
-              <IconButton
-                icon="minus"
-                label="Delete site"
-                onClick={() => {
-                  const rest = sites.toSpliced(at, 1);
-                  set({ sites: rest });
-                  setEdited((rest[at] ?? rest[at - 1]).id);
-                }}
-              />
-            </div>
+            </ItemHeader>
             <Separator />
           </>
         )}

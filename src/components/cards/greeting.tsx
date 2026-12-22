@@ -2,6 +2,7 @@ import { useNow } from "@/hooks/use-now";
 import type { CardData, Style } from "@/model/types";
 import { clsx } from "@/utils";
 import { SkyScene } from "./sky-scene";
+import { TRIM } from "./styles";
 
 /** Greeting for an hour from 0 to 23. The small hours still count as the evening before. */
 function greeting(hour: number) {
@@ -31,8 +32,7 @@ export function Greeting({ data, text }: Props) {
         class={clsx(
           "text-[length:calc(max(16px,min(100cqw/var(--w),62cqh))*var(--ts))] leading-[calc(1.2*var(--lh))] [overflow-wrap:anywhere]",
           scene && "relative max-w-[78%] @max-[70px]:hidden",
-          // Chrome 133+; older versions keep the room.
-          text.trim && "[text-box:trim-both_cap_alphabetic]",
+          text.trim && TRIM,
         )}
         // In a scene, leaves room beside the words for the sun or moon. The smallest cards only show the scene.
         style={{ "--w": scene ? widthEm / 0.78 : widthEm }}

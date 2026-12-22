@@ -1,7 +1,6 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 
-import type { IconName } from "@/components/ui/icon";
 import { Icon } from "@/components/ui/icon";
 import { useGames } from "@/hooks/use-games";
 import { useNow } from "@/hooks/use-now";
@@ -11,7 +10,7 @@ import { toDay } from "@/model/todo";
 import type { CardOf } from "@/model/types";
 import { clsx } from "@/utils";
 import { ScrollList } from "./list-parts";
-import { ACTION, BUTTON, Message } from "./message";
+import { ACTION, BUTTON, CardIconButton, Message } from "./message";
 import { ONE_LINE, SECONDARY, TRIMMED, WARNING } from "./styles";
 
 /** Days left from which a game stands out. */
@@ -217,8 +216,18 @@ function Spotlight({ games, together }: SpotlightProps) {
               >
                 {at + 1} / {games.length}
               </span>
-              <Arrow icon="left" label="Previous game" onClick={() => go(-1)} />
-              <Arrow icon="right" label="Next game" onClick={() => go(1)} />
+              <CardIconButton
+                icon="left"
+                label="Previous game"
+                class={ARROW}
+                onClick={() => go(-1)}
+              />
+              <CardIconButton
+                icon="right"
+                label="Next game"
+                class={ARROW}
+                onClick={() => go(1)}
+              />
             </>
           )}
         </div>
@@ -227,25 +236,9 @@ function Spotlight({ games, together }: SpotlightProps) {
   );
 }
 
-interface ArrowProps {
-  icon: IconName;
-  label: string;
-  onClick: () => void;
-}
-
-const Arrow = ({ icon, label, onClick }: ArrowProps) => (
-  <button
-    type="button"
-    class={clsx(
-      BUTTON,
-      "grid size-[max(24px,2.15em)] flex-none place-items-center p-0 [&>svg]:size-[1.1em]",
-    )}
-    title={label}
-    aria-label={label}
-    onClick={onClick}
-  >
-    <Icon name={icon} />
-  </button>
+const ARROW = clsx(
+  BUTTON,
+  "grid size-[max(24px,2.15em)] flex-none place-items-center p-0 [&>svg]:size-[1.1em]",
 );
 
 interface GameLinkProps {

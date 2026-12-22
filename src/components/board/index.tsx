@@ -49,7 +49,7 @@ export function Board({
     selected,
     onSelect,
   });
-  const startHold = useHold({ cards: doc.cards, editing, onHold, startDrag });
+  const startHold = useHold({ cards: doc.cards, onHold, startDrag });
   const { frame, cards, palette } = doc;
   const pad = usePaddingDrag(frame.padding, editing, () => onSelect([]));
   const gap = useGapDrag(cards, frame, editing, () => onSelect([]));

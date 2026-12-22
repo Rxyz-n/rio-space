@@ -11,7 +11,7 @@ interface Props {
 
 export function Search({ card }: Props) {
   const { data } = card;
-  const { gapX, text } = card.style;
+  const { text } = card.style;
   const onSubmit = (e: SubmitEvent) => {
     e.preventDefault();
     const query = new FormData(e.currentTarget as HTMLFormElement)
@@ -22,8 +22,7 @@ export function Search({ card }: Props) {
   };
   return (
     <form
-      class="flex w-full items-center gap-[0.5em] text-[length:calc(clamp(13px,34cqh,32px)*var(--ts))] leading-[calc(1.3*var(--lh))]"
-      style={{ columnGap: gapX === null ? undefined : `${gapX}px` }}
+      class="flex w-full items-center gap-[var(--gx,0.5em)] text-[length:calc(clamp(13px,34cqh,32px)*var(--ts))] leading-[calc(1.3*var(--lh))]"
       onSubmit={onSubmit}
     >
       <SearchLogo choice={data} class="card-accent text-[1.2em]" />

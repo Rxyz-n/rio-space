@@ -1,11 +1,12 @@
 import { FieldGroup } from "@/components/ui/field-group";
-import { IconButton } from "@/components/ui/icon-button";
 import { NumberField } from "@/components/ui/number-field";
 import { Select } from "@/components/ui/select";
 import { DEFAULT_BEVEL, DEFAULT_SHADOW, SHADOW_TYPES } from "@/model/constants";
 import type { Shadow } from "@/model/types";
 import { colorAndOpacity } from "@/utils/color";
 import { ColorField } from "./color-field";
+import { ItemHeader } from "./item-header";
+import type { LayerProps } from "./layers-section";
 
 /** Drop and inner shadows keep their numbers when switched; a bevel has its own. Hidden stays hidden. */
 const convert = (s: Shadow, type: Shadow["type"]): Shadow =>
@@ -17,15 +18,8 @@ const convert = (s: Shadow, type: Shadow["type"]): Shadow =>
         visible: s.visible,
       };
 
-interface Props {
+interface Props extends LayerProps<Shadow> {
   shadow: Shadow;
-  isTop: boolean;
-  isBottom: boolean;
-  /** `key` merges consecutive changes from the same field into one undo step. */
-  onChange: (shadow: Shadow, key?: string) => void;
-  /** 1: up one layer, -1: down one layer. */
-  onMove: (by: 1 | -1) => void;
-  onRemove: () => void;
 }
 
 /** One shadow in the panel: pick its type, reorder, hide, delete, plus the fields for that type. */
@@ -39,7 +33,16 @@ export function ShadowItem({
 }: Props) {
   return (
     <FieldGroup>
-      <div class="flex items-center">
+      <ItemHeader
+        name="shadow"
+        isFirst={isTop}
+        isLast={isBottom}
+        onUp={() => onMove(1)}
+        onDown={() => onMove(-1)}
+        visible={shadow.visible}
+        onToggle={() => onChange({ ...shadow, visible: !shadow.visible })}
+        onRemove={onRemove}
+      >
         <div class="mr-auto w-24">
           <Select
             label="Shadow type"
@@ -48,25 +51,7 @@ export function ShadowItem({
             onChange={(type) => onChange(convert(shadow, type))}
           />
         </div>
-        <IconButton
-          icon="up"
-          label="Move shadow up"
-          disabled={isTop}
-          onClick={() => onMove(1)}
-        />
-        <IconButton
-          icon="down"
-          label="Move shadow down"
-          disabled={isBottom}
-          onClick={() => onMove(-1)}
-        />
-        <IconButton
-          icon={shadow.visible ? "eye" : "eyeOff"}
-          label={`${shadow.visible ? "Hide" : "Show"} shadow`}
-          onClick={() => onChange({ ...shadow, visible: !shadow.visible })}
-        />
-        <IconButton icon="minus" label="Delete shadow" onClick={onRemove} />
-      </div>
+      </ItemHeader>
       <div class="field-cells">
         {shadow.type === "bevel" ? (
           <>

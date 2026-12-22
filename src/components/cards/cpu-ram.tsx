@@ -518,16 +518,15 @@ function Lights({ id, samples, value, pitch, line }: LightsProps) {
   // Every sample takes the same number of columns, so that the picture only ever moves sideways.
   const wide = Math.ceil(cols / 30);
   const shown = lastSamples(samples, id, Math.ceil(cols / wide) || 0);
+  /** The sample that column `i` shows. */
+  const sampleAt = (i: number) =>
+    shown[shown.length - Math.ceil((cols - i) / wide)];
   const columns = Array.from({ length: cols }, (_, i) => {
     if (line) return (i + 0.5) / cols < (value ?? 0) / 100 ? 1 : 0;
-    const v = shown[shown.length - Math.ceil((cols - i) / wide)];
+    const v = sampleAt(i);
     return v === undefined ? 0 : Math.max(1, Math.round((v / 100) * rows));
   });
-  const hot = columns.map(
-    (_, i) =>
-      !line &&
-      (shown[shown.length - Math.ceil((cols - i) / wide)] ?? 0) >= HIGH,
-  );
+  const hot = columns.map((_, i) => !line && (sampleAt(i) ?? 0) >= HIGH);
   /** A line through the lights of each column that `lit` gives a number of. */
   const path = (lit: (i: number) => number) =>
     columns

@@ -48,7 +48,7 @@ export const fromRgb = (rgb: number[]) =>
     .join("")}`;
 
 /** Hue 0–360; saturation and brightness 0–100. A gray has hue 0. */
-export function rgbToHsb([r, g, b]: number[]): Three {
+function rgbToHsb([r, g, b]: number[]): Three {
   const [R, G, B] = [r / 255, g / 255, b / 255];
   const max = Math.max(R, G, B);
   const d = max - Math.min(R, G, B);
@@ -63,7 +63,7 @@ export function rgbToHsb([r, g, b]: number[]): Three {
   return [(h * 60 + 360) % 360, max ? (d / max) * 100 : 0, max * 100];
 }
 
-export function hsbToRgb([h, s, v]: number[]): Three {
+function hsbToRgb([h, s, v]: number[]): Three {
   const f = (n: number) => {
     const k = (n + h / 60) % 6;
     return (
@@ -73,14 +73,14 @@ export function hsbToRgb([h, s, v]: number[]): Three {
   return [f(5), f(3), f(1)];
 }
 
-export function rgbToHsl(rgb: number[]): Three {
+function rgbToHsl(rgb: number[]): Three {
   const [h, s, v] = rgbToHsb(rgb);
   const l = (v / 100) * (1 - s / 200);
   const sl = l === 0 || l === 1 ? 0 : (v / 100 - l) / Math.min(l, 1 - l);
   return [h, sl * 100, l * 100];
 }
 
-export function hslToRgb([h, s, l]: number[]): Three {
+function hslToRgb([h, s, l]: number[]): Three {
   const L = l / 100;
   const v = L + (s / 100) * Math.min(L, 1 - L);
   return hsbToRgb([h, v ? 200 * (1 - L / v) : 0, v * 100]);

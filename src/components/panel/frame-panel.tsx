@@ -14,10 +14,9 @@ import {
   setSpacing,
 } from "@/store/actions";
 import { AlignButtons } from "./align-buttons";
-import { BorderSection } from "./border-section";
-import { FillsSection } from "./fills-section";
 import { FourRow } from "./four-row";
 import { Panel } from "./index";
+import { BorderSection, FillsSection } from "./layers-section";
 import { LockRow } from "./lock-row";
 import { PaletteFields, ResetPalette } from "./palette-fields";
 

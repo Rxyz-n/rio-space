@@ -1,11 +1,10 @@
 import type { Frame, Rect } from "@/model/types";
 import { clamp } from "@/utils";
 import { MAX, STEP } from "./padding";
+import type { Axis } from "./place";
+import { KEYS } from "./place";
 
-/** x: cards side by side, the gap upright between them; y: one above the other. */
-export type Axis = "x" | "y";
-
-/** The gap between two cards beside each other: `before` is left of or above `after`. */
+/** The gap between two cards beside each other: `before` is left of or above `after`. `axis` x: side by side, the gap upright between them; y: one above the other. */
 export interface Seam {
   axis: Axis;
   before: string;
@@ -14,12 +13,6 @@ export interface Seam {
 }
 
 type Gaps = Pick<Frame, "gapX" | "gapY">;
-
-/** Position and length along an axis, then across it. */
-const KEYS = {
-  x: ["x", "w", "y", "h"],
-  y: ["y", "h", "x", "w"],
-} as const;
 
 type Placed = Rect & { id: string };
 

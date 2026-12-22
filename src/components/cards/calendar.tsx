@@ -1,10 +1,9 @@
 import { useState } from "preact/hooks";
 
-import type { IconName } from "@/components/ui/icon";
-import { Icon } from "@/components/ui/icon";
 import { Separator } from "@/components/ui/separator";
 import { useNow } from "@/hooks/use-now";
 import { clsx } from "@/utils";
+import { CardIconButton } from "./message";
 import { SECONDARY, TRIM, TRIM_START } from "./styles";
 
 const WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
@@ -51,14 +50,16 @@ export function Calendar({ trim }: Props) {
         >
           {monthFormat.format(first)}
         </div>
-        <MonthButton
+        <CardIconButton
           icon="left"
           label="Previous month"
+          class={MONTH_BUTTON}
           onClick={() => setOffset(offset - 1)}
         />
-        <MonthButton
+        <CardIconButton
           icon="right"
           label="Next month"
+          class={MONTH_BUTTON}
           onClick={() => setOffset(offset + 1)}
         />
       </div>
@@ -113,20 +114,5 @@ export function Calendar({ trim }: Props) {
   );
 }
 
-interface MonthButtonProps {
-  icon: IconName;
-  label: string;
-  onClick: () => void;
-}
-
-const MonthButton = ({ icon, label, onClick }: MonthButtonProps) => (
-  <button
-    type="button"
-    class="grid size-[1.7em] min-h-5 min-w-5 flex-none cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 opacity-70 focus-ring hover:bg-current/15 hover:opacity-100 focus-visible:opacity-100 active:bg-current/25 [&>svg]:size-[1.1em]"
-    aria-label={label}
-    title={label}
-    onClick={onClick}
-  >
-    <Icon name={icon} />
-  </button>
-);
+const MONTH_BUTTON =
+  "grid size-[1.7em] min-h-5 min-w-5 flex-none cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 opacity-70 focus-ring hover:bg-current/15 hover:opacity-100 focus-visible:opacity-100 active:bg-current/25 [&>svg]:size-[1.1em]";

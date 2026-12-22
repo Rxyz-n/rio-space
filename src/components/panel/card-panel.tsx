@@ -10,16 +10,14 @@ import { CARD_NAMES } from "@/model/constants";
 import { withPalette } from "@/model/palette";
 import type { Card, Doc, Style } from "@/model/types";
 import { resetCard, setStyle, setText } from "@/store/actions";
-import { BorderSection } from "./border-section";
 import { ComponentSection } from "./component-section";
 import { ContentSection } from "./content-section";
 import { CutsSection } from "./cuts-section";
-import { FillsSection } from "./fills-section";
 import { FourRow } from "./four-row";
 import { GapRow } from "./gap-row";
 import { Panel } from "./index";
+import { BorderSection, FillsSection, ShadowSection } from "./layers-section";
 import { PositionSection } from "./position-section";
-import { ShadowSection } from "./shadow-section";
 import { TextSection } from "./text-section";
 
 /** Whether the text color shows on a card. Pictures and emoji keep their own colors. */

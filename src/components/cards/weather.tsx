@@ -86,10 +86,10 @@ export function Weather({ card }: Props) {
         "flex size-full flex-col [justify-content:safe_var(--ay)] [--base:max(10px,min(100cqw/23,100cqh/13))] [--big:2.7]",
         // At both ends of the card until there is a gap.
         gapY === null && "*:last:mt-auto",
+        // Half above the line, half below.
+        "gap-[calc(var(--gy)/2)]",
         TEXT,
       )}
-      // Half above the line, half below.
-      style={{ gap: gapY === null ? undefined : `${gapY / 2}px` }}
     >
       <div class="flex flex-none items-start justify-between gap-[var(--gx,0.5em)]">
         <Now place={place} temp={current.temp} today={today} text={text}>

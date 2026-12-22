@@ -16,7 +16,7 @@ interface Props {
 
 export function Clock({ card }: Props) {
   const { data } = card;
-  const { gapY, text } = card.style;
+  const { text } = card.style;
   const now = useNow(data.seconds);
   return (
     <>
@@ -28,12 +28,11 @@ export function Clock({ card }: Props) {
       {data.showDate && (
         <div
           class={clsx(
-            "mt-[var(--gap,0.4em)] text-[length:calc(clamp(10px,min(6.4cqw,12.8cqh),34px)*var(--ts))] leading-[calc(1.2*var(--lh))] first-letter:uppercase",
+            "mt-[var(--gy,0.4em)] text-[length:calc(clamp(10px,min(6.4cqw,12.8cqh),34px)*var(--ts))] leading-[calc(1.2*var(--lh))] first-letter:uppercase",
             // Keeps the attention on the digits of a digital display.
             data.face === "led" && SECONDARY,
             text.trim && TRIM,
           )}
-          style={{ "--gap": gapY === null ? undefined : `${gapY}px` }}
         >
           {dateFormat.format(now)}
         </div>

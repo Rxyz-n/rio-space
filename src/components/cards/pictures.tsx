@@ -2,7 +2,6 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 
 import { FileInput } from "@/components/ui/file-input";
-import type { IconName } from "@/components/ui/icon";
 import { Icon } from "@/components/ui/icon";
 import { useAddImages } from "@/hooks/use-add-images";
 import { useEditedPicture } from "@/hooks/use-edited-picture";
@@ -32,7 +31,7 @@ import { CARD_SIDE, imageSize, imageUrl } from "@/services/images";
 import { addPictures, setData } from "@/store/actions";
 import { clsx } from "@/utils";
 import { fillCss } from "@/utils/style";
-import { ACTION, Message } from "./message";
+import { ACTION, CardIconButton, Message } from "./message";
 import { WHOLE_CARD } from "./styles";
 
 /** Dark whatever the card's colors, so that it reads over any picture. */
@@ -177,31 +176,25 @@ function Full({ pictures, edited, step, seed }: FullProps) {
           >
             {placeOf(at, pictures.length) + 1} / {pictures.length}
           </span>
-          <Arrow icon="left" label="Previous picture" onClick={() => go(-1)} />
-          <Arrow icon="right" label="Next picture" onClick={() => go(1)} />
+          <CardIconButton
+            icon="left"
+            label="Previous picture"
+            class={ARROW}
+            onClick={() => go(-1)}
+          />
+          <CardIconButton
+            icon="right"
+            label="Next picture"
+            class={ARROW}
+            onClick={() => go(1)}
+          />
         </div>
       )}
     </div>
   );
 }
 
-interface ArrowProps {
-  icon: IconName;
-  label: string;
-  onClick: () => void;
-}
-
-const Arrow = ({ icon, label, onClick }: ArrowProps) => (
-  <button
-    type="button"
-    class={clsx(PLATE, PLATE_BUTTON, "grid w-7 place-items-center")}
-    title={label}
-    aria-label={label}
-    onClick={onClick}
-  >
-    <Icon name={icon} />
-  </button>
-);
+const ARROW = clsx(PLATE, PLATE_BUTTON, "grid w-7 place-items-center");
 
 interface ManyProps {
   look: Exclude<PicturesLook, "full">;

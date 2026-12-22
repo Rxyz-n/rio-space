@@ -12,7 +12,7 @@ import type {
   Style,
 } from "@/model/types";
 import { isDark } from "@/utils";
-import { splitAlpha, withAlpha } from "@/utils/color";
+import { splitAlpha, toRgb, withAlpha } from "@/utils/color";
 
 export const FLEX = {
   start: "flex-start",
@@ -51,9 +51,7 @@ export function patternCss(
   if (pattern === "scan")
     return `repeating-linear-gradient(${c} 0 ${px(1)}, transparent ${px(1)} ${px(3)})`;
   // Noise in the pattern's color, with only its denser part kept, so it looks like grains.
-  const [r, g, b] = [1, 3, 5].map(
-    (i) => parseInt(color.slice(i, i + 2), 16) / 255,
-  );
+  const [r, g, b] = toRgb(color).map((n) => n / 255);
   const opacity = (alpha * splitAlpha(color).alpha) / 100;
   const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 ${r} 0 0 0 0 ${g} 0 0 0 0 ${b} 0 0 0 2.2 -.75'/></filter><rect width='100%' height='100%' filter='url(#n)' opacity='${opacity}'/></svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 0 0 / ${px(240)} ${px(240)}`;

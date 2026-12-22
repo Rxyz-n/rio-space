@@ -1,6 +1,7 @@
 import { MIN_PX } from "@/model/constants";
 import type { Frame, Rect, Size } from "@/model/types";
-import { reachable } from "./place";
+import type { Axis } from "./place";
+import { KEYS, reachable } from "./place";
 
 /** How close, in px, an edge or a center has to be to snap. */
 const PULL = 12;
@@ -29,14 +30,6 @@ export interface Surroundings {
 
 /** The part of the card that snaps: its start, center or end. */
 type Anchor = 0 | 0.5 | 1;
-type Axis = "x" | "y";
-
-/** Position and length along an axis, then across it. */
-const KEYS = {
-  x: ["x", "w", "y", "h"],
-  y: ["y", "h", "x", "w"],
-} as const;
-
 interface Target {
   anchor: Anchor;
   /** Where the anchor lands. */
@@ -58,34 +51,18 @@ function targets(
       : [size.H, size.W, top, bottom, frame.gapY];
   const cardEnd = card[across] + card[breadth];
 
-  const line = (anchor: Anchor, pos: number, from: number, to: number) => ({
-    anchor,
-    pos,
-    guide: {
-      kind: "line" as const,
-      rect: {
-        ...card,
-        [at]: pos,
-        [len]: 1,
-        [across]: from,
-        [breadth]: to - from,
-      },
-    },
-  });
-  /** All along the frame. */
-  const whole: [number, number] = [0, Math.max(height, cardEnd)];
-  const frameLine = (anchor: Anchor, pos: number) =>
-    line(anchor, pos, ...whole);
-  const band = (
+  /** Shows its guide over [start, start + length] along the axis and [from, to] across it. */
+  const target = (
+    kind: Guide["kind"],
     anchor: Anchor,
     pos: number,
     [start, length]: [number, number],
     [from, to]: [number, number],
-  ) => ({
+  ): Target => ({
     anchor,
     pos,
     guide: {
-      kind: "gap" as const,
+      kind,
       rect: {
         ...card,
         [at]: start,
@@ -95,26 +72,31 @@ function targets(
       },
     },
   });
+  const line = (anchor: Anchor, pos: number, across: [number, number]) =>
+    target("line", anchor, pos, [pos, 1], across);
+  /** All along the frame. */
+  const whole: [number, number] = [0, Math.max(height, cardEnd)];
+  const frameLine = (anchor: Anchor, pos: number) => line(anchor, pos, whole);
 
   return [
     frameLine(0, 0),
-    ...(before ? [band(0, before, [0, before], whole)] : []),
+    ...(before ? [target("gap", 0, before, [0, before], whole)] : []),
     ...DIVISIONS.flatMap((part) =>
       ANCHORS.map((anchor) => frameLine(anchor, screen * part)),
     ),
-    ...(after ? [band(1, screen - after, [screen - after, after], whole)] : []),
+    ...(after
+      ? [target("gap", 1, screen - after, [screen - after, after], whole)]
+      : []),
     frameLine(1, screen),
     ...others.flatMap((o): Target[] => {
       const start = o[at];
       const end = start + o[len];
       const otherEnd = o[across] + o[breadth];
       const cardLine = (anchor: Anchor, pos: number) =>
-        line(
-          anchor,
-          pos,
+        line(anchor, pos, [
           Math.min(card[across], o[across]),
           Math.max(cardEnd, otherEnd),
-        );
+        ]);
       // Only cards next to each other have a gap between them. There the edges keep the gap rather than touch.
       const from = Math.max(card[across], o[across]);
       const to = Math.min(cardEnd, otherEnd);
@@ -129,8 +111,8 @@ function targets(
       if (touch) return lines;
       return [
         ...lines,
-        band(0, end + gap, [end, gap], [from, to]),
-        band(1, start - gap, [start - gap, gap], [from, to]),
+        target("gap", 0, end + gap, [end, gap], [from, to]),
+        target("gap", 1, start - gap, [start - gap, gap], [from, to]),
       ];
     }),
   ];

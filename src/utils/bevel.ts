@@ -3,7 +3,7 @@ import { pathPoints } from "./slant";
 type Point = [number, number];
 
 /** Which way an edge faces, from the way out of the card: 1 up or left, -1 down or right, 0 diagonally between. */
-export type Facing = 1 | 0 | -1;
+type Facing = 1 | 0 | -1;
 
 interface Edge {
   from: Point;

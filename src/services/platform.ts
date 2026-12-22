@@ -2,8 +2,7 @@ import type { Battery } from "@/model/battery";
 import type { Reading } from "@/model/cpu-ram";
 
 /** The only layer that touches browser APIs: chrome.* in the extension, localStorage on the web. */
-export const isExtension =
-  typeof chrome !== "undefined" && !!chrome.storage?.local;
+const isExtension = typeof chrome !== "undefined" && !!chrome.storage?.local;
 
 export async function load(key: string): Promise<unknown> {
   if (isExtension) return (await chrome.storage.local.get(key))[key];

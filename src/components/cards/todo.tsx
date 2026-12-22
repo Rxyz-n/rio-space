@@ -15,7 +15,7 @@ import {
   toDay,
 } from "@/model/todo";
 import type { CardData, CardOf, Task, TodoFilter } from "@/model/types";
-import { write } from "@/store";
+import { writeData } from "@/store/actions";
 import { clsx, newId } from "@/utils";
 import { AddBox, DeleteButton, ItemEditor, ScrollList } from "./list-parts";
 import { ALERT, ONE_LINE, SECONDARY, TRIMMED, WARNING } from "./styles";
@@ -44,15 +44,7 @@ export function Todo({ card }: Props) {
 
   const save = (
     change: (data: CardData["todo"]) => Partial<CardData["todo"]>,
-  ) =>
-    write((doc) => ({
-      ...doc,
-      cards: doc.cards.map((c) =>
-        c.id === card.id && c.type === "todo"
-          ? { ...c, data: { ...c.data, ...change(c.data) } }
-          : c,
-      ),
-    }));
+  ) => writeData("todo", card.id, change);
   const edit = (id: string, patch: Partial<Task>) =>
     save((data) => ({
       tasks: data.tasks.map((t) => (t.id === id ? { ...t, ...patch } : t)),

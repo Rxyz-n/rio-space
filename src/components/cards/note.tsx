@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 
 import type { CardOf } from "@/model/types";
-import { write } from "@/store";
+import { writeData } from "@/store/actions";
 import { clsx } from "@/utils";
 import { cleanHtml } from "@/utils/rich-text";
 import type { Marks } from "./note-toolbar";
@@ -72,14 +72,7 @@ export function Note({ card }: Props) {
   const onInput = () => {
     const next = cleanHtml(editor.current!.innerHTML, color);
     shown.current = { html: next, color };
-    write((doc) => ({
-      ...doc,
-      cards: doc.cards.map((c) =>
-        c.id === card.id && c.type === "note"
-          ? { ...c, data: { html: next } }
-          : c,
-      ),
-    }));
+    writeData("note", card.id, () => ({ html: next }));
   };
 
   const select = (to: Range) => {

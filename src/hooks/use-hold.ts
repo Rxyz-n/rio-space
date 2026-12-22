@@ -6,7 +6,6 @@ const HOLD_MS = 450;
 
 interface Options {
   cards: Card[];
-  editing: boolean;
   onHold: (id: string | null) => void;
   startDrag: (e: PointerEvent, card: Card, handle: null) => void;
 }
@@ -22,11 +21,11 @@ function onScrollbar(e: PointerEvent, el: HTMLElement) {
 }
 
 /** Press and hold during normal use to enter edit mode. */
-export function useHold({ cards, editing, onHold, startDrag }: Options) {
+export function useHold({ cards, onHold, startDrag }: Options) {
   return function startHold(e: TargetedPointerEvent<HTMLElement>) {
     const el = e.target as HTMLElement;
     // Dragging a scrollbar sends no pointermove, so it would look like holding still.
-    if (editing || e.button !== 0 || onScrollbar(e, el)) return;
+    if (e.button !== 0 || onScrollbar(e, el)) return;
     const id = el.closest<HTMLElement>("[data-id]")?.dataset.id ?? null;
     const timer = setTimeout(() => {
       stop();

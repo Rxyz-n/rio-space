@@ -34,7 +34,7 @@ import type {
 import { resetRun } from "@/services/focus";
 import { isEqual, newId } from "@/utils";
 import { insideBorder } from "@/utils/style";
-import { commit, getDoc, windowSize } from "./index";
+import { commit, getDoc, windowSize, write } from "./index";
 
 export function addCard(
   type: CardType,
@@ -69,19 +69,9 @@ export function duplicate(cards: Card[]): string[] {
 export const remove = (ids: string[]) =>
   commit((d) => ({ ...d, cards: d.cards.filter((c) => !ids.includes(c.id)) }));
 
-/** Puts a card at a place, px. */
+/** Puts a card at a place, px. If undo took it away while its place was being typed, nothing changes. */
 export const setRect = (id: string, patch: Partial<Rect>, key = "") =>
-  commit((d) => {
-    const card = d.cards.find((c) => c.id === id);
-    // Undo took it away while its place was being typed: the field still saves as it goes.
-    if (!card) return d;
-    const to = reachable({ ...rectOf(card), ...patch });
-    if (sameRect(to, card)) return d;
-    return {
-      ...d,
-      cards: d.cards.map((c) => (c === card ? { ...c, ...to } : c)),
-    };
-  }, key && `${id}.${key}`);
+  placeCards([id], ([r]) => [{ ...r, ...patch }], key && `${id}.${key}`);
 
 /** Moves cards together, to where `to` puts the box around them. They all stay reachable: the group stops as a whole rather than lose its shape. */
 export const moveCards = (
@@ -110,6 +100,7 @@ export const moveCards = (
 const placeCards = (
   ids: string[],
   place: (cards: Rect[], frame: Frame) => Rect[],
+  key = "",
 ) =>
   commit((d) => {
     const group = d.cards.filter((c) => ids.includes(c.id));
@@ -124,7 +115,7 @@ const placeCards = (
         return to ? { ...c, ...to } : c;
       }),
     };
-  });
+  }, key);
 
 /** Where cards go along an axis: inside the frame's border and padding, in the window as it is now. */
 function frameSpan(frame: Frame, axis: "x" | "y"): [number, number] {
@@ -260,6 +251,24 @@ export const setData = <T extends CardType>(
   key?: string,
 ) =>
   editCard(id, (c) => ({ ...c, data: { ...c.data, ...patch } }) as Card, key);
+
+/** Changes a widget's data during normal use, as ticking a task: not added to the undo history. */
+export const writeData = <T extends CardType>(
+  type: T,
+  id: string,
+  change: (data: CardData[T]) => Partial<CardData[T]>,
+) =>
+  write((d) => ({
+    ...d,
+    cards: d.cards.map((c) =>
+      c.id === id && c.type === type
+        ? ({
+            ...c,
+            data: { ...c.data, ...change(c.data as CardData[T]) },
+          } as Card)
+        : c,
+    ),
+  }));
 
 /** Changes a focus timer's settings, which starts it over, even while it runs. */
 export function setFocus(

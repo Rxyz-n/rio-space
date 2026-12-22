@@ -157,7 +157,7 @@ export function mosaicOf(count: number, { w, h }: Size): Mosaic {
 }
 
 /** Space between two tiles or two strips while the card's gap is automatic, px. */
-export const GAP = 5;
+const GAP = 5;
 
 type Gaps = Pick<Style, "gapX" | "gapY">;
 

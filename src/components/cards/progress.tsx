@@ -11,7 +11,7 @@ import {
   unfinishedFirst,
 } from "@/model/progress";
 import type { CardData, CardOf, ProgressItem } from "@/model/types";
-import { write } from "@/store";
+import { writeData } from "@/store/actions";
 import { clsx, newId } from "@/utils";
 import { AddBox, DeleteButton, ItemEditor, ScrollList } from "./list-parts";
 import { BUTTON } from "./message";
@@ -47,15 +47,7 @@ export function Progress({ card }: Props) {
 
   const save = (
     change: (data: CardData["progress"]) => Partial<CardData["progress"]>,
-  ) =>
-    write((doc) => ({
-      ...doc,
-      cards: doc.cards.map((c) =>
-        c.id === card.id && c.type === "progress"
-          ? { ...c, data: { ...c.data, ...change(c.data) } }
-          : c,
-      ),
-    }));
+  ) => writeData("progress", card.id, change);
   const update = (
     id: string,
     change: (item: ProgressItem) => Partial<ProgressItem>,

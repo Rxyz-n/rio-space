@@ -1,5 +1,4 @@
 import { FieldGroup } from "@/components/ui/field-group";
-import { IconButton } from "@/components/ui/icon-button";
 import { NumberField } from "@/components/ui/number-field";
 import { Select } from "@/components/ui/select";
 import {
@@ -17,6 +16,8 @@ import { colorAndOpacity } from "@/utils/color";
 import { ColorField } from "./color-field";
 import { GradientField } from "./gradient-field";
 import { ImageField } from "./image-field";
+import { ItemHeader } from "./item-header";
+import type { LayerProps } from "./layers-section";
 
 const TYPES: Record<Fill["type"], string> = {
   color: "Color",
@@ -66,19 +67,12 @@ const convert = (f: Fill, type: Fill["type"], auto = DARK): Fill => {
   };
 };
 
-interface Props {
+interface Props extends LayerProps<Fill> {
   fill: Fill;
   /** Its place, from 1, when it is one of a card's pictures: always an image, and "up" shows it earlier. */
   picture?: number;
   /** Set where a solid fill can be Auto, as on cards: the page's Card color, which it then shows. */
   auto?: string;
-  isTop: boolean;
-  isBottom: boolean;
-  /** `key` merges consecutive changes from the same field into one undo step. */
-  onChange: (fill: Fill, key?: string) => void;
-  /** 1: up one layer, -1: down one layer. */
-  onMove: (by: 1 | -1) => void;
-  onRemove: () => void;
 }
 
 /** One fill in the panel: pick its type, reorder, hide, delete, plus the fields for that type. */
@@ -92,10 +86,19 @@ export function FillItem({
   onMove,
   onRemove,
 }: Props) {
-  const name = picture ? "picture" : "fill";
   return (
     <FieldGroup>
-      <div class="flex items-center">
+      <ItemHeader
+        name={picture ? "picture" : "fill"}
+        inTurn={!!picture}
+        isFirst={isTop}
+        isLast={isBottom}
+        onUp={() => onMove(1)}
+        onDown={() => onMove(-1)}
+        visible={fill.visible}
+        onToggle={() => onChange({ ...fill, visible: !fill.visible })}
+        onRemove={onRemove}
+      >
         <div class="mr-auto w-24">
           {picture ? (
             <span class="px-2">Picture {picture}</span>
@@ -108,25 +111,7 @@ export function FillItem({
             />
           )}
         </div>
-        <IconButton
-          icon="up"
-          label={picture ? "Show picture earlier" : "Move fill up"}
-          disabled={isTop}
-          onClick={() => onMove(1)}
-        />
-        <IconButton
-          icon="down"
-          label={picture ? "Show picture later" : "Move fill down"}
-          disabled={isBottom}
-          onClick={() => onMove(-1)}
-        />
-        <IconButton
-          icon={fill.visible ? "eye" : "eyeOff"}
-          label={`${fill.visible ? "Hide" : "Show"} ${name}`}
-          onClick={() => onChange({ ...fill, visible: !fill.visible })}
-        />
-        <IconButton icon="minus" label={`Delete ${name}`} onClick={onRemove} />
-      </div>
+      </ItemHeader>
       <div class="field-cells">
         {fill.type === "image" ? (
           <>

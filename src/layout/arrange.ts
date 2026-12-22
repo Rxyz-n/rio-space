@@ -1,7 +1,6 @@
 import type { Align, Rect } from "@/model/types";
+import type { Axis } from "./place";
 import { boundsOf, overlaps } from "./place";
-
-type Axis = "x" | "y";
 
 const sides = { x: "w", y: "h" } as const;
 const other = (axis: Axis): Axis => (axis === "x" ? "y" : "x");

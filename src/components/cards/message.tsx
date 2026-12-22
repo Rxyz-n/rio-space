@@ -14,6 +14,31 @@ export const ACTION = clsx(
   "flex h-[max(24px,2.3em)] items-center px-[0.9em] text-[0.93em] font-semibold text-inherit no-underline",
 );
 
+interface IconButtonProps {
+  icon: IconName;
+  label: string;
+  class: string;
+  onClick: () => void;
+}
+
+/** A button on a card with only an icon, its label shown as a tooltip. */
+export const CardIconButton = ({
+  icon,
+  label,
+  class: className,
+  onClick,
+}: IconButtonProps) => (
+  <button
+    type="button"
+    class={className}
+    title={label}
+    aria-label={label}
+    onClick={onClick}
+  >
+    <Icon name={icon} />
+  </button>
+);
+
 interface Props {
   icon: IconName;
   title: string;

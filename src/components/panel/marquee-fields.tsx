@@ -17,6 +17,7 @@ import type { CardData, MarqueePhrase, Style } from "@/model/types";
 import { setData } from "@/store/actions";
 import { clsx, newId } from "@/utils";
 import { ColorField } from "./color-field";
+import { ItemHeader } from "./item-header";
 
 interface Props {
   id: string;
@@ -108,30 +109,21 @@ export function MarqueeFields({ id, data, text }: Props) {
       {phrase ? (
         // Keyed so a text being typed doesn't carry over to another phrase.
         <FieldGroup key={phrase.id}>
-          <div class="flex items-center">
+          <ItemHeader
+            name="phrase"
+            inTurn
+            isFirst={at === 0}
+            isLast={at === phrases.length - 1}
+            onUp={() => move(-1)}
+            onDown={() => move(1)}
+            onRemove={() => {
+              const rest = phrases.toSpliced(at, 1);
+              set({ phrases: rest });
+              setEdited((rest[at] ?? rest.at(-1))?.id ?? "");
+            }}
+          >
             <span class="mr-auto px-2">Phrase {at + 1}</span>
-            <IconButton
-              icon="up"
-              label="Show phrase earlier"
-              disabled={at === 0}
-              onClick={() => move(-1)}
-            />
-            <IconButton
-              icon="down"
-              label="Show phrase later"
-              disabled={at === phrases.length - 1}
-              onClick={() => move(1)}
-            />
-            <IconButton
-              icon="minus"
-              label="Delete phrase"
-              onClick={() => {
-                const rest = phrases.toSpliced(at, 1);
-                set({ phrases: rest });
-                setEdited((rest[at] ?? rest.at(-1))?.id ?? "");
-              }}
-            />
-          </div>
+          </ItemHeader>
           <div class="field-cells">
             <div class="col-span-2">
               <TextField

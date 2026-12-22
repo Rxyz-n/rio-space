@@ -38,8 +38,7 @@ export function Countdown({ card }: Props) {
         No date
       </div>
     );
-  if (data.look === "list")
-    return <List events={events} text={text} gapY={gapY} />;
+  if (data.look === "list") return <List events={events} text={text} />;
   const [next] = events;
   return (
     <div
@@ -47,8 +46,8 @@ export function Countdown({ card }: Props) {
         "flex size-full flex-col [align-items:var(--ax)] [justify-content:safe_var(--ay)]",
         // At both ends of the card until there is a gap.
         gapY === null && "*:first:mb-auto",
+        "gap-[var(--gy)]",
       )}
-      style={{ gap: gapY === null ? undefined : `${gapY}px` }}
     >
       <Event event={next} text={text} />
       {data.look === "timer" && next.days > 0 ? (
@@ -204,23 +203,21 @@ function Timer({ left, text }: TimerProps) {
 
 interface ListProps extends TextProps {
   events: Upcoming[];
-  gapY: number | null;
 }
 
 /** Every date. The numbers share a column as wide as the widest one. */
-function List({ events, text: { trim, font }, gapY }: ListProps) {
+function List({ events, text: { trim, font } }: ListProps) {
   const ledTrim = trim && font === LED_FONT && LED_TRIM;
   return (
     <ScrollList
-      class="grid h-[calc(100%+8px)] self-start grid-cols-[auto_1fr_auto] [align-content:safe_var(--ay)] gap-x-[var(--gx,0.7em)] [--in:4px] gap-y-[var(--gap,0.4em)] text-[length:calc(15px*var(--ts))] leading-[calc(1.35*var(--lh))] @max-[180px]:grid-cols-[auto_1fr] @max-[180px]:gap-x-[var(--gx,0.5em)] @max-[180px]:text-[length:calc(13px*var(--ts))] @max-[70px]:gap-x-0 @max-[70px]:text-[length:calc(11px*var(--ts))]"
-      // Half above the line between two dates, half below.
-      style={{ "--gap": gapY === null ? undefined : `${gapY / 2}px` }}
+      class="grid h-[calc(100%+8px)] self-start grid-cols-[auto_1fr_auto] [align-content:safe_var(--ay)] gap-x-[var(--gx,0.7em)] [--in:4px] [--gap:calc(var(--gy,0.8em)/2)] gap-y-(--gap) text-[length:calc(15px*var(--ts))] leading-[calc(1.35*var(--lh))] @max-[180px]:grid-cols-[auto_1fr] @max-[180px]:gap-x-[var(--gx,0.5em)] @max-[180px]:text-[length:calc(13px*var(--ts))] @max-[70px]:gap-x-0 @max-[70px]:text-[length:calc(11px*var(--ts))]"
+      // --gap: half above the line between two dates, half below.
     >
       {events.map(({ id, title, day, days }) => (
         <li
           key={id}
           class={clsx(
-            "col-span-full grid grid-cols-subgrid items-center border-0 border-solid not-first:border-t not-first:pt-[var(--gap,0.4em)] not-first:@max-[70px]:border-t-0",
+            "col-span-full grid grid-cols-subgrid items-center border-0 border-solid not-first:border-t not-first:pt-(--gap) not-first:@max-[70px]:border-t-0",
             // The line above a dimmed date looks the same as the others.
             days < 0 ? "border-current/40 opacity-50" : "border-current/20",
           )}

@@ -13,7 +13,7 @@ import {
 } from "@/model/focus";
 import type { CardOf } from "@/model/types";
 import { clamp, clsx } from "@/utils";
-import { BUTTON } from "./message";
+import { BUTTON, CardIconButton } from "./message";
 import { LED_TRIM, ONE_LINE, SECONDARY, TRIM, WHOLE_CARD } from "./styles";
 
 const ICON_BUTTON = clsx(
@@ -76,15 +76,12 @@ export function Focus({ card }: Props) {
           {running ? "Pause" : "Start"}
         </span>
       </Toggle>
-      <button
-        type="button"
+      <CardIconButton
+        icon="skip"
+        label={isFocus(step) ? "Skip to the break" : "Skip the break"}
         class={clsx(ICON_BUTTON, SQUARE, ROOMY, "grid")}
-        title={isFocus(step) ? "Skip to the break" : "Skip the break"}
-        aria-label={isFocus(step) ? "Skip to the break" : "Skip the break"}
         onClick={timer.skip}
-      >
-        <Icon name="skip" />
-      </button>
+      />
     </>
   );
   return (

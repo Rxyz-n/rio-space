@@ -1,5 +1,4 @@
 import { FieldGroup } from "@/components/ui/field-group";
-import { IconButton } from "@/components/ui/icon-button";
 import { NumberField } from "@/components/ui/number-field";
 import { Select } from "@/components/ui/select";
 import { BORDER_EDGES, BORDER_LOOKS, BORDER_PLACES } from "@/model/constants";
@@ -7,20 +6,15 @@ import type { Border } from "@/model/types";
 import { CARD_SIDE } from "@/services/images";
 import { ColorField } from "./color-field";
 import { ImageField } from "./image-field";
+import { ItemHeader } from "./item-header";
+import type { LayerProps } from "./layers-section";
 import { StopsField } from "./stops-field";
 
 /** Width a border gets with its first image, px: thinner, a frame can hardly be seen. */
 const FRAME_WIDTH = 24;
 
-interface Props {
+interface Props extends LayerProps<Border> {
   border: Border;
-  isTop: boolean;
-  isBottom: boolean;
-  /** `key` merges consecutive changes from the same field into one undo step. */
-  onChange: (border: Border, key?: string) => void;
-  /** 1: up one layer, -1: down one layer. */
-  onMove: (by: 1 | -1) => void;
-  onRemove: () => void;
 }
 
 /** One border in the panel: pick its look, reorder, hide, delete, plus the fields for that look. */
@@ -34,7 +28,16 @@ export function BorderItem({
 }: Props) {
   return (
     <FieldGroup>
-      <div class="flex items-center">
+      <ItemHeader
+        name="border"
+        isFirst={isTop}
+        isLast={isBottom}
+        onUp={() => onMove(1)}
+        onDown={() => onMove(-1)}
+        visible={border.visible}
+        onToggle={() => onChange({ ...border, visible: !border.visible })}
+        onRemove={onRemove}
+      >
         <div class="mr-auto w-24">
           <Select
             label="Border look"
@@ -43,25 +46,7 @@ export function BorderItem({
             onChange={(look) => onChange({ ...border, look })}
           />
         </div>
-        <IconButton
-          icon="up"
-          label="Move border up"
-          disabled={isTop}
-          onClick={() => onMove(1)}
-        />
-        <IconButton
-          icon="down"
-          label="Move border down"
-          disabled={isBottom}
-          onClick={() => onMove(-1)}
-        />
-        <IconButton
-          icon={border.visible ? "eye" : "eyeOff"}
-          label={`${border.visible ? "Hide" : "Show"} border`}
-          onClick={() => onChange({ ...border, visible: !border.visible })}
-        />
-        <IconButton icon="minus" label="Delete border" onClick={onRemove} />
-      </div>
+      </ItemHeader>
       <div class="field-cells">
         <NumberField
           tag="Width"

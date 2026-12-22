@@ -8,7 +8,6 @@ import { Toolbar } from "@/components/toolbar";
 import { Toast } from "@/components/ui/toast";
 import { useDoc } from "@/hooks/use-doc";
 import { useShortcuts } from "@/hooks/use-shortcuts";
-import { useToast } from "@/hooks/use-toast";
 import { useWindowSize } from "@/hooks/use-window-size";
 import { handleSaveError, setEditing as lockStore } from "@/store";
 import { insideBorder } from "@/utils/style";
@@ -20,7 +19,8 @@ export function App() {
   const scroller = useRef<HTMLDivElement>(null);
   const [editing, setEditingState] = useState(false);
   const [selected, select] = useState<string[]>([]);
-  const { toast, showError, closeToast } = useToast();
+  // One short error message, which stays until the user closes it.
+  const [toast, showError] = useState("");
 
   const setEditing = (on: boolean, id: string | null = null) => {
     lockStore(on);
@@ -90,7 +90,7 @@ export function App() {
         </div>
       )}
 
-      {toast && <Toast text={toast} onClose={closeToast} />}
+      {toast && <Toast text={toast} onClose={() => showError("")} />}
     </>
   );
 }

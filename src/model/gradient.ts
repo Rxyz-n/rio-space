@@ -1,3 +1,4 @@
+import { fromRgb, toRgb } from "@/utils/color";
 import type { Stop } from "./types";
 
 export const sortStops = (stops: Stop[]) =>
@@ -22,18 +23,11 @@ export function addStop(stops: Stop[]): Stop[] {
   // Like CSS, a more transparent stop contributes less to the color.
   const total = a.opacity + b.opacity;
   const share = total ? b.opacity / total : 0.5;
-  const channel = (from: number) => {
-    const [p, q] = [a, b].map((s) =>
-      parseInt(s.color.slice(from, from + 2), 16),
-    );
-    return Math.round(p + (q - p) * share)
-      .toString(16)
-      .padStart(2, "0");
-  };
+  const [p, q] = [a, b].map((s) => toRgb(s.color));
   return [
     ...stops,
     {
-      color: `#${channel(1)}${channel(3)}${channel(5)}`,
+      color: fromRgb(p.map((n, i) => n + (q[i] - n) * share)),
       opacity: total / 2,
       at: (a.at + b.at) / 2,
     },

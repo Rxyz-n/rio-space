@@ -60,6 +60,7 @@ import type {
   Align,
   Border,
   Card,
+  CardData,
   CardType,
   Component,
   CountdownDate,
@@ -108,20 +109,22 @@ const ALIGNS: Record<Align, true> = { start: true, center: true, end: true };
 export const isId = (v: unknown): v is string =>
   typeof v === "string" && /^[\w-]{1,40}$/.test(v);
 
-function cleanStops({ stops }: Obj): Stop[] {
-  if (Array.isArray(stops) && stops.length >= 2)
-    return stops.slice(0, MAX_STOPS).map((item, i) => {
-      const r = obj(item);
-      return {
-        color: color(r.color, DARK),
-        opacity: percent(r.opacity, 100),
-        at: percent(r.at, i ? 100 : 0),
-      };
-    });
-  return [
+function cleanStops(
+  stops: unknown,
+  def: Stop[] = [
     { color: DARK, opacity: 100, at: 0 },
     { color: LIGHT, opacity: 100, at: 100 },
-  ];
+  ],
+): Stop[] {
+  if (!Array.isArray(stops) || stops.length < 2) return def;
+  return stops.slice(0, MAX_STOPS).map((item, i) => {
+    const r = obj(item);
+    return {
+      color: color(r.color, DARK),
+      opacity: percent(r.opacity, 100),
+      at: percent(r.at, i ? 100 : 0),
+    };
+  });
 }
 
 const cleanBase = (r: Obj) => ({
@@ -172,7 +175,7 @@ function cleanFills(raw: unknown, def: Fill[], auto: boolean): Fill[] {
         type: "gradient",
         shape: oneOf(r.shape, GRADIENT_SHAPES, "linear"),
         angle: num(r.angle, 180, 0, 360),
-        stops: cleanStops(r),
+        stops: cleanStops(r.stops),
         ...base,
       },
     ];
@@ -186,10 +189,7 @@ function cleanBorder(raw: unknown): Border {
     look: oneOf(border.look, BORDER_LOOKS, def.look),
     width: num(border.width, def.width, 1, 100),
     color: color(border.color, def.color),
-    stops:
-      Array.isArray(border.stops) && border.stops.length >= 2
-        ? cleanStops(border)
-        : def.stops,
+    stops: cleanStops(border.stops, def.stops),
     glow: percent(border.glow, def.glow),
     side: oneOf(border.side, BORDER_PLACES, def.side),
     image: isId(border.image) ? border.image : "",
@@ -415,49 +415,46 @@ function cleanPictures(raw: unknown): ImageFill[] {
   return [...pictures.values()];
 }
 
+/** The options of each widget's fields that hold a choice. */
+const CHOICES: {
+  [T in CardType]?: {
+    [K in keyof CardData[T]]?: Record<CardData[T][K] & string, unknown>;
+  };
+} = {
+  clock: { face: CLOCK_FACES },
+  countdown: { look: COUNTDOWN_LOOKS },
+  weather: { look: WEATHER_LOOKS },
+  greeting: { look: GREETING_LOOKS },
+  shortcut: { look: SHORTCUT_LOOKS, color: LOGO_COLORS },
+  todo: { filter: TODO_FILTERS },
+  progress: { look: PROGRESS_LOOKS },
+  games: { look: GAMES_LOOKS },
+  focus: { look: FOCUS_LOOKS },
+  pictures: { look: PICTURES_LOOKS, every: PICTURES_EVERY },
+  "cpu-ram": { look: CPU_RAM_LOOKS },
+  battery: { look: BATTERY_LOOKS },
+  marquee: { direction: MARQUEE_DIRECTIONS, slant: MARQUEE_SLANTS },
+};
+
 /** Picks from `raw` the keys a widget has, when they have the right type. */
 function cleanData(raw: unknown, type: CardType): object {
   const src = obj(raw);
+  const choices: Partial<Record<string, Obj>> = CHOICES[type] ?? {};
   const data = Object.fromEntries(
-    Object.entries(DEFAULT_DATA[type]).map(([key, def]) => [
-      key,
-      typeof src[key] === typeof def ? src[key] : def,
-    ]),
+    Object.entries(DEFAULT_DATA[type]).map(([key, def]) => {
+      const options = choices[key];
+      if (options) return [key, oneOf(src[key], options, def)];
+      return [key, typeof src[key] === typeof def ? src[key] : def];
+    }),
   );
-  if (type === "clock")
-    return { ...data, face: oneOf(src.face, CLOCK_FACES, "text") };
-  if (type === "countdown")
-    return {
-      look: oneOf(src.look, COUNTDOWN_LOOKS, "number"),
-      dates: cleanDates(src.dates),
-    };
-  if (type === "weather")
-    return { ...data, look: oneOf(src.look, WEATHER_LOOKS, "forecast") };
-  if (type === "greeting")
-    return { ...data, look: oneOf(src.look, GREETING_LOOKS, "scene") };
-  if (type === "shortcut")
-    return {
-      ...data,
-      look: oneOf(src.look, SHORTCUT_LOOKS, "grid"),
-      color: oneOf(src.color, LOGO_COLORS, "tiles"),
-      sites: cleanSites(src.sites),
-    };
-  if (type === "todo")
-    return {
-      tasks: cleanTasks(src.tasks),
-      filter: oneOf(src.filter, TODO_FILTERS, "all"),
-    };
-  if (type === "progress")
-    return {
-      ...data,
-      look: oneOf(src.look, PROGRESS_LOOKS, "episodes"),
-      items: cleanItems(src.items),
-    };
-  if (type === "games") return { look: oneOf(src.look, GAMES_LOOKS, "list") };
+  if (type === "countdown") return { ...data, dates: cleanDates(src.dates) };
+  if (type === "shortcut") return { ...data, sites: cleanSites(src.sites) };
+  if (type === "todo") return { ...data, tasks: cleanTasks(src.tasks) };
+  if (type === "progress") return { ...data, items: cleanItems(src.items) };
   if (type === "focus") {
     const { work, rest, longRest, rounds } = DEFAULT_DATA.focus;
     return {
-      look: oneOf(src.look, FOCUS_LOOKS, "digits"),
+      ...data,
       work: int(src.work, work, 1, MAX_MINUTES),
       rest: int(src.rest, rest, 1, MAX_MINUTES),
       longRest: int(src.longRest, longRest, 1, MAX_MINUTES),
@@ -465,24 +462,13 @@ function cleanData(raw: unknown, type: CardType): object {
     };
   }
   if (type === "pictures")
-    return {
-      ...data,
-      look: oneOf(src.look, PICTURES_LOOKS, "full"),
-      images: cleanPictures(src.images),
-      every: oneOf(src.every, PICTURES_EVERY, "tab"),
-    };
-  if (type === "cpu-ram")
-    return { look: oneOf(src.look, CPU_RAM_LOOKS, "graph") };
-  if (type === "battery")
-    return { look: oneOf(src.look, BATTERY_LOOKS, "cell") };
+    return { ...data, images: cleanPictures(src.images) };
   if (type === "search") return { ...data, ...cleanIcon(src) };
   if (type === "marquee")
     return {
       ...data,
       phrases: cleanPhrases(src.phrases),
       speed: int(src.speed, DEFAULT_DATA.marquee.speed, 1, MAX_MARQUEE_SPEED),
-      direction: oneOf(src.direction, MARQUEE_DIRECTIONS, "left"),
-      slant: oneOf(src.slant, MARQUEE_SLANTS, "flat"),
     };
   return data;
 }

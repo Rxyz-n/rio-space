@@ -1,6 +1,15 @@
 import { KEEP_PX } from "@/model/constants";
 import type { Frame, Rect, Size } from "@/model/types";
 
+/** x: across the screen; y: down it. */
+export type Axis = "x" | "y";
+
+/** Position and length along an axis, then across it. */
+export const KEYS = {
+  x: ["x", "w", "y", "h"],
+  y: ["y", "h", "x", "w"],
+} as const;
+
 export const rectOf = ({ x, y, w, h }: Rect): Rect => ({ x, y, w, h });
 
 export const sameRect = (a: Rect, b: Rect) =>
