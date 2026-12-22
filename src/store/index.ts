@@ -176,8 +176,9 @@ export function commit(change: (current: Doc, base: Doc) => Doc, key = "") {
   set(next);
 }
 
-/** Call when a drag on a field starts, i.e. when the field captures the pointer. Ends by itself on release. */
+/** Call when a drag on a field starts, i.e. when the field captures the pointer. Ends by itself on release. Called again in the same drag, it changes nothing. */
 export function holdDrag() {
+  if (held) return;
   held = true;
   gesture = null;
   addEventListener("lostpointercapture", releaseDrag, { once: true });

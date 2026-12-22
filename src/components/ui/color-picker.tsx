@@ -1,7 +1,7 @@
 import "vanilla-colorful/hex-alpha-color-picker.js";
 
-import type { Ref } from "preact";
-import { useEffect, useRef } from "preact/hooks";
+import type { Ref, TargetedPointerEvent } from "preact";
+import { useEffect, useRef, useState } from "preact/hooks";
 
 import { FORMATS, joinAlpha, splitAlpha } from "@/utils/color";
 import { HexInput, OpacityInput, WholeInput } from "./color-inputs";
@@ -16,6 +16,7 @@ declare module "preact" {
       "hex-alpha-color-picker": {
         ref?: Ref<HexPicker>;
         "oncolor-changed"?: (e: CustomEvent<{ value: string }>) => void;
+        onPointerDown?: (e: TargetedPointerEvent<HexPicker>) => void;
       };
     }
   }
@@ -57,6 +58,8 @@ interface Props {
   onChange: (color: string) => void;
   /** A new opacity, same color. */
   onAlpha: (alpha: number) => void;
+  /** A drag on the square or a bar starts: called before its first color, which comes on the press. */
+  onDragStart?: () => void;
 }
 
 /** What opens from a color field: a square and bars to drag, the color as numbers, and the page's colors. */
@@ -70,29 +73,62 @@ export function ColorPicker({
   swatches,
   onChange,
   onAlpha,
+  onDragStart,
 }: Props) {
   const picker = useRef<HexPicker>(null);
-  // What the picker last sent. Given back to it, a gray would lose its hue and the hue bar would jump to red.
-  const sent = useRef("");
+  // The color the picker shows. Given back what it sent, a gray would lose its hue and the hue bar would jump to red.
+  const shown = useRef("");
   const key = `${hex}/${Math.round(alpha)}`;
   useEffect(() => {
-    if (key !== sent.current) picker.current!.color = joinAlpha(hex, alpha);
+    if (key !== shown.current) picker.current!.color = joinAlpha(hex, alpha);
+    shown.current = key;
   }, [key]);
+
+  // Whether the picker's last move was on the opacity bar. The picker keeps its color as whole numbers of hue, saturation and brightness, so the hex it sends then is a step off the one it was given: only the opacity is taken.
+  const alphaMove = useRef(false);
+  useEffect(() => {
+    const onMove = (e: Event) => {
+      alphaMove.current = "a" in (e as CustomEvent<object>).detail;
+    };
+    // Capture: before the picker sends the new color.
+    const root = picker.current!.shadowRoot!;
+    root.addEventListener("move", onMove, true);
+    return () => root.removeEventListener("move", onMove, true);
+  }, []);
+
+  // The numbers as typed, while they still give this hex: a gray's hue, or a step too small to change the hex, isn't lost.
+  const [typed, setTyped] = useState({ hex: "", format, numbers: [0] });
 
   const setHex = (next: string) => onChange(joinAlpha(next, alpha));
   const dropper = window.EyeDropper;
-  const numbers = format === "hex" ? [] : FORMATS[format].from(hex);
+  const numbers =
+    format === "hex"
+      ? []
+      : typed.hex === hex && typed.format === format
+        ? typed.numbers
+        : FORMATS[format].from(hex);
 
   return (
     <div class="flex flex-col">
       <div class="relative px-3 pt-3">
         <hex-alpha-color-picker
           ref={picker}
+          // Held on the part being dragged, so its end is known.
+          onPointerDown={(e) => {
+            const part = e.composedPath()[0];
+            if (e.button !== 0 || !(part instanceof Element)) return;
+            part.setPointerCapture(e.pointerId);
+            onDragStart?.();
+          }}
           oncolor-changed={(e) => {
             const next = splitAlpha(e.detail.value);
-            sent.current = `${next.hex}/${Math.round(next.alpha)}`;
-            if (next.hex === hex) onAlpha(next.alpha);
-            else onChange(e.detail.value);
+            if (alphaMove.current) {
+              shown.current = `${hex}/${Math.round(next.alpha)}`;
+              onAlpha(next.alpha);
+            } else {
+              shown.current = `${next.hex}/${Math.round(alpha)}`;
+              setHex(next.hex);
+            }
           }}
         />
         <div class="absolute bottom-0 left-3 flex h-8 items-center">
@@ -132,8 +168,13 @@ export function ColorPicker({
           ) : (
             FORMATS[format].names.map((name, i) => {
               const { max, to } = FORMATS[format];
-              const set = (n: number) =>
-                setHex(to(numbers.map((m, j) => (j === i ? n : m))));
+              const set = (n: number) => {
+                const typedNumbers = numbers.map((m, j) => (j === i ? n : m));
+                const next = to(typedNumbers);
+                setTyped({ hex: next, format, numbers: typedNumbers });
+                // Unchanged: nothing to undo, unless it leaves Auto.
+                if (next !== hex || auto) setHex(next);
+              };
               return (
                 <span
                   key={name}

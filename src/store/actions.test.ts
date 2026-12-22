@@ -128,3 +128,16 @@ it("moves the whole layout to the middle of the frame", async () => {
   expect(x).toBe(left + Math.round((1400 - left - right - 300) / 2));
   expect(y).toBe(900 - bottom - 200);
 });
+
+it("a drag held again once the panel sees it is still one undo step", async () => {
+  const { holdDrag, setPalette, undo, getDoc } = await open();
+  const { accent } = getDoc().palette;
+  // The color picker holds it on the press, before its first color.
+  holdDrag();
+  setPalette({ accent: "#111111" }, "accent");
+  // The panel holds it too, once the pointer is captured.
+  holdDrag();
+  setPalette({ accent: "#222222" }, "accent");
+  undo();
+  expect(getDoc().palette.accent).toBe(accent);
+});

@@ -7,9 +7,10 @@ import { FieldBox } from "@/components/ui/field-box";
 import { Popover } from "@/components/ui/popover";
 import { Swatch } from "@/components/ui/swatch";
 import { useDoc } from "@/hooks/use-doc";
-import { useUi } from "@/hooks/use-ui";
 import { PALETTE_NAMES } from "@/model/constants";
 import type { Palette } from "@/model/types";
+import { loadUi, saveUi } from "@/services/platform";
+import { holdDrag } from "@/store";
 import { joinAlpha, splitAlpha, withAlpha } from "@/utils/color";
 
 interface PickerProps {
@@ -24,7 +25,9 @@ interface PickerProps {
 /** The picker with the page's colors, and the format last chosen on this machine. */
 function PagePicker(props: PickerProps) {
   const { palette } = useDoc().doc;
-  const [format, setFormat] = useUi<ColorFormat>("colorFormat", "hex");
+  // Read on each render, as another field's picker may have changed it.
+  const format = loadUi<ColorFormat>("colorFormat", "hex");
+  const [, setShown] = useState(format);
   const swatches = Object.fromEntries(
     (Object.keys(PALETTE_NAMES) as (keyof Palette)[]).map((key) => [
       PALETTE_NAMES[key],
@@ -36,8 +39,13 @@ function PagePicker(props: PickerProps) {
     <ColorPicker
       {...props}
       format={format}
-      onFormat={setFormat}
+      onFormat={(next) => {
+        saveUi("colorFormat", next);
+        setShown(next);
+      }}
       swatches={swatches}
+      // One undo step per drag, also when it pauses.
+      onDragStart={holdDrag}
     />
   );
 }
@@ -68,8 +76,8 @@ export function ColorField({
   onAuto,
   onChange,
 }: Props) {
-  // The picker is only made once opened, then kept so it can fade out.
-  const [opened, setOpened] = useState(false);
+  // The picker is only made once opened, then kept so it can fade out. Counted, so each opening renders it again.
+  const [opened, setOpened] = useState(0);
   const { hex, alpha: own } = splitAlpha(value);
   const alpha = opacity ?? own;
   // Leaves Auto, starting from the color shown, unless the opacity is kept apart.
@@ -84,10 +92,10 @@ export function ColorField({
         trigger={<Swatch color={joinAlpha(hex, alpha)} split class="size-5" />}
         triggerClass="flex-none cursor-pointer rounded border-0 bg-transparent p-0 focus-ring outline-offset-1 [&:has(+:popover-open)]:outline-2 [&:has(+:popover-open)]:outline-solid [&:has(+:popover-open)]:outline-accent"
         class="w-60"
-        onOpen={() => setOpened(true)}
+        onOpen={() => setOpened((n) => n + 1)}
       >
         {() =>
-          opened && (
+          opened > 0 && (
             <PagePicker
               hex={hex}
               alpha={alpha}
