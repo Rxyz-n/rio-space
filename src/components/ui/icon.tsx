@@ -103,6 +103,8 @@ const PATHS = {
   // Not from PulsoIcon: drawn for this project, in the same style.
   marquee:
     "M3 8h18a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1ZM7 12h10M9 10l-2 2 2 2",
+  battery:
+    "M4 7h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2ZM22 11v2M6 11v2",
   skip: "M21 4v16M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z",
 };
 export type IconName = keyof typeof PATHS;

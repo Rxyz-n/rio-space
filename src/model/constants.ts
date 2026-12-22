@@ -1,5 +1,6 @@
 import type {
   Align,
+  BatteryLook,
   Bevel,
   Border,
   BorderEdges,
@@ -74,6 +75,7 @@ export const WIDGET_NAMES: Record<Exclude<CardType, "empty">, string> = {
   focus: "Focus timer",
   pictures: "Pictures",
   "cpu-ram": "CPU & RAM",
+  battery: "Battery",
   search: "Search",
   marquee: "Marquee",
 };
@@ -209,6 +211,13 @@ export const CPU_RAM_LOOKS: Record<CpuRamLook, string> = {
   hardware: "Hardware",
 };
 
+export const BATTERY_LOOKS: Record<BatteryLook, string> = {
+  cell: "Cell",
+  led: "LED",
+  hp: "HP",
+  inside: "Inside",
+};
+
 export const MARQUEE_SLANTS: Record<MarqueeSlant, string> = {
   flat: "Flat",
   up: "Slant up",
@@ -306,6 +315,7 @@ export const DEFAULT_DATA: CardData = {
   "cpu-ram": {
     look: "graph",
   },
+  battery: { look: "cell" },
   search: {
     ...NO_ICON,
     placeholder: "",
@@ -339,6 +349,7 @@ export const DEFAULT_SIZE: Record<CardType, Pick<Rect, "w" | "h">> = {
   focus: { w: 240, h: 252 },
   pictures: { w: 240, h: 252 },
   "cpu-ram": { w: 240, h: 156 },
+  battery: { w: 240, h: 156 },
   search: { w: 492, h: 54 },
   marquee: { w: 492, h: 54 },
 };
@@ -597,6 +608,7 @@ export const WIDGET_STYLE: Partial<Record<CardType, Partial<Style>>> = {
   weather: { text: placed("start") },
   focus: { text: placed("center") },
   "cpu-ram": { text: placed("center") },
+  battery: { text: placed("center") },
   // A pill, like the browser's own search bar.
   search: {
     radius: [999, 999, 999, 999],

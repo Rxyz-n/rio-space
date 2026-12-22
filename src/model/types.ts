@@ -271,6 +271,9 @@ export type CpuRamLook = "graph" | "cores" | "led" | "hardware";
 /** The processor or the memory. */
 export type CpuRamRow = "cpu" | "ram";
 
+/** The battery drawn big, digits and ten lights, five pixel hearts, or the battery filling the card with the words inside. */
+export type BatteryLook = "cell" | "led" | "hp" | "inside";
+
 /** The weather now above that of the next hours, or only now, over a landscape under the same sky. */
 export type WeatherLook = "forecast" | "scene";
 
@@ -341,6 +344,7 @@ export interface CardData {
     shuffle: boolean;
   };
   "cpu-ram": { look: CpuRamLook };
+  battery: { look: BatteryLook };
   /** placeholder: "" shows the default, SEARCH_PLACEHOLDER. */
   search: IconChoice & { placeholder: string };
   /** phrases: shown one after another in this order, round and round. separator: shown after each, in the accent color; "" leaves only a space. speed: px a second. */

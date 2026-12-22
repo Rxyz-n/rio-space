@@ -1,3 +1,4 @@
+import type { Battery } from "@/model/battery";
 import type { Reading } from "@/model/cpu-ram";
 
 /** The only layer that touches browser APIs: chrome.* in the extension, localStorage on the web. */
@@ -149,5 +150,49 @@ export async function readSystem(): Promise<Reading | null> {
     threads,
     free: memory.availableCapacity,
     capacity: memory.capacity,
+  };
+}
+
+/** Chrome's BatteryManager, missing from TypeScript's lib. */
+interface BatteryManager extends EventTarget {
+  level: number;
+  charging: boolean;
+  chargingTime: number;
+  dischargingTime: number;
+}
+const BATTERY_EVENTS = [
+  "levelchange",
+  "chargingchange",
+  "chargingtimechange",
+  "dischargingtimechange",
+];
+
+/** Calls back with the battery now and on every change, or once with "none" where the browser doesn't tell. Returns how to stop. */
+export function watchBattery(cb: (battery: Battery | "none") => void) {
+  const nav = navigator as { getBattery?: () => Promise<BatteryManager> };
+  let manager: BatteryManager | undefined;
+  let stopped = false;
+  const read = () =>
+    manager &&
+    cb({
+      level: Math.round(manager.level * 100),
+      charging: manager.charging,
+      chargingTime: manager.chargingTime,
+      dischargingTime: manager.dischargingTime,
+    });
+  if (!nav.getBattery) cb("none");
+  else
+    nav.getBattery().then(
+      (m) => {
+        if (stopped) return;
+        manager = m;
+        read();
+        for (const e of BATTERY_EVENTS) m.addEventListener(e, read);
+      },
+      () => !stopped && cb("none"),
+    );
+  return () => {
+    stopped = true;
+    for (const e of BATTERY_EVENTS) manager?.removeEventListener(e, read);
   };
 }

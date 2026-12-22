@@ -7,6 +7,7 @@ import { Select } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { TextField } from "@/components/ui/text-field";
 import {
+  BATTERY_LOOKS,
   CLOCK_FACES,
   CPU_RAM_LOOKS,
   FOCUS_LOOKS,
@@ -135,6 +136,14 @@ export function ContentSection({ card }: Props) {
           label="Look"
           value={card.data.look}
           options={CPU_RAM_LOOKS}
+          onChange={(look) => setData(card.id, { look })}
+        />
+      )}
+      {card.type === "battery" && (
+        <Select
+          label="Look"
+          value={card.data.look}
+          options={BATTERY_LOOKS}
           onChange={(look) => setData(card.id, { look })}
         />
       )}

@@ -5,6 +5,7 @@ import { clamp, newId, obj, textToHtml } from "@/utils";
 import { LOGO_NAMES } from "./brands";
 import { ownParts, PARTS, takeParts } from "./component";
 import {
+  BATTERY_LOOKS,
   BORDER_EDGES,
   BORDER_LOOKS,
   BORDER_PLACES,
@@ -492,6 +493,8 @@ function cleanData(raw: unknown, type: CardType): object {
   // Saved without anything before there were several looks.
   if (type === "cpu-ram")
     return { look: oneOf(src.look, CPU_RAM_LOOKS, "graph") };
+  if (type === "battery")
+    return { look: oneOf(src.look, BATTERY_LOOKS, "cell") };
   if (type === "search")
     return {
       ...data,

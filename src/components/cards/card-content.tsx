@@ -1,4 +1,5 @@
 import type { Card } from "@/model/types";
+import { Battery } from "./battery";
 import { Calendar } from "./calendar";
 import { Clock } from "./clock";
 import { Countdown } from "./countdown";
@@ -49,6 +50,8 @@ export function CardContent({ card }: Props) {
       return <Pictures card={card} />;
     case "cpu-ram":
       return <CpuRam card={card} />;
+    case "battery":
+      return <Battery card={card} />;
     case "search":
       return <Search card={card} />;
     case "marquee":

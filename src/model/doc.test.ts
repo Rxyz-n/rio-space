@@ -248,6 +248,17 @@ describe("parseDoc", () => {
     ]);
   });
 
+  it("battery: keeps a known look, and is a cell without one", () => {
+    const looks = parseDoc({
+      version: 4,
+      cards: [{}, { look: "hp" }, { look: "water" }].map((data) => ({
+        type: "battery",
+        data,
+      })),
+    })!.cards.map((c) => (c as CardOf<"battery">).data);
+    expect(looks).toEqual([{ look: "cell" }, { look: "hp" }, { look: "cell" }]);
+  });
+
   it("search box: keeps the icon and the placeholder, reads the logo of older ones, repairs the rest", () => {
     const doc = parseDoc({
       version: 3,

@@ -22,6 +22,8 @@ export const RED =
   "text-[color-mix(in_oklab,#ff5a52_var(--tint),currentcolor)]";
 export const ORANGE =
   "text-[color-mix(in_oklab,#ff9f2e_var(--tint),currentcolor)]";
+export const GREEN =
+  "text-[color-mix(in_oklab,#34c759_var(--tint),currentcolor)]";
 export const YELLOW =
   "text-[color-mix(in_oklab,#e3bf3c_var(--tint),currentcolor)]";
 

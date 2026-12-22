@@ -136,3 +136,27 @@
     opacity: 0;
   }
 }
+/* A battery's next light while it charges, or its last heart while it is low: on for a second, faint for a second. */
+@utility blink {
+  animation: blink 2s steps(1) infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+@keyframes blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+/* The heart that fills while a battery charges. */
+@utility beat {
+  animation: beat 1s ease-in-out infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+@keyframes beat {
+  50% {
+    transform: scale(1.14);
+  }
+}

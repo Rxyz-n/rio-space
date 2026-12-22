@@ -31,6 +31,7 @@ const ABOUT: Record<
   focus: { icon: "timer", text: "Rounds of work and breaks" },
   pictures: { icon: "image", text: "Your photos and GIFs" },
   "cpu-ram": { icon: "cpu", text: "How busy your computer is" },
+  battery: { icon: "battery", text: "Battery level, and if it's charging" },
   search: { icon: "search", text: "Search the web" },
   marquee: { icon: "marquee", text: "Words running across, or slanted" },
 };
