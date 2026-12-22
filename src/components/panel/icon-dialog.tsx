@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { FieldBox } from "@/components/ui/field-box";
 import { FileField } from "@/components/ui/file-field";
-import { Icon } from "@/components/ui/icon";
+import type { IconName } from "@/components/ui/icon";
+import { ICON_NAMES, Icon } from "@/components/ui/icon";
 import { useAddImages } from "@/hooks/use-add-images";
 import { LOGO_NAMES } from "@/model/brands";
 import { NO_ICON } from "@/model/constants";
@@ -22,16 +23,19 @@ interface Props {
   choice: IconChoice;
   /** Name of the icon shown when none is chosen, first in the list. */
   none: string;
+  /** The app's icon shown when none is chosen: left out of the list, where `none` stands for it. */
+  fallback?: IconName;
   draw: (choice: IconChoice) => ComponentChildren;
   onChange: (choice: IconChoice) => void;
 }
 
-/** The ways to choose an icon: a logo, found by its name, a text or an image. The same for every widget. */
+/** The ways to choose an icon: one of the app's or a logo, found by its name, a text or an image. The same for every widget. */
 export function IconDialog({
   open,
   onClose,
   choice,
   none,
+  fallback,
   draw,
   onChange,
 }: Props) {
@@ -40,9 +44,14 @@ export function IconDialog({
   useLayoutEffect(() => {
     if (open) setQuery("");
   }, [open]);
-  const names: Record<string, string> = { "": none, ...LOGO_NAMES };
-  const found = findNames(names, query);
-  const picked = choice.icon || choice.image ? null : choice.logo;
+  const { [fallback ?? ""]: _, ...glyphs } = ICON_NAMES;
+  const apps: Record<string, string> = { "": none, ...glyphs };
+  const foundApps = findNames(apps, query);
+  const foundLogos = findNames(LOGO_NAMES, query);
+  const pressed = (next: Partial<IconChoice>) =>
+    Object.entries({ ...NO_ICON, ...next }).every(
+      ([key, value]) => choice[key as keyof IconChoice] === value,
+    );
   const close = () => {
     clear();
     onClose();
@@ -74,23 +83,23 @@ export function IconDialog({
       </FieldBox>
       {/* The same height for any number of icons, so the dialog doesn't jump while typing. */}
       <div class="-mx-1 mt-2 h-80 max-h-[60vh] overflow-y-auto p-1 slim-scrollbar">
-        {found.length > 0 ? (
-          <div class="grid grid-cols-4 gap-1">
-            {found.map((logo) => (
-              <button
-                key={logo}
-                type="button"
-                class="grid min-w-0 cursor-pointer justify-items-center gap-1.5 rounded-lg border-0 bg-transparent px-0 py-2.5 transition-colors hover:bg-field active:bg-line aria-pressed:bg-field aria-pressed:text-accent motion-reduce:transition-none focus-ring"
-                aria-pressed={logo === picked}
-                onClick={() => pick({ logo })}
-              >
-                {draw({ ...NO_ICON, logo })}
-                <span class="max-w-full truncate text-[11px]">
-                  {names[logo]}
-                </span>
-              </button>
-            ))}
-          </div>
+        {foundApps.length + foundLogos.length > 0 ? (
+          <>
+            <Choices
+              title="App icons"
+              keys={foundApps}
+              names={apps}
+              toChoice={(glyph) => ({ glyph })}
+              {...{ draw, pressed, pick }}
+            />
+            <Choices
+              title="Brand logos"
+              keys={foundLogos}
+              names={LOGO_NAMES}
+              toChoice={(logo) => ({ logo })}
+              {...{ draw, pressed, pick }}
+            />
+          </>
         ) : (
           <div class="grid h-full place-content-center justify-items-center gap-2 text-center text-dim">
             <Icon name="search" />
@@ -138,3 +147,44 @@ export function IconDialog({
     </Dialog>
   );
 }
+
+interface ChoicesProps {
+  title: string;
+  /** The ones found, in this order. */
+  keys: string[];
+  names: Record<string, string>;
+  toChoice: (key: string) => Partial<IconChoice>;
+  draw: Props["draw"];
+  pressed: (choice: Partial<IconChoice>) => boolean;
+  pick: (choice: Partial<IconChoice>) => void;
+}
+
+/** One kind of icons, under its title; nothing when none was found. */
+const Choices = ({
+  title,
+  keys,
+  names,
+  toChoice,
+  draw,
+  pressed,
+  pick,
+}: ChoicesProps) =>
+  keys.length > 0 && (
+    <section class="not-first:mt-3">
+      <h3 class="m-0 mb-1 px-1 text-[11px] font-semibold text-dim">{title}</h3>
+      <div class="grid grid-cols-4 gap-1">
+        {keys.map((key) => (
+          <button
+            key={key}
+            type="button"
+            class="grid min-w-0 cursor-pointer justify-items-center gap-1.5 rounded-lg border-0 bg-transparent px-0 py-2.5 transition-colors hover:bg-field active:bg-line aria-pressed:bg-field aria-pressed:text-accent motion-reduce:transition-none focus-ring"
+            aria-pressed={pressed(toChoice(key))}
+            onClick={() => pick(toChoice(key))}
+          >
+            {draw({ ...NO_ICON, ...toChoice(key) })}
+            <span class="max-w-full truncate text-[11px]">{names[key]}</span>
+          </button>
+        ))}
+      </div>
+    </section>
+  );

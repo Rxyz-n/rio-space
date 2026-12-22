@@ -217,6 +217,8 @@ export interface IconChoice {
   logo: string;
   /** Id of an image from the computer. */
   image: string;
+  /** Name of one of the app's own icons. */
+  glyph: string;
 }
 
 /** Several sites in one card: icons with their names below, or a list of names. */

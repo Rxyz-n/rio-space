@@ -1,4 +1,4 @@
-import { Icon } from "@/components/ui/icon";
+import { Icon, isIconName } from "@/components/ui/icon";
 import { newSite } from "@/model/constants";
 import type { IconChoice } from "@/model/types";
 import { clsx } from "@/utils";
@@ -10,7 +10,7 @@ interface Props {
   class: string;
 }
 
-/** The icon of a search box: the magnifier, in the text color, until another one is chosen. */
+/** The icon of a search box: the magnifier, in the text color, until another one is chosen. An icon of the app is drawn the same way. */
 export const SearchLogo = ({ choice, class: size }: Props) => (
   <span class={clsx("block flex-none leading-none", size)}>
     {choice.icon || choice.logo || choice.image ? (
@@ -22,7 +22,7 @@ export const SearchLogo = ({ choice, class: size }: Props) => (
       />
     ) : (
       <span class="block size-[1em] [&>svg]:size-full">
-        <Icon name="search" />
+        <Icon name={isIconName(choice.glyph) ? choice.glyph : "search"} />
       </span>
     )}
   </span>

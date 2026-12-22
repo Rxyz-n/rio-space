@@ -258,7 +258,7 @@ export const ROW_NAMES: Record<CpuRamRow, string> = {
 /** Shown in an empty search box when the user hasn't set their own text. */
 export const SEARCH_PLACEHOLDER = "What are you looking for?";
 
-export const NO_ICON: IconChoice = { icon: "", logo: "", image: "" };
+export const NO_ICON: IconChoice = { icon: "", logo: "", image: "", glyph: "" };
 
 export const newSite = (id: string): Site => ({
   id,

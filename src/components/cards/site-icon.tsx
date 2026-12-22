@@ -1,5 +1,6 @@
 import { useState } from "preact/hooks";
 
+import { Icon, isIconName } from "@/components/ui/icon";
 import { useImage } from "@/hooks/use-image";
 import { brandById, brandOf } from "@/model/brands";
 import type { LogoColor, Site } from "@/model/types";
@@ -18,12 +19,17 @@ export function siteTitle({ title, url: address }: Site) {
 }
 
 /** Brand whose logo a site shows: the chosen one, or its own unless it has another icon. */
-export const siteBrand = ({ icon, logo, image, url }: Site) =>
-  logo ? brandById(logo) : icon.trim() || image ? null : brandOf(safeUrl(url));
+export const siteBrand = ({ icon, logo, image, glyph, url }: Site) =>
+  logo
+    ? brandById(logo)
+    : icon.trim() || image || glyph
+      ? null
+      : brandOf(safeUrl(url));
 
 /** Picture of a site without a logo: its own, or the website's icon. "" when it shows text or an emoji. */
-export function siteImage({ icon, image, url }: Site) {
+export function siteImage({ icon, image, glyph, url }: Site) {
   if (image) return imageUrl(image);
+  if (glyph) return "";
   const custom = icon.trim();
   if (custom) return isImageUrl(custom) ? custom : "";
   return faviconUrl(safeUrl(url));
@@ -56,10 +62,14 @@ export function SiteIcon({ site, color, among }: Props) {
         onError={() => setFailed(image)}
       />
     ) : (
-      <span class="card-accent">
-        {/* Spread, because an emoji can be longer than title[0]. */}
-        {(!isImageUrl(custom) && custom) ||
-          [...siteTitle(site)][0].toUpperCase()}
+      <span class="card-accent [&>svg]:size-[1em]">
+        {isIconName(site.glyph) ? (
+          <Icon name={site.glyph} />
+        ) : (
+          // Spread, because an emoji can be longer than title[0].
+          (!isImageUrl(custom) && custom) ||
+          [...siteTitle(site)][0].toUpperCase()
+        )}
       </span>
     );
   if (!among) return icon;

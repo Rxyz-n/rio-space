@@ -204,7 +204,8 @@ describe("parseDoc", () => {
         { icon: "", logo: "bing", image: "", placeholder: "Hi" },
         { icon: "bing", logo: "", image: "", placeholder: 5 },
         { icon: "", logo: "", image: "i-1", placeholder: "" },
-        { icon: 5, logo: "nobody", image: "../x", placeholder: "" },
+        { icon: 5, logo: "nobody", image: "../x", glyph: 5, placeholder: "" },
+        { glyph: "gamepad" },
       ].map((data) => ({ type: "search", data })),
     })!;
     expect(doc.cards.map((c) => c.data)).toEqual([
@@ -212,6 +213,7 @@ describe("parseDoc", () => {
       { ...DEFAULT_DATA.search, icon: "bing" },
       { ...DEFAULT_DATA.search, image: "i-1" },
       DEFAULT_DATA.search,
+      { ...DEFAULT_DATA.search, glyph: "gamepad" },
     ]);
     expect(imageIds(doc)).toEqual(["i-1"]);
   });
@@ -557,7 +559,14 @@ describe("parseDoc", () => {
   });
 
   it("shortcut: keeps its looks, and repairs the sites", () => {
-    const blank = { title: "", url: "", icon: "", logo: "", image: "" };
+    const blank = {
+      title: "",
+      url: "",
+      icon: "",
+      logo: "",
+      image: "",
+      glyph: "",
+    };
     const site = { ...blank, id: "s", title: "A", url: "a.com", icon: "🎬" };
     const logo = { ...blank, id: "l", logo: "telegram" };
     const image = { ...blank, id: "i", image: "i-1" };

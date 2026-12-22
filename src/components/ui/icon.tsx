@@ -111,6 +111,17 @@ const PATHS = {
 };
 export type IconName = keyof typeof PATHS;
 
+export const isIconName = (name: string): name is IconName =>
+  Object.hasOwn(PATHS, name);
+
+/** Every icon, by its name as shown to the user: "paddingTop" is "Padding top". */
+export const ICON_NAMES: Record<string, string> = Object.fromEntries(
+  Object.keys(PATHS).map((name) => {
+    const words = name.replace(/[A-Z]/g, (c) => ` ${c.toLowerCase()}`);
+    return [name, words[0].toUpperCase() + words.slice(1)];
+  }),
+);
+
 interface Props {
   name: IconName;
 }

@@ -385,10 +385,12 @@ function cleanPhrases(raw: unknown): MarqueePhrase[] {
   });
 }
 
-const cleanIcon = ({ icon, logo, image }: Obj): IconChoice => ({
+/** An unknown glyph is kept: the icon drawing it checks the name. */
+const cleanIcon = ({ icon, logo, image, glyph }: Obj): IconChoice => ({
   icon: typeof icon === "string" ? icon : "",
   logo: oneOf(logo, LOGO_NAMES, ""),
   image: isId(image) ? image : "",
+  glyph: typeof glyph === "string" ? glyph : "",
 });
 
 /** Always at least one. */
