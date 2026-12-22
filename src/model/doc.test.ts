@@ -10,7 +10,6 @@ import {
   DEFAULT_PALETTE,
   DEFAULT_SIZE,
   DEFAULT_STYLE,
-  LED_FONT,
   LIGHT,
   MAX_BORDERS,
   MAX_FILLS,
@@ -21,18 +20,10 @@ import {
   newPicture,
   solid,
 } from "./constants";
-import {
-  frameIds,
-  imageIds,
-  lookImageIds,
-  parseDoc as parse,
-  toSaved,
-} from "./doc";
+import { frameIds, imageIds, lookImageIds, parseDoc, toSaved } from "./doc";
 import { blankPage, createCard } from "./templates";
 import type { CardOf, CardType, Doc } from "./types";
 
-const size = { W: 1440, H: 810 };
-const parseDoc = (raw: unknown) => parse(raw, size);
 /** A page with one card of every type. */
 const fullPage = (): Doc => ({
   ...blankPage(),
@@ -100,79 +91,20 @@ describe("parseDoc", () => {
     [],
     {},
     { version: 1, widgets: [] },
-    { version: 3 },
+    { version: 5 },
+    { version: 4, cards: [] },
   ])("rejects %j", (v) => expect(parseDoc(v)).toBeNull());
 
-  it("turns a layout saved in cells into px, filling the window", () => {
-    const card = (id: string, rect: object) => ({ type: "note", id, ...rect });
-    const old = {
-      version: 2,
-      frame: { padding: [10, 20, 30, 40], gapX: 8, gapY: 4 },
-      cards: [
-        card("a", { free: false, x: 0, y: 0, w: 24, h: 24 }),
-        card("b", { free: false, x: 24, y: 0, w: 24, h: 24 }),
-        card("c", { free: false, x: 0, y: 24, w: 48, h: 12 }),
-        card("d", { free: true, x: 700, y: -20, w: 300, h: 200 }),
-        card("e", { free: true, x: -5000, y: 50, w: 300, h: 200 }),
-      ],
-    };
-    const doc = parseDoc(old)!;
-    expect(doc.version).toBe(5);
-    expect(doc.cards.map(({ x, y, w, h }) => [x, y, w, h])).toEqual([
-      [40, 10, 686, 770],
-      [734, 10, 686, 770],
-      [40, 784, 1380, 383],
-      [700, -20, 300, 200],
-      // Out of reach: brought back to the edge.
-      [-276, 50, 300, 200],
-    ]);
-    expect(doc.cards[0]).not.toHaveProperty("free");
-    // Once saved, the window no longer matters.
-    expect(parse(toSaved(doc), { W: 800, H: 600 })).toEqual(doc);
-  });
-
-  it("cards from before version 4 stay where they were, now that every widget follows the alignment", () => {
-    const at = (version: number, type: CardType, data = {}, style = {}) =>
-      parseDoc({ version, cards: [{ type, data, style }] })!.cards[0].style.text
-        .valign;
-    const two = { sites: [{ url: "a.com" }, { url: "b.com" }] };
-    for (const type of ["todo", "note", "calendar", "progress"] as const) {
-      expect(at(3, type)).toBe("start");
-      expect(at(4, type)).toBe("end");
-    }
-    expect(at(3, "clock")).toBe("end");
-    expect(at(3, "weather", { look: "scene" }, { gapY: 0 })).toBe("start");
-    expect(at(3, "shortcut", two)).toBe("center");
-    // It followed the alignment already, once it had a gap.
-    expect(at(3, "shortcut", two, { gapY: 0 })).toBe("end");
-    expect(at(3, "shortcut", { ...two, look: "list" }, { gapY: 0 })).toBe(
-      "start",
-    );
-    // The same for a card that follows a component, which keeps its own.
-    const followed = parseDoc({
-      version: 3,
-      components: [{ id: "c1", name: "C", style: {} }],
-      cards: [{ type: "todo", component: "c1" }],
-    })!;
-    expect(followed.cards[0].style.text.valign).toBe("start");
-    expect(followed.components.at(-1)!.style.text.valign).toBe("end");
-    expect(parseDoc(toSaved(followed))).toEqual(followed);
-  });
-
   it("falls back to defaults when everything is missing", () => {
-    const doc = parseDoc({ version: 3, cards: [{ type: "clock" }] })!;
+    const doc = parseDoc({ version: 5, cards: [{ type: "clock" }] })!;
     expect(doc.frame).toEqual(DEFAULT_FRAME);
-    // Saved before the palette: the default colors become Auto.
-    expect(doc.cards[0].style).toEqual({
-      ...DEFAULT_STYLE,
-      text: { ...DEFAULT_STYLE.text, color: "", accent: "" },
-    });
+    expect(doc.cards[0].style).toEqual(DEFAULT_STYLE);
     expect(doc.palette).toEqual(DEFAULT_PALETTE);
   });
 
   it("repairs broken values instead of crashing", () => {
     const doc = parseDoc({
-      version: 3,
+      version: 5,
       frame: {
         padding: [5, -1, "x"],
         gapX: NaN,
@@ -233,7 +165,7 @@ describe("parseDoc", () => {
 
   it("keeps empty cards, without leftover content", () => {
     const doc = parseDoc({
-      version: 3,
+      version: 5,
       cards: [{ type: "empty", id: "a", data: { text: "old" } }],
     })!;
     expect(doc.cards[0]).toMatchObject({ type: "empty", id: "a" });
@@ -242,7 +174,7 @@ describe("parseDoc", () => {
 
   const cpuRams = (...data: object[]) =>
     parseDoc({
-      version: 3,
+      version: 5,
       cards: data.map((d) => ({ type: "cpu-ram", data: d })),
     })!.cards.map((c) => (c as CardOf<"cpu-ram">).data);
 
@@ -256,7 +188,7 @@ describe("parseDoc", () => {
 
   it("battery: keeps a known look, and is a cell without one", () => {
     const looks = parseDoc({
-      version: 4,
+      version: 5,
       cards: [{}, { look: "hp" }, { look: "water" }].map((data) => ({
         type: "battery",
         data,
@@ -265,22 +197,18 @@ describe("parseDoc", () => {
     expect(looks).toEqual([{ look: "cell" }, { look: "hp" }, { look: "cell" }]);
   });
 
-  it("search box: keeps the icon and the placeholder, reads the logo of older ones, repairs the rest", () => {
+  it("search box: keeps the icon and the placeholder, repairs the rest", () => {
     const doc = parseDoc({
-      version: 3,
+      version: 5,
       cards: [
-        { icon: "bing", placeholder: "Hi" },
-        { icon: "magnifier", placeholder: "" },
-        { icon: "https://evil.example/", placeholder: 5 },
-        { icon: "bing", logo: "", image: "", placeholder: "" },
+        { icon: "", logo: "bing", image: "", placeholder: "Hi" },
+        { icon: "bing", logo: "", image: "", placeholder: 5 },
         { icon: "", logo: "", image: "i-1", placeholder: "" },
-        { icon: "", logo: "nobody", image: "../x", placeholder: "" },
+        { icon: 5, logo: "nobody", image: "../x", placeholder: "" },
       ].map((data) => ({ type: "search", data })),
     })!;
     expect(doc.cards.map((c) => c.data)).toEqual([
       { ...DEFAULT_DATA.search, logo: "bing", placeholder: "Hi" },
-      DEFAULT_DATA.search,
-      DEFAULT_DATA.search,
       { ...DEFAULT_DATA.search, icon: "bing" },
       { ...DEFAULT_DATA.search, image: "i-1" },
       DEFAULT_DATA.search,
@@ -288,11 +216,11 @@ describe("parseDoc", () => {
     expect(imageIds(doc)).toEqual(["i-1"]);
   });
 
-  it("marquee: turns words saved as lines into phrases, and repairs phrases", () => {
+  it("marquee: repairs phrases, and has the default ones without", () => {
     const doc = parseDoc({
-      version: 4,
+      version: 5,
       cards: [
-        { text: "Focus\n\n  Rest  ", speed: 9999, slant: "sideways" },
+        { speed: 9999, slant: "sideways" },
         {
           separator: "",
           phrases: [
@@ -305,7 +233,7 @@ describe("parseDoc", () => {
     const [lines, repaired] = doc.cards.map((c) =>
       c.type === "marquee" ? c.data : null,
     );
-    expect(lines!.phrases.map((p) => p.text)).toEqual(["Focus", "Rest"]);
+    expect(lines!.phrases).toEqual(DEFAULT_DATA.marquee.phrases);
     expect(lines!.speed).toBe(MAX_MARQUEE_SPEED);
     expect(lines!.slant).toBe("flat");
     expect(lines!.separator).toBe("／");
@@ -319,20 +247,6 @@ describe("parseDoc", () => {
         outline: 0,
         outlineColor: "#111215",
       },
-    ]);
-  });
-
-  it("replaces the digital font of earlier versions", () => {
-    const doc = parseDoc({
-      version: 3,
-      cards: [
-        { type: "clock", style: { text: { font: "DSEG7 Classic" } } },
-        { type: "clock", style: { text: { font: "Arial" } } },
-      ],
-    })!;
-    expect(doc.cards.map((c) => c.style.text.font)).toEqual([
-      LED_FONT,
-      "Arial",
     ]);
   });
 
@@ -356,8 +270,8 @@ describe("parseDoc", () => {
     });
   });
 
-  it("palette: the default one in older layouts, repairs broken colors", () => {
-    expect(parseDoc({ version: 4, cards: [] })!.palette).toEqual(
+  it("palette: the default one when missing, repairs broken colors", () => {
+    expect(parseDoc({ version: 5, cards: [] })!.palette).toEqual(
       DEFAULT_PALETTE,
     );
     const palette = {
@@ -388,61 +302,9 @@ describe("parseDoc", () => {
     expect(doc.cards[0].style.fills).toEqual([solid("")]);
   });
 
-  it("older layouts: a card's default colors become Auto, its own stay, its accent follows the page", () => {
-    const style = (color: string, fill: string, accent = "") => ({
-      fills: [solid(fill), solid(fill, 20)],
-      text: { color, accent },
-    });
-    const doc = parseDoc({
-      version: 4,
-      cards: [
-        { type: "clock", style: style(LIGHT, "#24262D", "#3ddc97") },
-        { type: "clock", style: style(DARK, "#13719e") },
-      ],
-    })!;
-    expect(doc.cards.map((c) => c.style.text)).toMatchObject([
-      { color: "", secondary: "", accent: "" },
-      { color: DARK, secondary: "", accent: "" },
-    ]);
-    expect(doc.cards.map((c) => c.style.fills)).toEqual([
-      [solid(""), solid("", 20)],
-      [solid("#13719e"), solid("#13719e", 20)],
-    ]);
-    // Saved now, the same colors are the card's own.
-    const kept = parseDoc({
-      version: 5,
-      cards: [{ type: "clock", style: style(LIGHT, "#24262d") }],
-    })!.cards[0].style;
-    expect(kept.text.color).toBe(LIGHT);
-    expect(kept.fills[0]).toEqual(solid("#24262d"));
-  });
-
-  it("older layouts: a component without an accent gets blue, or its text color when that is dark", () => {
-    const component = (id: string, color: string) => ({
-      id,
-      name: id,
-      style: { text: { color, accent: "" } },
-    });
-    const doc = parseDoc({
-      version: 4,
-      components: [component("light", LIGHT), component("dark", DARK)],
-      cards: [{ type: "clock", component: "dark", style: {}, own: [] }],
-    })!;
-    const accent = (id: string) =>
-      doc.components.find((c) => c.id === id)!.style.text.accent;
-    expect(accent("light")).toBe(DEFAULT_PALETTE.accent);
-    expect(accent("dark")).toBe(DARK);
-    expect(doc.cards[0].style.text).toMatchObject({
-      color: DARK,
-      accent: DARK,
-    });
-    // Built-in ones have theirs.
-    expect(doc.components.slice(0, BUILT_IN.length)).toEqual(BUILT_IN);
-  });
-
-  it("text outline: none in older layouts, keeps a valid one, repairs a broken one", () => {
+  it("text outline: none when missing, keeps a valid one, repairs a broken one", () => {
     const read = (text: object) =>
-      parseDoc({ version: 4, cards: [{ type: "clock", style: { text } }] })!
+      parseDoc({ version: 5, cards: [{ type: "clock", style: { text } }] })!
         .cards[0].style.text;
     expect(read({})).toMatchObject({ outline: 0, outlineColor: DARK });
     expect(read({ outline: 2, outlineColor: "#e5243b" })).toMatchObject({
@@ -455,21 +317,6 @@ describe("parseDoc", () => {
     });
   });
 
-  it("accent color: a card saved before it existed takes its component's", () => {
-    const { accent, ...text } = BUILT_IN[0].style.text;
-    const style = { ...BUILT_IN[0].style, text };
-    const component = {
-      ...BUILT_IN[0],
-      style: { ...BUILT_IN[0].style, text: { ...text, accent: "#3ddc97" } },
-    };
-    const doc = parseDoc({
-      version: 3,
-      components: [component],
-      cards: [{ type: "clock", component: BUILT_IN[0].id, style, own: [] }],
-    })!;
-    expect(doc.cards[0].style.text.accent).toBe("#3ddc97");
-  });
-
   it("todo: repairs tasks, and drops the ones without a title", () => {
     const good = {
       id: "t1",
@@ -479,7 +326,7 @@ describe("parseDoc", () => {
       done: true,
     };
     const doc = parseDoc({
-      version: 3,
+      version: 5,
       cards: [
         {
           type: "todo",
@@ -509,7 +356,7 @@ describe("parseDoc", () => {
   it("progress: repairs items, and drops the ones without a title", () => {
     const good = { id: "p1", title: "Frieren", done: 8, total: 28 };
     const doc = parseDoc({
-      version: 3,
+      version: 5,
       cards: [
         {
           type: "progress",
@@ -547,7 +394,7 @@ describe("parseDoc", () => {
 
   it("games: keeps a known look only", () => {
     const doc = parseDoc({
-      version: 3,
+      version: 5,
       cards: [
         { type: "games", data: { look: "covers" } },
         { type: "games", data: { look: "days" } },
@@ -561,7 +408,7 @@ describe("parseDoc", () => {
 
   it("focus: keeps lengths between 1 and 99 minutes, and 1 to 9 rounds", () => {
     const doc = parseDoc({
-      version: 3,
+      version: 5,
       cards: [
         {
           type: "focus",
@@ -578,7 +425,7 @@ describe("parseDoc", () => {
 
   it("pictures: keeps each image once, and lists them among the images in use", () => {
     const doc = parseDoc({
-      version: 3,
+      version: 5,
       cards: [
         {
           type: "pictures",
@@ -586,11 +433,11 @@ describe("parseDoc", () => {
           data: {
             look: "grid",
             images: [
-              "a-1",
+              newPicture("a-1"),
               { image: "b-2", fit: "tile", x: 10, y: 900, visible: false },
-              "a-1",
+              { image: "a-1" },
               { image: "b-2" },
-              "../x",
+              "a-1",
               { image: "../x" },
               5,
             ],
@@ -605,7 +452,6 @@ describe("parseDoc", () => {
       {
         look: "grid",
         images: [
-          // Saved before pictures had settings: only the id.
           newPicture("a-1"),
           {
             ...newPicture("b-2"),
@@ -627,7 +473,7 @@ describe("parseDoc", () => {
   it("countdown: repairs dates", () => {
     const good = { id: "d1", title: "Tết", day: "2027-02-06" };
     const doc = parseDoc({
-      version: 3,
+      version: 5,
       cards: [
         {
           type: "countdown",
@@ -651,7 +497,7 @@ describe("parseDoc", () => {
 
   it("keeps a gap, which is automatic unless it is a number", () => {
     const doc = parseDoc({
-      version: 3,
+      version: 5,
       cards: [0, 30, -5, "30", null, undefined].map((gapY, i) => ({
         type: "clock",
         id: `c${i}`,
@@ -671,7 +517,7 @@ describe("parseDoc", () => {
 
   it("clock: keeps a known face, and falls back to text", () => {
     const doc = parseDoc({
-      version: 3,
+      version: 5,
       cards: ["led", "analog", "sundial", undefined].map((face, i) => ({
         type: "clock",
         id: `c${i}`,
@@ -688,9 +534,9 @@ describe("parseDoc", () => {
     );
   });
 
-  it("greeting: keeps a known look, and stays as text without one", () => {
+  it("greeting: keeps a known look, and is a scene without one", () => {
     const doc = parseDoc({
-      version: 3,
+      version: 5,
       cards: ["scene", "text", "disco", undefined].map((look, i) => ({
         type: "greeting",
         id: `g${i}`,
@@ -698,7 +544,7 @@ describe("parseDoc", () => {
       })),
     })!;
     expect(doc.cards.map((c) => c.data)).toEqual(
-      ["scene", "text", "text", "text"].map((look) => ({ look, name: "An" })),
+      ["scene", "text", "scene", "scene"].map((look) => ({ look, name: "An" })),
     );
   });
 
@@ -708,7 +554,7 @@ describe("parseDoc", () => {
     const logo = { ...blank, id: "l", logo: "telegram" };
     const image = { ...blank, id: "i", image: "i-1" };
     const doc = parseDoc({
-      version: 3,
+      version: 5,
       cards: [
         { look: "list", color: "mono", showTitle: false, sites: [site, site] },
         { look: "pile", color: "rainbow", sites: [{ ...site, url: 5 }, null] },
@@ -728,34 +574,16 @@ describe("parseDoc", () => {
     expect(imageIds(doc)).toEqual(["i-1"]);
   });
 
-  it("shortcut: reads the one site of older shortcuts", () => {
-    const old = { title: "A", url: "https://a.com/", icon: "B" };
+  it("note: keeps formatted text, and is empty without", () => {
     const doc = parseDoc({
-      version: 3,
-      cards: [
-        { type: "shortcut", id: "l", data: { ...old, showTitle: false } },
-      ],
-    })!;
-    expect(doc.cards[0].data).toEqual({
-      look: "grid",
-      color: "tiles",
-      showTitle: false,
-      sites: [{ id: expect.any(String), ...old, logo: "", image: "" }],
-    });
-  });
-
-  it("note: keeps formatted text, and converts the plain text of older notes", () => {
-    const doc = parseDoc({
-      version: 3,
+      version: 5,
       cards: [{ html: "<b>a</b>" }, { text: "a < b\n\n  c" }].map(
         (data, i) => ({ type: "note", id: `n${i}`, data }),
       ),
     })!;
     expect(doc.cards.map((c) => c.data)).toEqual([
       { html: "<b>a</b>" },
-      {
-        html: "<div>a &lt; b</div><div><br></div><div>&nbsp; c</div>",
-      },
+      { html: "" },
     ]);
   });
 
@@ -786,9 +614,9 @@ describe("parseDoc", () => {
   });
 
   it("repairs components: the built-in ones missing, bad links, cards out of step", () => {
-    expect(parseDoc({ version: 3, cards: [] })!.components).toEqual(BUILT_IN);
+    expect(parseDoc({ version: 5, cards: [] })!.components).toEqual(BUILT_IN);
     const doc = parseDoc({
-      version: 4,
+      version: 5,
       components: [
         null,
         { id: "bad id" },
@@ -818,7 +646,7 @@ describe("parseDoc", () => {
   });
 
   it("saves a built-in component only once it was changed, and reads it back in its place", () => {
-    const doc = parseDoc({ version: 3, cards: [] })!;
+    const doc = parseDoc({ version: 5, cards: [] })!;
     expect(toSaved(doc).components).toEqual([]);
     doc.components[1] = { ...doc.components[1], name: "Mine" };
     const saved = toSaved(doc);
@@ -828,13 +656,13 @@ describe("parseDoc", () => {
 
   it("built-in components are valid, so reading a changed one alters nothing else", () => {
     const changed = BUILT_IN.map((c) => ({ ...c, name: `${c.name} 2` }));
-    const read = parseDoc({ version: 3, components: changed, cards: [] })!;
+    const read = parseDoc({ version: 5, components: changed, cards: [] })!;
     expect(read.components).toEqual(changed);
   });
 
   it("borders: keeps valid ones, repairs the rest", () => {
     const read = (borders: unknown) =>
-      parseDoc({ version: 4, cards: [{ type: "note", style: { borders } }] })!
+      parseDoc({ version: 5, cards: [{ type: "note", style: { borders } }] })!
         .cards[0].style.borders;
     const border = {
       look: "rgb",
@@ -896,37 +724,9 @@ describe("parseDoc", () => {
     ]);
   });
 
-  it("turns the one border saved before there could be several into a layer", () => {
-    const read = (border: object, own?: string[]) =>
-      parseDoc({
-        version: 4,
-        cards: [{ type: "note", component: "led-bar", own, style: { border } }],
-      })!.cards[0].style.borders;
-    // Not taken from the card, which follows the component in everything.
-    expect(read({ look: "solid", width: 3 })).toEqual(
-      BUILT_IN[0].style.borders,
-    );
-    const own = ["border"];
-    // A width of 0 meant none.
-    expect(read({ look: "solid", width: 0 }, own)).toEqual([]);
-    // Saved before borders had lights. Its side only placed a bar.
-    expect(read({ width: 2, color: LIGHT, side: "left" }, own)).toEqual([
-      { ...DEFAULT_BORDER, width: 2 },
-    ]);
-    expect(read({ look: "rgb", width: 2, side: "bottom" }, own)).toEqual([
-      { ...DEFAULT_BORDER, look: "rgb", width: 2 },
-    ]);
-    expect(read({ look: "bar", width: 4, side: "left" }, own)).toEqual([
-      { ...DEFAULT_BORDER, look: "rgb", width: 4, side: "left" },
-    ]);
-    expect(read({ look: "bar", width: 4 }, own)).toEqual([
-      { ...DEFAULT_BORDER, look: "rgb", width: 4, side: "bottom" },
-    ]);
-  });
-
   it("shadows: keeps valid ones, repairs the rest", () => {
     const read = (shadows: unknown) =>
-      parseDoc({ version: 4, cards: [{ type: "note", style: { shadows } }] })!
+      parseDoc({ version: 5, cards: [{ type: "note", style: { shadows } }] })!
         .cards[0].style.shadows;
     const inner = {
       type: "inner",
@@ -955,31 +755,12 @@ describe("parseDoc", () => {
     ).toEqual([{ ...inner, type: "drop", opacity: 1, blur: 0 }, DEFAULT_BEVEL]);
   });
 
-  it("turns the one shadow saved before there could be several into a drop shadow", () => {
-    const read = (shadow: object, own?: string[]) =>
-      parseDoc({
-        version: 4,
-        cards: [
-          { type: "note", component: "jelly-glass", own, style: { shadow } },
-        ],
-      })!.cards[0].style.shadows;
-    const shadow = { x: 1, y: 2, blur: 3, color: "#30333c", opacity: 20 };
-    // Not taken from the card, which follows the component in everything.
-    expect(read(shadow)).toEqual(BUILT_IN[2].style.shadows);
-    const own = ["shadow"];
-    expect(read(shadow, own)).toEqual([
-      { type: "drop", ...shadow, visible: true },
-    ]);
-    // An opacity of 0 meant none.
-    expect(read({ ...shadow, opacity: 0 }, own)).toEqual([]);
-  });
-
   it("keeps the image of a border, even while the border has another look", () => {
     const style = (image: string, look: string) => ({
       style: { fills: [], borders: [{ look, image }] },
     });
     const doc = parseDoc({
-      version: 4,
+      version: 5,
       components: [{ id: "mine", name: "Mine", ...style("b1", "image") }],
       cards: [{ type: "note", ...style("b2", "solid") }],
     })!;
@@ -991,7 +772,7 @@ describe("parseDoc", () => {
   it("reads the frame's borders like a card's, and waits for their images", () => {
     const border = { look: "image", width: 30, image: "w1", glow: "x" };
     const doc = parseDoc({
-      version: 4,
+      version: 5,
       frame: { borders: [border, { ...border, image: "w2" }] },
       cards: [],
     })!;
@@ -1003,14 +784,11 @@ describe("parseDoc", () => {
     });
     expect(imageIds(doc)).toEqual(["w1", "w2"]);
     expect(frameIds(doc)).toEqual(["w1", "w2"]);
-    // Saved before there could be several.
-    const old = parseDoc({ version: 3, frame: { border }, cards: [] })!;
-    expect(old.frame.borders).toEqual([doc.frame.borders[0]]);
   });
 
   it("fill image: bad id, fit or position falls back to a valid value", () => {
     const doc = parseDoc({
-      version: 3,
+      version: 5,
       frame: {
         fills: [
           {
@@ -1058,28 +836,17 @@ describe("parseDoc", () => {
     const fills = Array.from({ length: MAX_FILLS + 2 }, (_, i) =>
       solid("#000000", i),
     );
-    const doc = parseDoc({ version: 3, frame: { fills }, cards: [] })!;
+    const doc = parseDoc({ version: 5, frame: { fills }, cards: [] })!;
     expect(doc.frame.fills).toEqual(fills.slice(0, MAX_FILLS));
   });
 
-  it("reads old two-color gradients and repairs broken stops", () => {
+  it("gradients: repairs broken stops", () => {
     const read = (fill: object) =>
       parseDoc({
-        version: 3,
+        version: 5,
         frame: { fills: [{ type: "gradient", ...fill }] },
         cards: [],
       })!.frame.fills[0];
-    expect(read({ from: "#112233", to: "#445566", angle: 90 })).toEqual({
-      type: "gradient",
-      shape: "linear",
-      angle: 90,
-      stops: [
-        { color: "#112233", opacity: 100, at: 0 },
-        { color: "#445566", opacity: 100, at: 100 },
-      ],
-      opacity: 100,
-      visible: true,
-    });
     expect(
       read({ shape: "cone", stops: [{ color: "red", opacity: 900 }, null] }),
     ).toMatchObject({

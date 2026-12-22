@@ -1,7 +1,6 @@
-import { COLS, cellsToPx, MIN_CELLS } from "@/layout/cells";
 import { reachable } from "@/layout/place";
 import type { Obj } from "@/utils";
-import { clamp, isDark, newId, obj, textToHtml } from "@/utils";
+import { clamp, newId, obj } from "@/utils";
 import { LOGO_NAMES } from "./brands";
 import { ownParts, PARTS, takeParts } from "./component";
 import {
@@ -31,7 +30,6 @@ import {
   GREETING_LOOKS,
   IMAGE_FITS,
   isBuiltIn,
-  LED_FONT,
   LIGHT,
   LOGO_COLORS,
   MARQUEE_DIRECTIONS,
@@ -46,8 +44,6 @@ import {
   MAX_STOPS,
   MIN_PX,
   MIN_SCALE,
-  newPhrase,
-  newPicture,
   OVERFLOWS,
   PATTERNS,
   PICTURES_EVERY,
@@ -80,13 +76,12 @@ import type {
   Rect,
   Shadow,
   Site,
-  Size,
   Stop,
   Style,
   Task,
 } from "./types";
 
-// ---- Reading untrusted data (imported files, data saved by older versions) ----
+// ---- Reading untrusted data (imported files, saved layouts) ----
 
 const num = (v: unknown, def: number, min: number, max: number) =>
   typeof v === "number" && Number.isFinite(v) ? clamp(v, min, max) : def;
@@ -112,8 +107,7 @@ const ALIGNS: Record<Align, true> = { start: true, center: true, end: true };
 export const isId = (v: unknown): v is string =>
   typeof v === "string" && /^[\w-]{1,40}$/.test(v);
 
-/** Gradients used to have only two colors, saved as `from` and `to`. */
-function cleanStops({ stops, from, to }: Obj): Stop[] {
+function cleanStops({ stops }: Obj): Stop[] {
   if (Array.isArray(stops) && stops.length >= 2)
     return stops.slice(0, MAX_STOPS).map((item, i) => {
       const r = obj(item);
@@ -124,8 +118,8 @@ function cleanStops({ stops, from, to }: Obj): Stop[] {
       };
     });
   return [
-    { color: color(from, DARK), opacity: 100, at: 0 },
-    { color: color(to, LIGHT), opacity: 100, at: 100 },
+    { color: DARK, opacity: 100, at: 0 },
+    { color: LIGHT, opacity: 100, at: 100 },
   ];
 }
 
@@ -184,13 +178,11 @@ function cleanFills(raw: unknown, def: Fill[], auto: boolean): Fill[] {
   });
 }
 
-/** `old`: saved before a card could have several borders, when "bar" was a look of its own and `side` only placed it. */
-function cleanBorder(raw: unknown, old = false): Border {
+function cleanBorder(raw: unknown): Border {
   const border = obj(raw);
   const def = DEFAULT_BORDER;
-  const bar = old && border.look === "bar";
   return {
-    look: bar ? "rgb" : oneOf(border.look, BORDER_LOOKS, def.look),
+    look: oneOf(border.look, BORDER_LOOKS, def.look),
     width: num(border.width, def.width, 1, 100),
     color: color(border.color, def.color),
     stops:
@@ -198,11 +190,7 @@ function cleanBorder(raw: unknown, old = false): Border {
         ? cleanStops(border)
         : def.stops,
     glow: percent(border.glow, def.glow),
-    side: bar
-      ? oneOf(border.side, BORDER_SIDES, "bottom")
-      : old
-        ? "all"
-        : oneOf(border.side, BORDER_PLACES, def.side),
+    side: oneOf(border.side, BORDER_PLACES, def.side),
     image: isId(border.image) ? border.image : "",
     tint: color(border.tint, def.tint),
     ratio: num(border.ratio, def.ratio, 0.01, 100),
@@ -213,15 +201,8 @@ function cleanBorder(raw: unknown, old = false): Border {
   };
 }
 
-/** Reads `borders`, or the one `border` saved before there could be several: a width of 0 meant none. */
-function cleanBorders({ borders, border }: Obj): Border[] {
-  if (Array.isArray(borders))
-    return borders.slice(0, MAX_BORDERS).map((b) => cleanBorder(b));
-  const old = obj(border);
-  return typeof old.width === "number" && old.width > 0
-    ? [cleanBorder(old, true)]
-    : [];
-}
+const cleanBorders = (raw: unknown): Border[] =>
+  Array.isArray(raw) ? raw.slice(0, MAX_BORDERS).map(cleanBorder) : [];
 
 function cleanShadow(raw: unknown): Shadow {
   const r = obj(raw);
@@ -247,15 +228,8 @@ function cleanShadow(raw: unknown): Shadow {
   };
 }
 
-/** Reads `shadows`, or the one `shadow` saved before there could be several: an opacity of 0 meant none. */
-function cleanShadows({ shadows, shadow }: Obj): Shadow[] {
-  if (Array.isArray(shadows))
-    return shadows.slice(0, MAX_SHADOWS).map(cleanShadow);
-  const old = obj(shadow);
-  return typeof old.opacity === "number" && old.opacity > 0
-    ? [cleanShadow({ ...old, type: "drop" })]
-    : [];
-}
+const cleanShadows = (raw: unknown): Shadow[] =>
+  Array.isArray(raw) ? raw.slice(0, MAX_SHADOWS).map(cleanShadow) : [];
 
 const cleanCuts = (raw: unknown): Cut[] =>
   (Array.isArray(raw) ? raw : []).flatMap((item): Cut[] => {
@@ -304,7 +278,7 @@ function cleanFrame(raw: unknown): Frame {
     gapX: num(r.gapX, def.gapX, 0, 1000),
     gapY: num(r.gapY, def.gapY, 0, 1000),
     fills: cleanFills(r.fills, def.fills, false),
-    borders: cleanBorders(r),
+    borders: cleanBorders(r.borders),
     overflow: oneOf(r.overflow, OVERFLOWS, def.overflow),
   };
 }
@@ -323,9 +297,6 @@ function cleanPalette(raw: unknown): Palette {
   };
 }
 
-/** The digital font of earlier versions, no longer bundled. */
-const OLD_LED_FONT = "DSEG7 Classic";
-
 const gap = (v: unknown) => (typeof v === "number" ? num(v, 0, 0, 1000) : null);
 
 function cleanStyle(raw: unknown): Style {
@@ -335,21 +306,16 @@ function cleanStyle(raw: unknown): Style {
   return {
     fills: cleanFills(r.fills, def.fills, true),
     opacity: percent(r.opacity, def.opacity),
-    borders: cleanBorders(r),
+    borders: cleanBorders(r.borders),
     radius: four(r.radius, def.radius),
     cuts: cleanCuts(r.cuts),
-    shadows: cleanShadows(r),
+    shadows: cleanShadows(r.shadows),
     blur: num(r.blur, def.blur, 0, 100),
     padding: four(r.padding, def.padding),
     gapX: gap(r.gapX),
     gapY: gap(r.gapY),
     text: {
-      font:
-        text.font === OLD_LED_FONT
-          ? LED_FONT
-          : typeof text.font === "string"
-            ? text.font
-            : def.text.font,
+      font: typeof text.font === "string" ? text.font : def.text.font,
       size: num(text.size, def.text.size, 10, 500),
       lineHeight: num(text.lineHeight, def.text.lineHeight, 50, 300),
       weight: num(text.weight, def.text.weight, 100, 900),
@@ -404,16 +370,9 @@ const cleanItems = (raw: unknown): ProgressItem[] =>
     };
   });
 
-/** Marquees used to keep their words as text, one phrase a line. */
-function cleanPhrases({ phrases, text }: Obj): MarqueePhrase[] {
-  if (!Array.isArray(phrases))
-    return typeof text === "string"
-      ? text
-          .split("\n")
-          .filter((line) => line.trim())
-          .map((line) => newPhrase(newId(), line.trim()))
-      : DEFAULT_DATA.marquee.phrases;
-  return phrases.map((item) => {
+function cleanPhrases(raw: unknown): MarqueePhrase[] {
+  if (!Array.isArray(raw)) return DEFAULT_DATA.marquee.phrases;
+  return raw.map((item) => {
     const r = obj(item);
     return {
       id: isId(r.id) ? r.id : newId(),
@@ -431,25 +390,22 @@ const cleanIcon = ({ icon, logo, image }: Obj): IconChoice => ({
   image: isId(image) ? image : "",
 });
 
-/** Shortcuts used to have only one site, saved right in the data. */
-const cleanSites = (data: Obj): Site[] =>
-  (Array.isArray(data.sites) && data.sites.length ? data.sites : [data]).map(
-    (item) => {
-      const r = obj(item);
-      return {
-        id: isId(r.id) ? r.id : newId(),
-        title: typeof r.title === "string" ? r.title : "",
-        url: typeof r.url === "string" ? r.url : "",
-        ...cleanIcon(r),
-      };
-    },
-  );
+/** Always at least one. */
+const cleanSites = (raw: unknown): Site[] =>
+  (Array.isArray(raw) && raw.length ? raw : [{}]).map((item) => {
+    const r = obj(item);
+    return {
+      id: isId(r.id) ? r.id : newId(),
+      title: typeof r.title === "string" ? r.title : "",
+      url: typeof r.url === "string" ? r.url : "",
+      ...cleanIcon(r),
+    };
+  });
 
-/** Pictures used to be saved as only their image ids. */
 function cleanPictures(raw: unknown): ImageFill[] {
   const pictures = new Map<string, ImageFill>();
   for (const item of Array.isArray(raw) ? raw : []) {
-    const picture = isId(item) ? newPicture(item) : cleanImage(obj(item));
+    const picture = cleanImage(obj(item));
     if (picture.image && !pictures.has(picture.image))
       pictures.set(picture.image, picture);
   }
@@ -474,19 +430,15 @@ function cleanData(raw: unknown, type: CardType): object {
     };
   if (type === "weather")
     return { ...data, look: oneOf(src.look, WEATHER_LOOKS, "forecast") };
-  // Greetings saved before there were scenes stay as text.
   if (type === "greeting")
-    return { ...data, look: oneOf(src.look, GREETING_LOOKS, "text") };
+    return { ...data, look: oneOf(src.look, GREETING_LOOKS, "scene") };
   if (type === "shortcut")
     return {
       ...data,
       look: oneOf(src.look, SHORTCUT_LOOKS, "grid"),
       color: oneOf(src.color, LOGO_COLORS, "tiles"),
-      sites: cleanSites(src),
+      sites: cleanSites(src.sites),
     };
-  // Notes used to be plain text, saved as `text`.
-  if (type === "note" && typeof src.html !== "string")
-    return { html: typeof src.text === "string" ? textToHtml(src.text) : "" };
   if (type === "todo")
     return {
       tasks: cleanTasks(src.tasks),
@@ -516,21 +468,15 @@ function cleanData(raw: unknown, type: CardType): object {
       images: cleanPictures(src.images),
       every: oneOf(src.every, PICTURES_EVERY, "tab"),
     };
-  // Saved without anything before there were several looks.
   if (type === "cpu-ram")
     return { look: oneOf(src.look, CPU_RAM_LOOKS, "graph") };
   if (type === "battery")
     return { look: oneOf(src.look, BATTERY_LOOKS, "cell") };
-  if (type === "search")
-    return {
-      ...data,
-      // Search boxes used to have only logos, saved as `icon`.
-      ...cleanIcon(typeof src.logo === "string" ? src : { logo: src.icon }),
-    };
+  if (type === "search") return { ...data, ...cleanIcon(src) };
   if (type === "marquee")
     return {
       ...data,
-      phrases: cleanPhrases(src),
+      phrases: cleanPhrases(src.phrases),
       speed: int(src.speed, DEFAULT_DATA.marquee.speed, 1, MAX_MARQUEE_SPEED),
       direction: oneOf(src.direction, MARQUEE_DIRECTIONS, "left"),
       slant: oneOf(src.slant, MARQUEE_SLANTS, "flat"),
@@ -538,19 +484,7 @@ function cleanData(raw: unknown, type: CardType): object {
   return data;
 }
 
-type FromCells = ((r: Rect) => Rect) | null;
-
-/** Version 2 saved places in cells, except for cards that ignored the grid (`free`). */
-function cleanRect(r: Obj, type: CardType, fromCells: FromCells): Rect {
-  if (fromCells && r.free !== true) {
-    const w = num(r.w, 8, MIN_CELLS, COLS);
-    return fromCells({
-      x: num(r.x, 0, 0, COLS - w),
-      y: num(r.y, 0, 0, 500),
-      w,
-      h: num(r.h, 8, MIN_CELLS, 200),
-    });
-  }
+function cleanRect(r: Obj, type: CardType): Rect {
   const size = DEFAULT_SIZE[type];
   return {
     x: num(r.x, 0, -FAR_PX, FAR_PX),
@@ -578,55 +512,19 @@ function cleanComponents(raw: unknown): Component[] {
   ];
 }
 
-/** Where a card saved before version 4 had its content: some widgets ignored its vertical alignment. */
-function oldValign({ type, data, style }: Card): Align {
-  const { gapY, text } = style;
-  switch (type) {
-    case "calendar":
-    case "note":
-    case "todo":
-    case "progress":
-      return "start";
-    case "games":
-      if (data.look !== "spotlight") return "start";
-      return gapY === null ? "center" : text.valign;
-    case "weather":
-      return data.look === "scene" || gapY === null ? "start" : text.valign;
-    case "countdown":
-      return data.look === "list" ? "start" : text.valign;
-    case "focus":
-      return gapY === null ? "center" : text.valign;
-    case "cpu-ram":
-      return "center";
-    case "shortcut":
-      if (data.sites.length === 1)
-        return data.showTitle ? text.valign : "center";
-      if (data.look === "list") return "start";
-      return gapY === null ? "center" : text.valign;
-    default:
-      return text.valign;
-  }
-}
-
-function cleanCard(
-  raw: unknown,
-  components: Component[],
-  fromCells: FromCells,
-): Card | null {
+function cleanCard(raw: unknown, components: Component[]): Card | null {
   const r = obj(raw);
   const type = r.type as CardType;
   if (typeof type !== "string" || !Object.hasOwn(DEFAULT_DATA, type))
     return null;
   const component = components.find((c) => c.id === r.component);
   const style = cleanStyle(r.style);
-  // Written by toSaved. Cards saved before they could have parts of their own don't have it. "border" and "shadow" were the parts before there could be several.
-  const own = (Array.isArray(r.own) ? r.own : []).map((p) =>
-    p === "border" ? "borders" : p === "shadow" ? "shadows" : p,
-  );
+  // Written by toSaved.
+  const own: unknown[] = Array.isArray(r.own) ? r.own : [];
   return {
     id: isId(r.id) ? r.id : newId(),
     type,
-    ...reachable(cleanRect(r, type, fromCells)),
+    ...reachable(cleanRect(r, type)),
     component: component?.id ?? null,
     style: component
       ? takeParts(
@@ -692,66 +590,23 @@ export const toSaved = (doc: Doc): Doc => ({
   }),
 });
 
-/** The text color and the fill of new cards before there was a palette, which are now Auto. */
-const OLD_TEXT = LIGHT;
-const OLD_CARD = DEFAULT_PALETTE.card;
-
-/** Before version 5, a card without a component had its own colors. Those that new cards had become Auto, and the accent color, which only components keep now, follows the page. */
-const oldCardColors = (style: Style): Style => ({
-  ...style,
-  fills: style.fills.map((f) =>
-    f.type === "color" && f.color.toLowerCase() === OLD_CARD
-      ? { ...f, color: "" }
-      : f,
-  ),
-  text: {
-    ...style.text,
-    color: style.text.color.toLowerCase() === OLD_TEXT ? "" : style.text.color,
-    accent: "",
-  },
-});
-
-/** Before version 5, a component without an accent color left its widgets their own colors. It gets the page's default, or its text color where that would be hard to read. */
-function oldComponentColors(c: Component): Component {
-  const { text } = c.style;
-  if (BUILT_IN.includes(c) || text.accent) return c;
-  const accent = isDark(text.color) ? text.color : DEFAULT_PALETTE.accent;
-  return { ...c, style: { ...c.style, text: { ...text, accent } } };
-}
-
-/** Builds a valid Doc from any data. Returns null if it isn't a layout. `size`: the window, which a layout saved in cells is made to fill. */
-export function parseDoc(raw: unknown, size: Size): Doc | null {
+/** Builds a valid Doc from any data. Returns null if it isn't a layout of this version. */
+export function parseDoc(raw: unknown): Doc | null {
   const r = obj(raw);
-  const { version } = r;
-  if (
-    (version !== 2 && version !== 3 && version !== 4 && version !== 5) ||
-    !Array.isArray(r.cards)
-  )
-    return null;
-  const frame = cleanFrame(r.frame);
-  const fromCells = version === 2 ? cellsToPx(frame, size) : null;
-  const old = version !== 5;
-  const components = cleanComponents(r.components).map((c) =>
-    old ? oldComponentColors(c) : c,
-  );
+  if (r.version !== 5 || !Array.isArray(r.cards)) return null;
+  const components = cleanComponents(r.components);
   const seen = new Set<string>();
   const cards: Card[] = [];
   for (const item of r.cards.slice(0, 500)) {
-    const card = cleanCard(item, components, fromCells);
+    const card = cleanCard(item, components);
     if (!card) continue;
-    if (version !== 4 && old)
-      card.style = {
-        ...card.style,
-        text: { ...card.style.text, valign: oldValign(card) },
-      };
-    if (old && !card.component) card.style = oldCardColors(card.style);
     if (seen.has(card.id)) card.id = newId();
     seen.add(card.id);
     cards.push(card);
   }
   return {
     version: 5,
-    frame,
+    frame: cleanFrame(r.frame),
     palette: cleanPalette(r.palette),
     components,
     cards,

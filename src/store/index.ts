@@ -31,12 +31,11 @@ const keyOf = (id: string) => (id === FIRST_PAGE.id ? "canvas" : `page.${id}`);
 /** Goes with everything this tab saves, so it can ignore its own changes. */
 const rev = newId();
 
-/** The window, which older layouts were stretched over. A tab opened in the background may not have a size yet. */
+/** The window. A tab opened in the background may not have a size yet. */
 export const windowSize = () => ({
   W: innerWidth || screen.availWidth,
   H: innerHeight || screen.availHeight,
 });
-const parse = (raw: unknown) => parseDoc(raw, windowSize());
 
 let pages = [FIRST_PAGE];
 /** Id of the page this tab shows; `doc` is its layout. */
@@ -67,7 +66,7 @@ export async function init() {
     pages = parsePages(await platform.load(PAGES_KEY)) ?? pages;
     const last = platform.lastPage();
     page = (pages.find((p) => p.id === last) ?? pages[0]).id;
-    stored = parse(await platform.load(keyOf(page)));
+    stored = parseDoc(await platform.load(keyOf(page)));
   } catch (err) {
     console.error("Couldn't read the saved layout", err);
   }
@@ -80,7 +79,7 @@ export async function init() {
     if ((value as { rev?: string }).rev === rev) return;
     if (key === PAGES_KEY) return showPages(parsePages(value) ?? pages);
     if (key !== keyOf(page)) return;
-    const next = parse(value);
+    const next = parseDoc(value);
     if (!next) return;
     // While this tab is being edited, it takes priority.
     if (locked) {
@@ -120,7 +119,7 @@ async function removeUnusedImages() {
     list.map(({ id }) => platform.load(keyOf(id))),
   );
   // A page never changed isn't saved yet, and has no images.
-  const docs = saved.filter((raw) => raw !== undefined).map(parse);
+  const docs = saved.filter((raw) => raw !== undefined).map(parseDoc);
   if (docs.every((d) => d !== null)) await removeUnused(docs.flatMap(imageIds));
 }
 
@@ -231,7 +230,7 @@ export function setEditing(on: boolean) {
 export async function openPage(id: string) {
   const turn = ++opening;
   if (id === page) return;
-  const next = parse(await platform.load(keyOf(id))) ?? blankPage();
+  const next = parseDoc(await platform.load(keyOf(id))) ?? blankPage();
   await loadImages(next);
   // The background too, or the old page would fade into a dark one.
   await decodeImages(shownImageIds(next.frame.fills));

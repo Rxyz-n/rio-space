@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_FRAME, DEFAULT_SIZE, KEEP_PX } from "@/model/constants";
 import type { Frame, Rect } from "@/model/types";
 import { align, alignAt, distribute } from "./arrange";
-import { COLS, cellsToPx, ROWS } from "./cells";
 import { follow } from "./follow";
 import { dragGap, seamAt, seamBetween, seamsOf } from "./gap";
 import { dragPadding, paddingAt, sidesOf } from "./padding";
@@ -21,44 +20,6 @@ const frame = (patch: Partial<Frame>): Frame => ({
   ...patch,
 });
 const size = { W: 1440, H: 810 };
-
-describe("cells to px", () => {
-  const screens = [
-    [1440, 810],
-    [1920, 1080],
-    [2560, 1080],
-    [1024, 768],
-    [800, 1200],
-    [500, 300],
-  ];
-  const frames = [
-    frame({}),
-    frame({ padding: [0, 0, 0, 0], gapX: 0, gapY: 0 }),
-    frame({ padding: [10, 80, 30, 5], gapX: 24, gapY: 3 }),
-    frame({ gapX: 300, gapY: 300 }),
-  ];
-  it.each(screens)("%i×%i: fills everything inside the padding", (W, H) => {
-    for (const f of frames) {
-      const toPx = cellsToPx(f, { W, H });
-      const [t, r, b, l] = f.padding;
-      expect(toPx(rect(0, 0, COLS, ROWS))).toEqual(
-        rect(l, t, W - l - r, H - t - b),
-      );
-      const smallest = toPx(rect(5, 5, 3, 3));
-      expect(smallest.w).toBeGreaterThan(0);
-      expect(smallest.h).toBeGreaterThan(0);
-    }
-  });
-
-  it.each([0, 1, 8, 13, 40])("gap %ipx is kept between cards", (gap) => {
-    const toPx = cellsToPx(frame({ gapX: gap, gapY: gap }), size);
-    for (let x = 4; x < COLS - 8; x++) {
-      const a = toPx(rect(0, 0, x, 3));
-      const b = toPx(rect(x, 7, 8, 5));
-      expect(b.x - a.x - a.w).toBe(gap);
-    }
-  });
-});
 
 describe("scroll area", () => {
   const f = frame({ padding: [10, 20, 30, 40] });
@@ -351,13 +312,12 @@ describe("cards following the padding and the gap", () => {
   });
 
   it("stretches cards that fill the frame, keeping every gap and alignment", () => {
-    const cells = [
-      rect(0, 0, 10, 12),
-      rect(10, 0, 22, 12),
-      rect(32, 0, 16, 24),
-      rect(0, 12, 32, 12),
+    const full = [
+      rect(12, 12, 286, 387),
+      rect(310, 12, 642, 387),
+      rect(964, 12, 464, 786),
+      rect(12, 411, 940, 387),
     ];
-    const full = cells.map(cellsToPx(was, size));
     for (const patch of [
       { padding: [30, 40, 50, 60] },
       { gapX: 31, gapY: 0 },
