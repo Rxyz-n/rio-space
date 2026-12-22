@@ -9,7 +9,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "preact": "^11.3.0"
+    "preact": "^11.3.0",
+    "vanilla-colorful": "^0.7.2"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",

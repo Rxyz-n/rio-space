@@ -1,6 +1,6 @@
-/* Fields inside a FieldGroup share its box: no border, corners or focus ring of their own. */
+/* Fields inside a FieldGroup share its box: no border, corners or focus ring of their own. Not those in a popover opened from it, like the color picker. */
 .field-group {
-  :is(.field, select) {
+  :is(.field, select):not(:where([popover] *)) {
     border: 0;
     border-radius: 0;
     box-shadow: none;
@@ -8,11 +8,11 @@
       background: transparent;
     }
   }
-  select {
+  select:not(:where([popover] *)) {
     width: 100%;
   }
   /* Drawn inside, or the group's edge would cut it off. */
-  :is(select, .flex > button):focus-visible {
+  :is(select, .flex > button):not(:where([popover] *)):focus-visible {
     outline-offset: -2px;
   }
 }
@@ -89,5 +89,43 @@ body:has(.panel.editing) .selection {
   span {
     /* biome-ignore lint/complexity/noImportantStyles: they are inline styles */
     all: unset !important;
+  }
+}
+
+/* vanilla-colorful's color picker, laid out like Figma: the square, then two thin bars with room on their left for the eyedropper. Its own look has pure white and black, replaced here. */
+hex-alpha-color-picker {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  row-gap: 10px;
+  width: 100%;
+  height: auto;
+  &::part(saturation) {
+    grid-column: 1 / -1;
+    height: 168px;
+    border: 0;
+    border-radius: 6px;
+    box-shadow: inset 0 0 0 1px rgb(236 238 242 / 0.08);
+  }
+  &::part(hue),
+  &::part(alpha) {
+    grid-column: 2;
+    flex: none;
+    height: 10px;
+    border-radius: 5px;
+  }
+  &::part(alpha) {
+    margin-bottom: 2px;
+    background-color: #d4d6dc;
+  }
+  &::part(saturation-pointer),
+  &::part(hue-pointer),
+  &::part(alpha-pointer) {
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--color-ink);
+    background: var(--color-ink);
+    box-shadow:
+      0 0 0 1px rgb(17 18 21 / 0.35),
+      0 1px 3px rgb(17 18 21 / 0.4);
   }
 }

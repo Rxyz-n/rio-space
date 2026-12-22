@@ -1,4 +1,3 @@
-import { ColorField } from "@/components/ui/color-field";
 import { FieldGroup } from "@/components/ui/field-group";
 import { IconButton } from "@/components/ui/icon-button";
 import { NumberField } from "@/components/ui/number-field";
@@ -6,6 +5,7 @@ import { Select } from "@/components/ui/select";
 import { BORDER_EDGES, BORDER_LOOKS, BORDER_PLACES } from "@/model/constants";
 import type { Border } from "@/model/types";
 import { CARD_SIDE } from "@/services/images";
+import { ColorField } from "./color-field";
 import { ImageField } from "./image-field";
 import { StopsField } from "./stops-field";
 

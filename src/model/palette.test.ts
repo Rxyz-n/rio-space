@@ -19,6 +19,14 @@ describe("withPalette", () => {
     });
   });
 
+  it("a see-through Card color goes into the fill's opacity", () => {
+    const style = withPalette(
+      { ...CARD_STYLE, fills: [solid("", 80)] },
+      { ...palette, card: "#30202080" },
+    );
+    expect(style.fills).toEqual([solid("#302020", 40)]);
+  });
+
   it("keeps the card's own colors", () => {
     const own = { color: DARK, secondary: "#556677", accent: "#e5243b" };
     const style = { ...CARD_STYLE, text: { ...CARD_STYLE.text, ...own } };

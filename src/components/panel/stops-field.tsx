@@ -1,11 +1,12 @@
 import { useRef, useState } from "preact/hooks";
 
-import { ColorField } from "@/components/ui/color-field";
 import { IconButton } from "@/components/ui/icon-button";
 import { NumberField } from "@/components/ui/number-field";
 import { MAX_STOPS } from "@/model/constants";
 import { addStop } from "@/model/gradient";
 import type { Stop } from "@/model/types";
+import { colorAndOpacity } from "@/utils/color";
+import { ColorField } from "./color-field";
 import { GradientBar } from "./gradient-bar";
 
 interface Props {
@@ -38,14 +39,9 @@ export function StopsField({ stops, onChange }: Props) {
       <ColorField
         label="Gradient color"
         value={stop.color}
-        onChange={(color) => setStop(index, { color }, "color")}
-      />
-      <NumberField
-        tag="%"
-        label="Color opacity"
-        max={100}
-        value={stop.opacity}
-        onChange={(opacity) => setStop(index, { opacity }, "opacity")}
+        opacity={stop.opacity}
+        onOpacity={(opacity) => setStop(index, { opacity }, "opacity")}
+        onChange={(c) => setStop(index, colorAndOpacity(c), "color")}
       />
       <NumberField
         tag="Pos %"
@@ -54,7 +50,7 @@ export function StopsField({ stops, onChange }: Props) {
         value={stop.at}
         onChange={(at) => setStop(index, { at }, "at")}
       />
-      <div class="flex justify-end">
+      <div class="col-span-2 flex justify-end">
         {stops.length < MAX_STOPS && (
           <IconButton
             icon="plus"

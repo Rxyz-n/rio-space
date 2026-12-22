@@ -1,10 +1,11 @@
-import { ColorField } from "@/components/ui/color-field";
 import { FieldGroup } from "@/components/ui/field-group";
 import { IconButton } from "@/components/ui/icon-button";
 import { NumberField } from "@/components/ui/number-field";
 import { Select } from "@/components/ui/select";
 import { DEFAULT_BEVEL, DEFAULT_SHADOW, SHADOW_TYPES } from "@/model/constants";
 import type { Shadow } from "@/model/types";
+import { colorAndOpacity } from "@/utils/color";
+import { ColorField } from "./color-field";
 
 /** Drop and inner shadows keep their numbers when switched; a bevel has its own. Hidden stays hidden. */
 const convert = (s: Shadow, type: Shadow["type"]): Shadow =>
@@ -92,20 +93,16 @@ export function ShadowItem({
           </>
         ) : (
           <>
-            <NumberField
-              tag="%"
-              label="Shadow opacity"
-              min={1}
-              max={100}
-              value={shadow.opacity}
-              onChange={(opacity) =>
-                onChange({ ...shadow, opacity }, "opacity")
-              }
-            />
             <ColorField
               label="Shadow color"
               value={shadow.color}
-              onChange={(color) => onChange({ ...shadow, color }, "color")}
+              opacity={shadow.opacity}
+              onOpacity={(opacity) =>
+                onChange({ ...shadow, opacity }, "opacity")
+              }
+              onChange={(c) =>
+                onChange({ ...shadow, ...colorAndOpacity(c) }, "color")
+              }
             />
             <NumberField
               tag="X"

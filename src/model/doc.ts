@@ -88,8 +88,9 @@ const num = (v: unknown, def: number, min: number, max: number) =>
 const int = (v: unknown, def: number, min: number, max: number) =>
   Math.round(num(v, def, min, max));
 const percent = (v: unknown, def: number) => num(v, def, 0, 100);
+/** "#rrggbb", or "#rrggbbaa" when see-through. */
 const color = (v: unknown, def: string) =>
-  typeof v === "string" && /^#[\da-f]{6}$/i.test(v) ? v : def;
+  typeof v === "string" && /^#[\da-f]{6}([\da-f]{2})?$/i.test(v) ? v : def;
 /** A color that can be Auto, saved as "". */
 const autoColor = (v: unknown, def: string) => (v === "" ? "" : color(v, def));
 /** `options`: a record, so TypeScript reports an option that is missing here. */
@@ -223,7 +224,7 @@ function cleanShadow(raw: unknown): Shadow {
     y: num(r.y, def.y, -200, 200),
     blur: num(r.blur, def.blur, 0, 200),
     color: color(r.color, def.color),
-    opacity: num(r.opacity, def.opacity, 1, 100),
+    opacity: percent(r.opacity, def.opacity),
     visible: r.visible !== false,
   };
 }

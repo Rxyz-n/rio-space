@@ -377,12 +377,12 @@ describe("pages", () => {
     const first = tab.getPage();
     tab.write(paint("#112233"));
     await settle();
-    expect(background(first)).toContain("#112233ff");
+    expect(background(first)).toContain("#112233");
 
     await tab.createPage("Work", paint("#445566")(build()));
     const work = tab.getPage();
-    expect(background(work)).toContain("#445566ff");
-    expect(background(first)).toContain("#112233ff");
+    expect(background(work)).toContain("#445566");
+    expect(background(first)).toContain("#112233");
 
     tab.write(() => withImage("work-image"));
     await settle();

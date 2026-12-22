@@ -1,4 +1,3 @@
-import { ColorField } from "@/components/ui/color-field";
 import { FieldGroup } from "@/components/ui/field-group";
 import { IconButton } from "@/components/ui/icon-button";
 import { NumberField } from "@/components/ui/number-field";
@@ -14,6 +13,8 @@ import {
 import type { Fill } from "@/model/types";
 import { CARD_SIDE } from "@/services/images";
 import { clsx } from "@/utils";
+import { colorAndOpacity } from "@/utils/color";
+import { ColorField } from "./color-field";
 import { GradientField } from "./gradient-field";
 import { ImageField } from "./image-field";
 
@@ -27,12 +28,14 @@ const TYPES: Record<Fill["type"], string> = {
 /** `auto`: the color an Auto solid fill shows. */
 const convert = (f: Fill, type: Fill["type"], auto = DARK): Fill => {
   const { opacity, visible } = f;
-  const color =
+  // Without a pattern's own opacity: solid fills and gradients keep theirs apart.
+  const color = (
     f.type === "color" || f.type === "pattern"
       ? f.color || auto
       : f.type === "gradient"
         ? f.stops[0].color
-        : DARK;
+        : DARK
+  ).slice(0, 7);
   if (type === "color") return { type, color, opacity, visible };
   if (type === "pattern")
     return { type, pattern: "dots", color, scale: 100, opacity, visible };
@@ -212,26 +215,35 @@ export function FillItem({
             />
           </>
         ) : fill.type === "color" ? (
-          <ColorField
-            label={auto ? "Fill color; clear it for Auto" : "Fill color"}
-            value={fill.color || auto || DARK}
-            auto={!fill.color}
-            onAuto={auto ? () => onChange({ ...fill, color: "" }) : undefined}
-            onChange={(color) => onChange({ ...fill, color }, "color")}
-          />
+          // Its opacity is the fill's: no field of its own.
+          <div class="col-span-2">
+            <ColorField
+              label={auto ? "Fill color; clear it for Auto" : "Fill color"}
+              value={fill.color || auto || DARK}
+              opacity={fill.opacity}
+              onOpacity={(opacity) => onChange({ ...fill, opacity }, "opacity")}
+              auto={!fill.color}
+              onAuto={auto ? () => onChange({ ...fill, color: "" }) : undefined}
+              onChange={(c) =>
+                onChange({ ...fill, ...colorAndOpacity(c) }, "color")
+              }
+            />
+          </div>
         ) : (
           <GradientField fill={fill} onChange={onChange} />
         )}
-        {/* Alone in its row for a gradient, which also has an opacity per color: so spell out which one this is. */}
-        <div class={clsx(fill.type === "gradient" && "col-span-2")}>
-          <NumberField
-            tag={fill.type === "gradient" ? "Fill %" : "%"}
-            label="Opacity"
-            max={100}
-            value={fill.opacity}
-            onChange={(opacity) => onChange({ ...fill, opacity }, "opacity")}
-          />
-        </div>
+        {fill.type !== "color" && (
+          // Alone in its row for a gradient. Gradient and pattern colors have an opacity too: so spell out which one this is.
+          <div class={clsx(fill.type === "gradient" && "col-span-2")}>
+            <NumberField
+              tag={fill.type === "image" ? "%" : "Fill %"}
+              label="Opacity"
+              max={100}
+              value={fill.opacity}
+              onChange={(opacity) => onChange({ ...fill, opacity }, "opacity")}
+            />
+          </div>
+        )}
       </div>
     </FieldGroup>
   );

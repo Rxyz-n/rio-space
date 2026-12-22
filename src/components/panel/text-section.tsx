@@ -1,5 +1,4 @@
 import { Checkbox } from "@/components/ui/checkbox";
-import { ColorField } from "@/components/ui/color-field";
 import { FieldGrid } from "@/components/ui/field-grid";
 import type { IconName } from "@/components/ui/icon";
 import { Icon } from "@/components/ui/icon";
@@ -10,6 +9,8 @@ import { Select } from "@/components/ui/select";
 import { useFonts } from "@/hooks/use-fonts";
 import { LED_FONT, MAX_OUTLINE } from "@/model/constants";
 import type { Align, Style } from "@/model/types";
+import { withAlpha } from "@/utils/color";
+import { ColorField } from "./color-field";
 
 const FONTS = [
   "Segoe UI",
@@ -102,8 +103,8 @@ export function TextSection({
             />
             <ColorField
               label="Secondary text color, for what is beside the main text; clear it for Auto"
-              // "" shows the text color at 70%, which a color field can't show.
-              value={shown.secondary || shown.color}
+              // "": the text color at 70% of its opacity.
+              value={shown.secondary || withAlpha(shown.color, 70)}
               auto={!text.secondary}
               onAuto={() => onChange({ secondary: "" })}
               onChange={(secondary) => onChange({ secondary }, "secondary")}

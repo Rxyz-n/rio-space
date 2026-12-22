@@ -261,6 +261,10 @@ describe("parseDoc", () => {
     });
     const own = { color: "#112233", secondary: "#445566", accent: "#3ddc97" };
     expect(read(own)).toMatchObject(own);
+    // See-through: with two alpha digits.
+    const seeThrough = { color: "#112233b3", outlineColor: "#11121500" };
+    expect(read(seeThrough)).toMatchObject(seeThrough);
+    expect(read({ color: "#1122334" }).color).toBe(DEFAULT_STYLE.text.color);
     expect(
       read({ color: "red", secondary: "red", accent: "red" }),
     ).toMatchObject({
@@ -752,7 +756,7 @@ describe("parseDoc", () => {
         { ...inner, type: "glow", opacity: 0, blur: -1 },
         { type: "bevel", size: "x", light: "pink" },
       ]),
-    ).toEqual([{ ...inner, type: "drop", opacity: 1, blur: 0 }, DEFAULT_BEVEL]);
+    ).toEqual([{ ...inner, type: "drop", opacity: 0, blur: 0 }, DEFAULT_BEVEL]);
   });
 
   it("keeps the image of a border, even while the border has another look", () => {

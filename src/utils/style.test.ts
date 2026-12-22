@@ -47,7 +47,7 @@ describe("fillsCss", () => {
       visible: true,
     };
     expect(fillsCss([solid("#112233"), gradient])).toBe(
-      "linear-gradient(90deg, #aabbcc33 0%, #ddeeff66 100%), linear-gradient(#112233ff 0 0)",
+      "linear-gradient(90deg, #aabbcc33 0%, #ddeeff66 100%), linear-gradient(#112233 0 0)",
     );
   });
   it("is empty when an image shows, or nothing does", () => {
@@ -56,7 +56,7 @@ describe("fillsCss", () => {
     expect(fillsCss([])).toBe("");
   });
   it("skips hidden images and those not chosen yet", () => {
-    const css = "linear-gradient(#112233ff 0 0)";
+    const css = "linear-gradient(#112233 0 0)";
     expect(fillsCss([solid("#112233"), { ...image, visible: false }])).toBe(
       css,
     );
@@ -132,7 +132,7 @@ describe("patternCss", () => {
 
   it("scales the drawing", () => {
     expect(patternCss({ ...dots, scale: 200 })).toBe(
-      "radial-gradient(circle, #112233ff 0 2.2px, transparent 3.2px) 0 0 / 10px 10px, radial-gradient(circle, #112233ff 0 2.2px, transparent 3.2px) 5px 5px / 10px 10px",
+      "radial-gradient(circle, #112233 0 2.2px, transparent 3.2px) 0 0 / 10px 10px, radial-gradient(circle, #112233 0 2.2px, transparent 3.2px) 5px 5px / 10px 10px",
     );
     expect(patternCss({ ...dots, pattern: "grain", scale: 50 })).toMatch(
       /^url\("data:image\/svg\+xml,.+"\) 0 0 \/ 120px 120px$/,
@@ -143,7 +143,7 @@ describe("patternCss", () => {
     expect(
       fillsCss([solid("#445566"), { ...dots, pattern: "scan", opacity: 20 }]),
     ).toBe(
-      "repeating-linear-gradient(#11223333 0 1px, transparent 1px 3px), linear-gradient(#445566ff 0 0)",
+      "repeating-linear-gradient(#11223333 0 1px, transparent 1px 3px), linear-gradient(#445566 0 0)",
     );
   });
 });
@@ -240,7 +240,7 @@ describe("cardCss", () => {
       shadows: [drop(2, 40), DEFAULT_BEVEL, drop(8, 100)],
     };
     expect(cardCss(style).boxShadow).toBe(
-      `0px 8px 24px ${DARK}ff, 0px 2px 24px ${DARK}66`,
+      `0px 8px 24px ${DARK}, 0px 2px 24px ${DARK}66`,
     );
     expect(cardCss({ ...style, shadows: [DEFAULT_BEVEL] }).boxShadow).toBe(
       "none",

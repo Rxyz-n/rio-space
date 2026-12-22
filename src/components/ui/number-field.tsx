@@ -1,9 +1,9 @@
-import type { ComponentChildren, TargetedPointerEvent } from "preact";
+import type { ComponentChildren } from "preact";
 
 import { clamp } from "@/utils";
 import { FieldBox } from "./field-box";
 import { FieldInput } from "./field-input";
-import { trackPointer } from "./track-pointer";
+import { arrowStep, scrub } from "./nudge";
 
 interface Props {
   /** Full name, for screen readers and the tooltip. */
@@ -32,22 +32,11 @@ export function NumberField({
 }: Props) {
   const saved = auto ? "Auto" : String(Math.round(value));
   const toRange = (n: number) => clamp(Math.round(n), min, max);
-  const scrub = (e: TargetedPointerEvent<HTMLElement>) => {
-    if (e.button !== 0) return;
-    e.preventDefault();
-    let last = value;
-    trackPointer(e, (ev) => {
-      const next = toRange(value + ev.clientX - e.clientX);
-      if (next === last) return;
-      last = next;
-      onChange(next);
-    });
-  };
   return (
     <FieldBox label={label}>
       <span
         class="scrub flex flex-none items-center cursor-ew-resize touch-none self-stretch px-2 leading-[26px] text-dim select-none"
-        onPointerDown={scrub}
+        onPointerDown={(e) => scrub(e, value, toRange, onChange)}
       >
         {tag}
       </span>
@@ -65,16 +54,10 @@ export function NumberField({
           text === "Auto" ? onAuto!() : onChange(Number(text))
         }
         onKeyDown={(e) => {
-          const dir = { ArrowUp: 1, ArrowDown: -1 }[e.key];
-          if (!dir) return;
-          e.preventDefault();
-          const next = toRange(
-            (auto ? value : parseFloat(e.currentTarget.value) || 0) +
-              dir * (e.shiftKey ? 10 : 1),
-          );
-          e.currentTarget.value = String(next);
+          const from = auto ? value : parseFloat(e.currentTarget.value) || 0;
+          const next = arrowStep(e, from, toRange);
           // Already at the limit: nothing to undo.
-          if (next !== value) onChange(next);
+          if (next !== null && next !== value) onChange(next);
         }}
       />
     </FieldBox>

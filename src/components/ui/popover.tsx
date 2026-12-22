@@ -17,6 +17,8 @@ interface Props {
   pressed?: boolean;
   /** Layout classes for the inside. */
   class: string;
+  /** Opens beside the floating box the button is in (the properties panel, another popover), level with the button's field, instead of under or above the button. */
+  beside?: boolean;
   onOpen?: () => void;
   /** Receives a function that closes the popover. */
   children: (close: () => void) => ComponentChildren;
@@ -29,6 +31,7 @@ export function Popover({
   triggerClass,
   pressed,
   class: inner,
+  beside,
   onOpen,
   children,
 }: Props) {
@@ -75,13 +78,29 @@ export function Popover({
           if (e.newState !== "open") return;
           const r = button.current!.getBoundingClientRect();
           const { style } = e.currentTarget;
-          const below = r.top < innerHeight / 2;
-          const toRight = r.left < innerWidth / 2;
-          style.top = below ? `${r.bottom + GAP}px` : "auto";
-          style.bottom = below ? "auto" : `${innerHeight - r.top + GAP}px`;
-          style.left = toRight ? `${r.left}px` : "auto";
-          style.right = toRight ? "auto" : `${innerWidth - r.right}px`;
-          style.transformOrigin = `${below ? "top" : "bottom"} ${toRight ? "left" : "right"}`;
+          if (beside) {
+            const host =
+              button.current!.closest(".panel")?.getBoundingClientRect() ?? r;
+            const top =
+              button.current!.closest(".field")?.getBoundingClientRect().top ??
+              r.top;
+            const toLeft = host.left > innerWidth - host.right;
+            style.top = `${top}px`;
+            style.bottom = "auto";
+            style.left = toLeft ? "auto" : `${host.right + GAP}px`;
+            style.right = toLeft ? `${innerWidth - host.left + GAP}px` : "auto";
+            // 100% is its own height: it moves up only as far as it needs to fit.
+            style.translate = `0 min(0px, 100vh - ${GAP}px - ${top}px - 100%)`;
+            style.transformOrigin = `top ${toLeft ? "right" : "left"}`;
+          } else {
+            const below = r.top < innerHeight / 2;
+            const toRight = r.left < innerWidth / 2;
+            style.top = below ? `${r.bottom + GAP}px` : "auto";
+            style.bottom = below ? "auto" : `${innerHeight - r.top + GAP}px`;
+            style.left = toRight ? `${r.left}px` : "auto";
+            style.right = toRight ? "auto" : `${innerWidth - r.right}px`;
+            style.transformOrigin = `${below ? "top" : "bottom"} ${toRight ? "left" : "right"}`;
+          }
           onOpen?.();
         }}
       >

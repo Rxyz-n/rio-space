@@ -1,12 +1,10 @@
 import { useState } from "preact/hooks";
 
-import { ColorField } from "@/components/ui/color-field";
 import { FieldGrid } from "@/components/ui/field-grid";
 import { FieldGroup } from "@/components/ui/field-group";
 import { IconButton } from "@/components/ui/icon-button";
 import { NumberField } from "@/components/ui/number-field";
 import { Select } from "@/components/ui/select";
-import { Separator } from "@/components/ui/separator";
 import { TextField } from "@/components/ui/text-field";
 import {
   MARQUEE_DIRECTIONS,
@@ -18,6 +16,7 @@ import {
 import type { CardData, MarqueePhrase, Style } from "@/model/types";
 import { setData } from "@/store/actions";
 import { clsx, newId } from "@/utils";
+import { ColorField } from "./color-field";
 
 interface Props {
   id: string;
@@ -107,51 +106,51 @@ export function MarqueeFields({ id, data, text }: Props) {
         </ul>
       )}
       {phrase ? (
-        <>
-          {/* Keyed so a text being typed doesn't carry over to another phrase. */}
-          <FieldGroup key={phrase.id}>
-            <div class="flex items-center">
-              <span class="mr-auto px-2">Phrase {at + 1}</span>
-              <IconButton
-                icon="up"
-                label="Show phrase earlier"
-                disabled={at === 0}
-                onClick={() => move(-1)}
-              />
-              <IconButton
-                icon="down"
-                label="Show phrase later"
-                disabled={at === phrases.length - 1}
-                onClick={() => move(1)}
-              />
-              <IconButton
-                icon="minus"
-                label="Delete phrase"
-                onClick={() => {
-                  const rest = phrases.toSpliced(at, 1);
-                  set({ phrases: rest });
-                  setEdited((rest[at] ?? rest.at(-1))?.id ?? "");
-                }}
+        // Keyed so a text being typed doesn't carry over to another phrase.
+        <FieldGroup key={phrase.id}>
+          <div class="flex items-center">
+            <span class="mr-auto px-2">Phrase {at + 1}</span>
+            <IconButton
+              icon="up"
+              label="Show phrase earlier"
+              disabled={at === 0}
+              onClick={() => move(-1)}
+            />
+            <IconButton
+              icon="down"
+              label="Show phrase later"
+              disabled={at === phrases.length - 1}
+              onClick={() => move(1)}
+            />
+            <IconButton
+              icon="minus"
+              label="Delete phrase"
+              onClick={() => {
+                const rest = phrases.toSpliced(at, 1);
+                set({ phrases: rest });
+                setEdited((rest[at] ?? rest.at(-1))?.id ?? "");
+              }}
+            />
+          </div>
+          <div class="field-cells">
+            <div class="col-span-2">
+              <TextField
+                tag="Text"
+                label="Text"
+                value={phrase.text}
+                placeholder="Words to show"
+                onChange={(text) => change({ text })}
               />
             </div>
-            <Separator />
-            <TextField
-              tag="Text"
-              label="Text"
-              value={phrase.text}
-              placeholder="Words to show"
-              onChange={(text) => change({ text })}
-            />
-          </FieldGroup>
-          <ColorField
-            label="Color of the words; clear it for the card's text color"
-            value={phrase.color || text.color}
-            auto={!phrase.color}
-            onAuto={() => change({ color: "" })}
-            onChange={(color) => change({ color }, "color")}
-          />
-          {/* The outline and its color, side by side. */}
-          <FieldGrid>
+            <div class="col-span-2">
+              <ColorField
+                label="Color of the words; clear it for the card's text color"
+                value={phrase.color || text.color}
+                auto={!phrase.color}
+                onAuto={() => change({ color: "" })}
+                onChange={(color) => change({ color }, "color")}
+              />
+            </div>
             <NumberField
               tag="Outline"
               label="Outline: px around the letters; clear it for the card's"
@@ -170,8 +169,8 @@ export function MarqueeFields({ id, data, text }: Props) {
                 change({ outlineColor }, "outlineColor")
               }
             />
-          </FieldGrid>
-        </>
+          </div>
+        </FieldGroup>
       ) : (
         phrases.length > 0 && (
           <p class="m-0 text-dim">Click a phrase to edit it.</p>

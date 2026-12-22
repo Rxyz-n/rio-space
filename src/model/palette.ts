@@ -1,3 +1,4 @@
+import { splitAlpha } from "@/utils/color";
 import type { Palette, Style } from "./types";
 
 /**
@@ -6,10 +7,18 @@ import type { Palette, Style } from "./types";
  */
 export function withPalette(style: Style, palette: Palette): Style {
   const { color, secondary, accent } = style.text;
+  // A fill keeps its color's opacity apart: a see-through Card color goes into it.
+  const card = splitAlpha(palette.card);
   return {
     ...style,
     fills: style.fills.map((f) =>
-      f.type === "color" && !f.color ? { ...f, color: palette.card } : f,
+      f.type === "color" && !f.color
+        ? {
+            ...f,
+            color: card.hex,
+            opacity: Math.round((f.opacity * card.alpha) / 100),
+          }
+        : f,
     ),
     text: {
       ...style.text,
