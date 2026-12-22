@@ -18,7 +18,7 @@ import type { CardData, CardOf, Task, TodoFilter } from "@/model/types";
 import { write } from "@/store";
 import { clsx, newId } from "@/utils";
 import { AddBox, DeleteButton, ItemEditor, ScrollList } from "./list-parts";
-import { ALERT, ONE_LINE, SECONDARY, WARNING } from "./styles";
+import { ALERT, ONE_LINE, SECONDARY, TRIMMED, WARNING } from "./styles";
 
 const PRIORITY_COLOR = { 1: ALERT, 2: WARNING, 3: "card-accent" };
 const TONE = {
@@ -89,13 +89,19 @@ export function Todo({ card }: Props) {
             tone ? "bg-(--tone)/22 text-(--tone)" : SECONDARY,
           )}
         >
-          <small class="text-[0.55em] font-bold tracking-[0.08em] opacity-75">
+          <small
+            class={clsx(
+              "text-[0.55em] font-bold tracking-[0.08em] opacity-75",
+              TRIMMED,
+            )}
+          >
             {due ? MONTH.format(toDate(due)).toUpperCase() : "NO"}
           </small>
           <b
             class={clsx(
               "mt-[0.12em] tabular-nums",
               due ? "text-[1.05em]" : "text-[0.9em]",
+              TRIMMED,
             )}
           >
             {due ? toDate(due).getDate() : "—"}
@@ -113,7 +119,7 @@ export function Todo({ card }: Props) {
               }}
             />
           ) : (
-            <span class="min-w-0 flex-1">
+            <span class={clsx("min-w-0 flex-1", TRIMMED)}>
               {priority > 0 && !done && (
                 <span
                   class={clsx(
@@ -204,7 +210,7 @@ export function Todo({ card }: Props) {
       <ScrollList class="flex min-h-0 flex-col [--in:4px] empty:hidden gap-[var(--gy,0.45em)]">
         {shown.map(ticket)}
         {!shown.length && tasks.length > 0 && (
-          <li class={SECONDARY}>No tasks here</li>
+          <li class={clsx(SECONDARY, TRIMMED)}>No tasks here</li>
         )}
       </ScrollList>
     </div>

@@ -240,6 +240,8 @@ export function cardCss(
     "--card-accent": text.accent,
     "--on-card-accent": isDark(text.accent) ? LIGHT : DARK,
     "--lh": text.lineHeight / 100,
+    // Missing while off: see TRIMMED.
+    ...(text.trim && { "--trim": "trim-both cap alphabetic" }),
     "--ax": FLEX[text.align],
     "--ay": FLEX[text.valign],
   };

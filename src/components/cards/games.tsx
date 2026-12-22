@@ -12,7 +12,7 @@ import type { CardOf } from "@/model/types";
 import { clsx } from "@/utils";
 import { ScrollList } from "./list-parts";
 import { ACTION, BUTTON, Message } from "./message";
-import { SECONDARY, WARNING } from "./styles";
+import { ONE_LINE, SECONDARY, TRIMMED, WARNING } from "./styles";
 
 /** Days left from which a game stands out. */
 const SOON = 2;
@@ -77,7 +77,7 @@ interface LookProps {
 
 /** The smallest cards have no room for the pictures, nor narrow ones for the shop and the price. */
 const List = ({ games }: LookProps) => (
-  <ScrollList class="flex h-full flex-col [justify-content:safe_var(--ay)] gap-[var(--gy,1.2em)] [@container(width<17em)]:gap-[var(--gy,0.85em)]">
+  <ScrollList class="flex h-[calc(100%+2*var(--in))] flex-col [--in:4px] [justify-content:safe_var(--ay)] gap-[var(--gy,1.2em)] [@container(width<17em)]:gap-[var(--gy,0.85em)]">
     {games.map((game) => (
       <li key={game.id} class="flex-none">
         <GameLink
@@ -85,13 +85,16 @@ const List = ({ games }: LookProps) => (
           class="grid grid-cols-[6.4em_minmax(0,1fr)_auto] items-center gap-[var(--gx,0.7em)] [@container(width<17em)]:grid-cols-[4.3em_minmax(0,1fr)] [@container(width<7.4em)]:grid-cols-1"
         >
           <Art image={game.image} class="[@container(width<7.4em)]:hidden" />
-          <span class="min-w-0 text-start">
+          <span class={clsx("min-w-0 text-start", TRIMMED)}>
             <Title game={game} class="[@container(width<17em)]:text-[0.9em]" />
             <About game={game} shop="[@container(width<17em)]:hidden" />
           </span>
           <Price
             game={game}
-            class="text-[0.83em] [@container(width<17em)]:hidden"
+            class={clsx(
+              "text-[0.83em] [@container(width<17em)]:hidden",
+              TRIMMED,
+            )}
           />
         </GameLink>
       </li>
@@ -100,7 +103,7 @@ const List = ({ games }: LookProps) => (
 );
 
 const Covers = ({ games }: LookProps) => (
-  <ScrollList class="grid h-full grid-cols-[repeat(auto-fill,minmax(min(7.4em,100%),1fr))] [align-content:safe_var(--ay)] gap-x-[var(--gx,0.8em)] gap-y-[var(--gy,0.85em)]">
+  <ScrollList class="grid h-[calc(100%+2*var(--in))] [--in:4px] grid-cols-[repeat(auto-fill,minmax(min(7.4em,100%),1fr))] [align-content:safe_var(--ay)] gap-x-[var(--gx,0.8em)] gap-y-[var(--gy,0.85em)]">
     {games.map((game) => (
       <li key={game.id} class="min-w-0">
         <GameLink game={game} class="block">
@@ -109,8 +112,10 @@ const Covers = ({ games }: LookProps) => (
             image={game.image}
             class="mb-[0.35em] max-h-[calc(100cqh-2.8em*var(--lh))] [@container(height<5.4em)]:hidden"
           />
-          <Title game={game} class="text-[0.93em]" />
-          <About game={game} shop="hidden" />
+          <span class={clsx("block", TRIMMED)}>
+            <Title game={game} class="text-[0.93em]" />
+            <About game={game} shop="hidden" />
+          </span>
         </GameLink>
       </li>
     ))}
@@ -164,6 +169,7 @@ function Spotlight({ games, together }: SpotlightProps) {
           key={turn}
           class={clsx(
             "min-w-0 flex-none [@container(height<10em)_and_(width>=17em)]:flex-1",
+            TRIMMED,
             // Not when the page opens: only once an arrow is pressed.
             step !== 0 &&
               "transition-[opacity,translate] duration-200 ease-out starting:opacity-0",
@@ -206,6 +212,7 @@ function Spotlight({ games, together }: SpotlightProps) {
                 class={clsx(
                   "mr-[0.3em] text-[0.83em] whitespace-nowrap tabular-nums [@container(width<15em)]:hidden",
                   SECONDARY,
+                  TRIMMED,
                 )}
               >
                 {at + 1} / {games.length}
@@ -266,7 +273,7 @@ interface PartProps {
 }
 
 const Title = ({ game, class: size }: PartProps) => (
-  <span class={clsx("block truncate group-hover:underline", size)}>
+  <span class={clsx("block group-hover:underline", ONE_LINE, size)}>
     {game.title}
   </span>
 );
@@ -284,7 +291,7 @@ interface AboutProps {
 
 /** The days left come first, so a narrow card doesn't cut them off. */
 const About = ({ game, shop, children }: AboutProps) => (
-  <span class="block truncate text-[0.83em]">
+  <span class={clsx("block text-[0.83em]", ONE_LINE)}>
     <span
       class={game.days <= SOON ? clsx(WARNING, "font-semibold") : SECONDARY}
     >

@@ -9,6 +9,8 @@ export const ONE_LINE = "overflow-x-clip text-ellipsis whitespace-nowrap";
 
 /** Cuts a box to its letters: no room above the capitals and below the baseline. Chrome 133+; older versions keep the room. */
 export const TRIM = "[text-box:trim-both_cap_alphabetic]";
+/** Like TRIM, when the card's Vertical trim is on: see cardCss. For widgets whose text is in parts that don't know the card. */
+export const TRIMMED = "[text-box:var(--trim)]";
 /** Only above the first line, when another line follows. */
 export const TRIM_START = "[text-box:trim-start_cap_alphabetic]";
 /** Only below the last line. */

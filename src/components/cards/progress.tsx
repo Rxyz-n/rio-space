@@ -15,7 +15,7 @@ import { write } from "@/store";
 import { clsx, newId } from "@/utils";
 import { AddBox, DeleteButton, ItemEditor, ScrollList } from "./list-parts";
 import { BUTTON } from "./message";
-import { SECONDARY } from "./styles";
+import { ONE_LINE, SECONDARY, TRIMMED } from "./styles";
 
 /** With more episodes than this, blocks would be too thin to count: a bar is shown instead. */
 const MAX_BLOCKS = 30;
@@ -121,7 +121,7 @@ export function Progress({ card }: Props) {
       ) : (
         <div class="flex size-full flex-col [justify-content:safe_var(--ay)] gap-[var(--gy,0.75em)]">
           {addBox}
-          <ScrollList class="flex min-h-0 flex-col empty:hidden gap-[var(--gy,0.8em)]">
+          <ScrollList class="flex min-h-0 flex-col [--in:4px] empty:hidden gap-[var(--gy,0.8em)]">
             {sorted.map((item) => (
               <Row key={item.id} item={item} actions={actions} />
             ))}
@@ -209,7 +209,9 @@ const TitleLine = ({
         type="button"
         class={clsx(
           TITLE_BUTTON,
-          "min-w-0 flex-1 truncate",
+          "min-w-0 flex-1",
+          ONE_LINE,
+          TRIMMED,
           isFinished(item) && DONE,
           extra,
         )}
@@ -234,6 +236,7 @@ const Count = ({ item }: CountProps) => (
   <span
     class={clsx(
       "text-[0.9em] whitespace-nowrap tabular-nums",
+      TRIMMED,
       isFinished(item) && "opacity-50",
     )}
   >
@@ -324,8 +327,10 @@ function UpNext({ item, others, actions, onPick, children }: UpNextProps) {
                 title="Edit"
                 onClick={() => actions.onEdit(item.id)}
               >
-                {/* Cut short, or a long title would push the button out of the card. */}
-                <span class="line-clamp-2">{title}</span>
+                {/* Cut short, or a long title would push the button out of the card. Trimmed only above: below, the accents of the line cut off would show. The padding keeps the accents above in the box that clips. */}
+                <span class="line-clamp-2 [@container_style(--trim)]:-mt-[0.4em] [@container_style(--trim)]:pt-[0.4em] [@container_style(--trim)]:[text-box:trim-start_cap_alphabetic]">
+                  {title}
+                </span>
               </button>
               <DeleteButton
                 name={title}
@@ -345,7 +350,10 @@ function UpNext({ item, others, actions, onPick, children }: UpNextProps) {
           <div class="flex items-end gap-[0.6em] [--button:7.6em] [@container(width<16em)]:[--button:2.7em]">
             <div class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-[0.35em] [justify-content:var(--ax)]">
               <span
-                class="text-[length:clamp(1.4em,calc((100cqw-var(--button)-var(--words))/(var(--digits)*0.64)),var(--most))] leading-[calc(1.1*var(--lh))] font-semibold tabular-nums"
+                class={clsx(
+                  "text-[length:clamp(1.4em,calc((100cqw-var(--button)-var(--words))/(var(--digits)*0.64)),var(--most))] leading-[calc(1.1*var(--lh))] font-semibold tabular-nums",
+                  TRIMMED,
+                )}
                 // Estimated width of the words in em, so they fit beside the number.
                 style={{
                   "--digits": String(done).length,
@@ -354,7 +362,9 @@ function UpNext({ item, others, actions, onPick, children }: UpNextProps) {
               >
                 {done}
               </span>
-              <span class={clsx("whitespace-nowrap", SECONDARY)}>{words}</span>
+              <span class={clsx("whitespace-nowrap", SECONDARY, TRIMMED)}>
+                {words}
+              </span>
             </div>
             {finished ? (
               <div class={ACTION} role="img" aria-label="Finished">
@@ -394,7 +404,7 @@ function UpNext({ item, others, actions, onPick, children }: UpNextProps) {
         )}
       >
         {children}
-        <ScrollList class="flex min-h-0 flex-col empty:hidden gap-[var(--gy,0.35em)]">
+        <ScrollList class="flex min-h-0 flex-col [--in:4px] empty:hidden gap-[var(--gy,0.35em)]">
           {others.map((other) => (
             <li key={other.id} class="group flex flex-none">
               <TitleLine

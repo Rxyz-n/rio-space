@@ -3,7 +3,7 @@ import { MARQUEE_FONT, MARQUEE_LINE, newPhrase } from "@/model/constants";
 import type { CardOf } from "@/model/types";
 import { clsx } from "@/utils";
 import { slantedBand } from "@/utils/slant";
-import { SECONDARY, WHOLE_CARD } from "./styles";
+import { SECONDARY, TRIMMED, WHOLE_CARD } from "./styles";
 
 interface Props {
   card: CardOf<"marquee">;
@@ -40,7 +40,8 @@ export function Marquee({ card }: Props) {
       <div
         ref={strip.ref}
         class={clsx(
-          "overflow-clip whitespace-nowrap",
+          // Only at the ends: above and below, a trimmed line keeps its accents and tails.
+          "overflow-x-clip whitespace-nowrap",
           // Its own padding, across the band.
           !!band &&
             "absolute top-1/2 left-1/2 flex flex-col justify-center pt-[var(--pt)] pb-[var(--pb)]",
@@ -73,7 +74,7 @@ export function Marquee({ card }: Props) {
               aria-hidden={i > 0 || undefined}
             >
               {phrases.map((phrase) => (
-                <span key={phrase.id}>
+                <span key={phrase.id} class={TRIMMED}>
                   <span
                     // Otherwise the card's, as set by cardCss.
                     style={{

@@ -3,7 +3,7 @@ import type { ComponentChildren } from "preact";
 import type { IconName } from "@/components/ui/icon";
 import { Icon } from "@/components/ui/icon";
 import { clsx } from "@/utils";
-import { SECONDARY } from "./styles";
+import { SECONDARY, TRIMMED } from "./styles";
 
 /** Look of a button on a card, in the card's text color. */
 export const BUTTON =
@@ -38,14 +38,17 @@ export const Message = ({ icon, title, text, keepButton, children }: Props) => (
     >
       <Icon name={icon} />
     </span>
-    <div class="text-[1.2em] leading-[calc(1.25*var(--lh))] font-semibold @max-[200px]:text-[1em] @max-[110px]:sr-only">
-      {title}
-    </div>
-    {text && (
-      <div class={clsx("mt-[0.25em] text-[0.9em]", SECONDARY, ROOMY)}>
-        {text}
+    {/* One box, so that only above the title and below the text are trimmed. */}
+    <div class={TRIMMED}>
+      <div class="text-[1.2em] leading-[calc(1.25*var(--lh))] font-semibold @max-[200px]:text-[1em] @max-[110px]:sr-only">
+        {title}
       </div>
-    )}
+      {text && (
+        <div class={clsx("mt-[0.25em] text-[0.9em]", SECONDARY, ROOMY)}>
+          {text}
+        </div>
+      )}
+    </div>
     {children && (
       <div
         class={clsx(
