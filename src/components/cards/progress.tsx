@@ -123,12 +123,7 @@ export function Progress({ card }: Props) {
           {addBox}
           <ScrollList class="flex min-h-0 flex-col empty:hidden gap-[var(--gy,0.8em)]">
             {sorted.map((item) => (
-              <Row
-                key={item.id}
-                item={item}
-                blocks={look === "episodes"}
-                actions={actions}
-              />
+              <Row key={item.id} item={item} actions={actions} />
             ))}
           </ScrollList>
         </div>
@@ -139,12 +134,10 @@ export function Progress({ card }: Props) {
 
 interface RowProps {
   item: ProgressItem;
-  /** One block per episode, instead of a thin bar. */
-  blocks: boolean;
   actions: Actions;
 }
 
-function Row({ item, blocks, actions }: RowProps) {
+function Row({ item, actions }: RowProps) {
   const { title } = item;
   const finished = isFinished(item);
   return (
@@ -165,7 +158,7 @@ function Row({ item, blocks, actions }: RowProps) {
           />
         )}
       </div>
-      <span class={clsx(!blocks && "row-span-2")}>
+      <span>
         {finished ? (
           <span
             class="grid size-[max(24px,1.75em)] place-items-center [&>svg]:size-[1.1em]"
@@ -189,8 +182,8 @@ function Row({ item, blocks, actions }: RowProps) {
           </button>
         )}
       </span>
-      <div class={clsx(blocks && "col-span-2", finished && "opacity-50")}>
-        <Meter item={item} blocks={blocks} />
+      <div class={clsx("col-span-2", finished && "opacity-50")}>
+        <Meter item={item} blocks />
       </div>
     </li>
   );
@@ -253,7 +246,7 @@ const Count = ({ item }: CountProps) => (
 );
 
 /** Empty when the total isn't known. Hidden from screen readers: the count next to it says the same. */
-function Meter({ item, blocks }: Pick<RowProps, "item" | "blocks">) {
+function Meter({ item, blocks }: { item: ProgressItem; blocks: boolean }) {
   const { done, total } = item;
   if (blocks && total > 0 && total <= MAX_BLOCKS)
     return (

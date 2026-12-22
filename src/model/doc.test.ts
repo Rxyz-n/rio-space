@@ -379,7 +379,7 @@ describe("parseDoc", () => {
         },
         {
           type: "progress",
-          data: { look: "ring", items: "x", current: 5 },
+          data: { look: "bars", items: "x", current: 5 },
         },
       ],
     })!;
@@ -393,7 +393,11 @@ describe("parseDoc", () => {
       ],
       current: "p1",
     });
-    expect(doc.cards[1].data).toEqual({ look: "bars", items: [], current: "" });
+    expect(doc.cards[1].data).toEqual({
+      look: "episodes",
+      items: [],
+      current: "",
+    });
   });
 
   it("games: keeps a known look only", () => {

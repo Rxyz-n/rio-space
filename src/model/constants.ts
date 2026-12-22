@@ -188,7 +188,6 @@ export const TODO_FILTERS: Record<TodoFilter, string> = {
 };
 
 export const PROGRESS_LOOKS: Record<ProgressLook, string> = {
-  bars: "Bars",
   episodes: "Blocks",
   next: "Up next",
 };
@@ -309,7 +308,7 @@ export const DEFAULT_DATA: CardData = {
   },
   note: { html: "" },
   todo: { tasks: [], filter: "all" },
-  progress: { look: "bars", items: [], current: "" },
+  progress: { look: "episodes", items: [], current: "" },
   games: { look: "list" },
   focus: { look: "digits", work: 25, rest: 5, longRest: 15, rounds: 4 },
   pictures: { look: "full", images: [], every: "tab", shuffle: false },

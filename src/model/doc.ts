@@ -448,7 +448,7 @@ function cleanData(raw: unknown, type: CardType): object {
   if (type === "progress")
     return {
       ...data,
-      look: oneOf(src.look, PROGRESS_LOOKS, "bars"),
+      look: oneOf(src.look, PROGRESS_LOOKS, "episodes"),
       items: cleanItems(src.items),
     };
   if (type === "games") return { look: oneOf(src.look, GAMES_LOOKS, "list") };

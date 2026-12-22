@@ -254,7 +254,7 @@ export interface Task {
 export type TodoFilter = "all" | "open" | "today" | "done";
 
 /** A bar under each title, one block per episode, or one title shown large. */
-export type ProgressLook = "bars" | "episodes" | "next";
+export type ProgressLook = "episodes" | "next";
 /** Something being watched, read or played. */
 export interface ProgressItem {
   id: string;
