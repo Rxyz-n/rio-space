@@ -17,7 +17,7 @@ import {
 } from "@/model/weather";
 import { clsx, isDark } from "@/utils";
 import { SkyIcon } from "./sky-icon";
-import { LED_TRIM, ONE_LINE, TRIM_END, TRIM_START } from "./styles";
+import { LED_TRIM, ONE_LINE, SECONDARY, TRIM_END, TRIM_START } from "./styles";
 import { WeatherScene } from "./weather-scene";
 
 /** Columns under the line; narrow cards hide the last two. */
@@ -30,9 +30,6 @@ const MESSAGES = {
 
 const TEXT =
   "text-[length:calc(var(--base)*var(--ts))] leading-[calc(1.3*var(--lh))]";
-
-/** For what is beside the main text. */
-const FAINT = "text-(--secondary)";
 
 /** For the city and the hours ahead: bold, or as bold as the card when that is more. */
 const bold = ({ weight }: Style["text"]) => ({
@@ -97,7 +94,7 @@ export function Weather({ card }: Props) {
       <div class="flex flex-none items-start justify-between gap-[var(--gx,0.5em)]">
         <Now place={place} temp={current.temp} today={today} text={text}>
           {describeWind(current.wind)}{" "}
-          <span class={FAINT}>
+          <span class={SECONDARY}>
             {current.wind} km/h {compass(current.from)}
           </span>
         </Now>
@@ -154,7 +151,10 @@ const Now = ({ place, temp, today, text, children }: NowProps) => (
     >
       {degrees(temp)}
       <span
-        class={clsx("align-[0.75em] text-[0.45em] @max-[110px]:hidden", FAINT)}
+        class={clsx(
+          "align-[0.75em] text-[0.45em] @max-[110px]:hidden",
+          SECONDARY,
+        )}
       >
         C
       </span>
@@ -164,10 +164,10 @@ const Now = ({ place, temp, today, text, children }: NowProps) => (
     </div>
     {today && (
       <div class={clsx(ONE_LINE, ROOMY, text.trim && TRIM_END)}>
-        <span class={FAINT}>High </span>
+        <span class={SECONDARY}>High </span>
         {degrees(today.high)}
         {"\u2002"}
-        <span class={FAINT}>Low </span>
+        <span class={SECONDARY}>Low </span>
         {degrees(today.low)}
       </div>
     )}
@@ -215,7 +215,7 @@ const Forecast = ({ moments, offset, light, text }: ForecastProps) => (
           >
             <div
               class={clsx(
-                FAINT,
+                SECONDARY,
                 text.trim && TRIM_START,
                 text.trim && text.font === LED_FONT && LED_TRIM,
               )}

@@ -7,6 +7,7 @@ import { Separator } from "@/components/ui/separator";
 import type { Part } from "@/model/component";
 import { ownParts, TEXT_PARTS } from "@/model/component";
 import { CARD_NAMES } from "@/model/constants";
+import { withPalette } from "@/model/palette";
 import type { Card, Doc, Style } from "@/model/types";
 import { resetCard, setStyle, setText } from "@/store/actions";
 import { BorderSection } from "./border-section";
@@ -54,6 +55,8 @@ export function CardPanel({ doc, card }: Props) {
   const own = component ? ownParts(card.style, component.style) : [];
   const { fills, text, borders, radius, cuts, padding, shadows, ...style } =
     card.style;
+  /** The text style as the card shows it, with its Auto colors taken from the page. */
+  const shown = withPalette(card.style, doc.palette).text;
   const set = (patch: Partial<Style>, key?: string) =>
     setStyle(card.id, patch, key);
   /** For a section that edits these parts: how to undo what was changed on this card, if anything was. */
@@ -74,7 +77,7 @@ export function CardPanel({ doc, card }: Props) {
       />
       <Separator />
 
-      <ContentSection card={card} palette={doc.palette} />
+      <ContentSection card={card} text={shown} />
       <Separator />
 
       <PositionSection card={card} />
@@ -120,7 +123,7 @@ export function CardPanel({ doc, card }: Props) {
 
       <TextSection
         text={text}
-        palette={doc.palette}
+        shown={shown}
         showsColor={showsTextColor(card)}
         onReset={reset(...TEXT_PARTS)}
         onChange={(patch, key) => setText(card.id, patch, key && `text.${key}`)}

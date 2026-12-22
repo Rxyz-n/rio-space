@@ -9,7 +9,7 @@ import { Section } from "@/components/ui/section";
 import { Select } from "@/components/ui/select";
 import { useFonts } from "@/hooks/use-fonts";
 import { LED_FONT, MAX_OUTLINE } from "@/model/constants";
-import type { Align, Palette, Style } from "@/model/types";
+import type { Align, Style } from "@/model/types";
 
 const FONTS = [
   "Segoe UI",
@@ -48,8 +48,8 @@ const VALIGNS: [Align, IconName, string][] = [
 
 interface Props {
   text: Style["text"];
-  /** The page's colors, which Auto ones show. */
-  palette: Palette;
+  /** The same as the card shows it, with its Auto colors taken from the page. */
+  shown: Style["text"];
   /** Whether the text color shows on this card; its field is hidden if not. */
   showsColor: boolean;
   /** `key` merges consecutive changes from the same field into one undo step. */
@@ -60,12 +60,11 @@ interface Props {
 
 export function TextSection({
   text,
-  palette,
+  shown,
   showsColor,
   onChange,
   onReset,
 }: Props) {
-  const color = text.color || palette.text;
   const installed = useFonts().filter((f) => !FONTS.includes(f));
   const known = [...FONTS, ...installed];
   // A layout can come with a font that isn't on this computer.
@@ -96,16 +95,15 @@ export function TextSection({
           <>
             <ColorField
               label="Text color; clear it for Auto"
-              value={color}
+              value={shown.color}
               auto={!text.color}
               onAuto={() => onChange({ color: "" })}
               onChange={(color) => onChange({ color }, "color")}
             />
             <ColorField
               label="Secondary text color, for what is beside the main text; clear it for Auto"
-              value={
-                text.secondary || (!text.color && palette.secondary) || color
-              }
+              // "" shows the text color at 70%, which a color field can't show.
+              value={shown.secondary || shown.color}
               auto={!text.secondary}
               onAuto={() => onChange({ secondary: "" })}
               onChange={(secondary) => onChange({ secondary }, "secondary")}

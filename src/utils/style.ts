@@ -236,7 +236,7 @@ export function cardCss(
     ...(s.gapX !== null && { "--gx": `${s.gapX}px` }),
     ...(s.gapY !== null && { "--gy": `${s.gapY}px` }),
     "--ts": text.size / 100,
-    // Share of a widget's own color when mixed with the text color. Less on light cards, where bright colors are hard to read.
+    // How strong the water of a Focus timer is. Less on light cards, where the digits would be hard to read.
     "--tint": isDark(text.color) ? "35%" : "70%",
     // Mixed with transparent, so the color space makes no difference.
     "--secondary":
