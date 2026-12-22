@@ -3,7 +3,7 @@ import { MARQUEE_FONT, MARQUEE_LINE, newPhrase } from "@/model/constants";
 import type { CardOf } from "@/model/types";
 import { clsx } from "@/utils";
 import { slantedBand } from "@/utils/slant";
-import { WHOLE_CARD } from "./styles";
+import { SECONDARY, WHOLE_CARD } from "./styles";
 
 interface Props {
   card: CardOf<"marquee">;
@@ -88,7 +88,7 @@ export function Marquee({ card }: Props) {
                     {phrase.text.trim()}
                   </span>
                   {/* Without a separator, its room alone keeps the phrases apart. */}
-                  <span class="card-accent px-[0.4em]">{separator}</span>
+                  <span class={clsx(SECONDARY, "px-[0.4em]")}>{separator}</span>
                 </span>
               ))}
             </div>

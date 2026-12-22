@@ -351,7 +351,7 @@ export interface CardData {
   battery: { look: BatteryLook };
   /** placeholder: "" shows the default, SEARCH_PLACEHOLDER. */
   search: IconChoice & { placeholder: string };
-  /** phrases: shown one after another in this order, round and round. separator: shown after each, in the accent color; "" leaves only a space. speed: px a second. */
+  /** phrases: shown one after another in this order, round and round. separator: shown after each, in the secondary text color; "" leaves only a space. speed: px a second. */
   marquee: {
     phrases: MarqueePhrase[];
     separator: string;
