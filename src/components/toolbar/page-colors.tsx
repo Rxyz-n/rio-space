@@ -26,16 +26,17 @@ export const PageColors = ({ palette }: Props) => (
     }
     triggerClass="inline-flex h-7 w-11 shrink-0 cursor-pointer items-center justify-center rounded-md border border-line bg-line/30 p-0 transition-colors hover:bg-line/50 active:bg-line motion-reduce:transition-none focus-ring outline-offset-1"
     // "panel": keys typed here belong to the fields, not to the selected cards.
-    class="panel flex w-68 flex-col gap-2 px-3 pt-1 pb-2.5"
+    class="panel w-68 px-3 pt-1 pb-2.5"
   >
     {() => (
-      <>
+      // Laid out inside: a display class on the popover itself would keep it shown while closed.
+      <div class="flex flex-col gap-2">
         <div class="flex h-9 items-center justify-between">
           <h3 class="m-0 text-[13px] font-semibold">Page colors</h3>
           <ResetPalette palette={palette} />
         </div>
         <PaletteFields palette={palette} />
-      </>
+      </div>
     )}
   </Popover>
 );
