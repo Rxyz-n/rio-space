@@ -5,6 +5,7 @@ import type { Frame, Rect } from "@/model/types";
 import { align, alignAt, distribute } from "./arrange";
 import { COLS, cellsToPx, ROWS } from "./cells";
 import { follow } from "./follow";
+import { dragGap, seamAt, seamBetween, seamsOf } from "./gap";
 import { dragPadding, paddingAt, sidesOf } from "./padding";
 import { freeSpot, reachable, scrollSize } from "./place";
 import { resizeRect, snapMove, snapResize } from "./snap";
@@ -179,6 +180,12 @@ describe("snap", () => {
     const left = snapMove(rect(400, 340, 90, 200), around([other]));
     expect(left.rect.x).toBe(398);
     expect(left.guides[0].rect).toEqual(rect(488, 340, 12, 60));
+  });
+
+  it("beside a card, keeps the gap rather than touch it", () => {
+    const other = around([rect(500, 300, 200, 100)]);
+    expect(snapMove(rect(703, 340, 90, 200), other).rect.x).toBe(712);
+    expect(snapMove(rect(397, 340, 100, 200), other).rect.x).toBe(388);
   });
 
   it("no band when the gap is 0: the edges just touch", () => {
@@ -619,5 +626,69 @@ describe("align and distribute", () => {
     expect(alignAt(100, "start", 20, 520)).toBe(20);
     expect(alignAt(100, "center", 20, 520)).toBe(220);
     expect(alignAt(100, "end", 20, 520)).toBe(420);
+  });
+});
+
+describe("gaps on screen", () => {
+  const card = (id: string, x: number, y: number, w: number, h: number) => ({
+    id,
+    ...rect(x, y, w, h),
+  });
+  const gaps = { gapX: 12, gapY: 12 };
+
+  it("finds the gaps between cards beside each other, exactly the gap apart", () => {
+    const cards = [
+      card("a", 100, 100, 200, 100),
+      card("b", 312, 150, 100, 100),
+      card("c", 100, 212, 150, 50),
+      card("far", 600, 100, 100, 100),
+      card("corner", 424, 262, 50, 50),
+    ];
+    expect(seamsOf(cards, gaps)).toEqual([
+      { axis: "x", before: "a", after: "b", rect: rect(300, 150, 12, 50) },
+      { axis: "y", before: "a", after: "c", rect: rect(100, 200, 150, 12) },
+    ]);
+  });
+
+  it("none when the gap is 0", () => {
+    const cards = [card("a", 100, 100, 200, 100), card("b", 300, 100, 50, 50)];
+    expect(seamsOf(cards, { gapX: 0, gapY: 12 })).toEqual([]);
+  });
+
+  it("finds the gap between two cards that touch, when it is 0", () => {
+    const a = card("a", 100, 100, 200, 100);
+    const b = card("b", 300, 150, 100, 100);
+    expect(seamBetween(a, b, "x", 0)).toEqual({
+      axis: "x",
+      before: "a",
+      after: "b",
+      rect: rect(300, 150, 0, 50),
+    });
+    expect(seamBetween(a, b, "x", 12)).toBeNull();
+    expect(seamBetween(b, a, "x", 0)).toBeNull();
+  });
+
+  it("finds the gap under the point", () => {
+    const seams = seamsOf(
+      [card("a", 100, 100, 200, 100), card("b", 312, 100, 100, 100)],
+      gaps,
+    );
+    expect(seamAt(305, 150, seams)?.before).toBe("a");
+    expect(seamAt(312, 150, seams)).toBeNull();
+    expect(seamAt(305, 200, seams)).toBeNull();
+  });
+
+  it("dragging right or down widens the gap; Shift steps by 8; locked changes both", () => {
+    const free = { shift: false, locked: false };
+    expect(dragGap(gaps, "x", 5, free)).toEqual({ gapX: 17, gapY: 12 });
+    expect(dragGap(gaps, "y", -20, free)).toEqual({ gapX: 12, gapY: 0 });
+    expect(dragGap(gaps, "x", 7, { ...free, shift: true })).toEqual({
+      gapX: 16,
+      gapY: 12,
+    });
+    expect(dragGap(gaps, "y", 3, { ...free, locked: true })).toEqual({
+      gapX: 15,
+      gapY: 15,
+    });
   });
 });

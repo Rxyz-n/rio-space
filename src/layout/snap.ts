@@ -115,17 +115,18 @@ function targets(
           Math.min(card[across], o[across]),
           Math.max(cardEnd, otherEnd),
         );
-      const lines = [
-        cardLine(0, start),
-        cardLine(0, end),
-        cardLine(0.5, (start + end) / 2),
-        cardLine(1, start),
-        cardLine(1, end),
-      ];
-      // Only cards next to each other have a gap between them.
+      // Only cards next to each other have a gap between them. There the edges keep the gap rather than touch.
       const from = Math.max(card[across], o[across]);
       const to = Math.min(cardEnd, otherEnd);
-      if (!gap || from >= to) return lines;
+      const touch = !gap || from >= to;
+      const lines = [
+        cardLine(0, start),
+        ...(touch ? [cardLine(0, end)] : []),
+        cardLine(0.5, (start + end) / 2),
+        ...(touch ? [cardLine(1, start)] : []),
+        cardLine(1, end),
+      ];
+      if (touch) return lines;
       return [
         ...lines,
         band(0, end + gap, [end, gap], [from, to]),

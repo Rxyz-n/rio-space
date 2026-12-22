@@ -52,7 +52,8 @@ export function usePaddingDrag(
 
   function onPointerMove(e: PointerEvent) {
     if (grab?.dragging) return;
-    const next = editing ? grabAt(e) : null;
+    // A button held down: another drag, like a box being drawn, is going on.
+    const next = editing && !e.buttons ? grabAt(e) : null;
     if (next?.side !== grab?.side || next?.sides.length !== grab?.sides.length)
       setGrab(next);
   }

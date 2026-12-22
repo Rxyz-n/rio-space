@@ -2,6 +2,7 @@ import type { RefObject } from "preact";
 import { useRef } from "preact/hooks";
 
 import { useCardDrag } from "@/hooks/use-card-drag";
+import { useGapDrag } from "@/hooks/use-gap-drag";
 import { useHold } from "@/hooks/use-hold";
 import { useMarquee } from "@/hooks/use-marquee";
 import { usePaddingDrag } from "@/hooks/use-padding-drag";
@@ -12,6 +13,7 @@ import { borderRoom, px } from "@/utils/style";
 import { Background } from "./background";
 import { CardSlot } from "./card-slot";
 import { FrameBorder } from "./frame-border";
+import { GapHandle } from "./gap-handle";
 import { Guides } from "./guides";
 import { PaddingHandle } from "./padding-handle";
 import { GroupSelection, Selection } from "./selection";
@@ -49,6 +51,13 @@ export function Board({
   const startHold = useHold({ cards: doc.cards, editing, onHold, startDrag });
   const { frame, cards } = doc;
   const pad = usePaddingDrag(frame.padding, editing, () => onSelect([]));
+  const gap = useGapDrag(cards, frame, editing, () => onSelect([]));
+  // The padding comes first where both are under the pointer.
+  const gapGrab = pad.grab ? null : gap.grab;
+  // Left and right padding, and gaps between cards side by side, are dragged sideways.
+  const sideways = pad.grab
+    ? pad.grab.side % 2 === 1
+    : gapGrab?.seam.axis === "x";
   const content = useRef<HTMLDivElement>(null);
   const { marquee, startMarquee } = useMarquee({ cards, selected, onSelect });
 
@@ -89,17 +98,23 @@ export function Board({
           ref={content}
           class={clsx(
             "relative overflow-clip",
-            !!pad.grab &&
-              (pad.grab.side % 2 ? "cursor-ew-resize" : "cursor-ns-resize"),
+            !!(pad.grab || gapGrab) &&
+              (sideways ? "cursor-ew-resize" : "cursor-ns-resize"),
           )}
           // 100%, not the window's size: one scrollbar takes room, which would bring up the other one.
           style={{
             width: area.W > W ? `${area.W}px` : "100%",
             height: area.H > H ? `${area.H}px` : "100%",
           }}
-          onPointerMove={pad.onPointerMove}
-          onPointerLeave={pad.onPointerLeave}
-          onPointerDown={pad.onPointerDown}
+          onPointerMove={(e) => {
+            pad.onPointerMove(e);
+            gap.onPointerMove(e);
+          }}
+          onPointerLeave={() => {
+            pad.onPointerLeave();
+            gap.onPointerLeave();
+          }}
+          onPointerDown={(e) => pad.onPointerDown(e) || gap.onPointerDown(e)}
         >
           {cards.map((c, i) => (
             <CardSlot
@@ -140,6 +155,7 @@ export function Board({
           {pad.grab && (
             <PaddingHandle grab={pad.grab} padding={frame.padding} />
           )}
+          {gapGrab && <GapHandle grab={gapGrab} cards={cards} frame={frame} />}
         </div>
       </div>
     </main>

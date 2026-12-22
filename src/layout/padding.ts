@@ -7,9 +7,9 @@ export type Side = 0 | 1 | 2 | 3;
 /** How close to an edge its padding can be grabbed, even when thinner, so a padding of 0 can be too. */
 export const GRAB_PX = 8;
 /** Largest padding, as the number field allows. */
-const MAX = 1000;
+export const MAX = 1000;
 /** Shift moves the padding by this much. */
-const STEP = 8;
+export const STEP = 8;
 
 /** The side whose padding is under the point, in the frame's px; the one closest to its edge where two meet. */
 export function paddingAt(
