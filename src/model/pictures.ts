@@ -205,10 +205,13 @@ export function wholeBox(picture: Size, { w, h }: Size): Box {
 export function ontoTile(
   whole: Box,
   tile: Box,
-  { x, y, fit }: Pick<ImageFill, "x" | "y" | "fit">,
+  { x, y, fit, scale: zoom }: Pick<ImageFill, "x" | "y" | "fit" | "scale">,
 ) {
   const ratios = [tile.w / whole.w, tile.h / whole.h];
-  const scale = fit === "fit" ? Math.min(...ratios) : Math.max(...ratios);
+  // Grown from its x, y point, as fillCss does; tiles aren't followed anyway.
+  const k =
+    fit === "tile" ? 1 : (fit === "fill" ? Math.max(100, zoom) : zoom) / 100;
+  const scale = k * (fit === "fit" ? Math.min(...ratios) : Math.max(...ratios));
   const left = ((tile.w - whole.w * scale) * x) / 100;
   const top = ((tile.h - whole.h * scale) * y) / 100;
   const cut = [

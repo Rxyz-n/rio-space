@@ -244,6 +244,8 @@ function Grid({ pictures, edited, style, size }: LookProps) {
   const [large, setLarge] = useState({ image: "", open: false });
   const at = shown.findIndex((p) => p.image === large.image);
   const opener = useRef<HTMLElement>(null);
+  /** The picture just sent back: its tile doesn't zoom on hover until the pointer leaves one, so that it lands without moving again. */
+  const [still, setStill] = useState("");
   if (tiles.length === 1) return <Alone picture={shown[0]} />;
   return (
     <>
@@ -259,12 +261,13 @@ function Grid({ pictures, edited, style, size }: LookProps) {
           <button
             key={shown[i].image}
             type="button"
-            class={clsx(TILE, ZOOM)}
+            class={clsx(TILE, shown[i].image !== still && ZOOM)}
             style={{ gridArea: `${y + 1} / ${x + 1} / span ${h} / span ${w}` }}
             title="Show large"
             aria-label={`Show picture ${i + 1} large`}
             // Out of reach while covered.
             tabIndex={large.open && !edited ? -1 : 0}
+            onPointerLeave={() => setStill("")}
             onClick={(e) => {
               opener.current = e.currentTarget;
               setLarge({ image: shown[i].image, open: true });
@@ -284,6 +287,7 @@ function Grid({ pictures, edited, style, size }: LookProps) {
           open={large.open}
           onClose={() => {
             opener.current?.focus();
+            setStill(large.image);
             // The card may have become too small to have a tile for it.
             setLarge({ image: tiles[at] ? large.image : "", open: false });
           }}

@@ -171,17 +171,14 @@ export function FillItem({
               value={fill.blur}
               onChange={(blur) => onChange({ ...fill, blur }, "blur")}
             />
-            {/* Not for pictures: moving between pictures goes by their position alone. */}
-            {!picture && (
-              <NumberField
-                tag="Scale %"
-                label="Scale: size of the image"
-                min={fill.fit === "fill" ? 100 : MIN_SCALE}
-                max={MAX_SCALE}
-                value={fill.scale}
-                onChange={(scale) => onChange({ ...fill, scale }, "scale")}
-              />
-            )}
+            <NumberField
+              tag="Scale %"
+              label="Scale: size of the image"
+              min={fill.fit === "fill" ? 100 : MIN_SCALE}
+              max={MAX_SCALE}
+              value={fill.scale}
+              onChange={(scale) => onChange({ ...fill, scale }, "scale")}
+            />
             <NumberField
               tag="Contrast %"
               label="Contrast: less brings the lightest and darkest parts closer"

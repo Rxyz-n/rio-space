@@ -222,17 +222,35 @@ describe("ontoTile", () => {
         [50, 25],
         [0, 100],
       ]) {
-        const box = seen(picture, { x, y, fit: "fill" });
+        const box = seen(picture, { x, y, fit: "fill", scale: 100 });
         for (const side of ["x", "y", "w", "h"] as const)
           expect(box[side]).toBeCloseTo(tile[side]);
       }
   });
 
   it("fit: the whole picture, inside the tile", () => {
-    const box = seen({ w: 1600, h: 800 }, { x: 50, y: 50, fit: "fit" });
+    const box = seen(
+      { w: 1600, h: 800 },
+      { x: 50, y: 50, fit: "fit", scale: 100 },
+    );
     expect(box.w).toBeCloseTo(100);
     expect(box.h).toBeCloseTo(50);
     expect(box.y).toBeCloseTo(85);
+  });
+
+  it("scale: the picture grows from its x, y point, as on its tile", () => {
+    const picture = { w: 1600, h: 800 };
+    const { scale } = ontoTile(wholeBox(picture, size), tile, {
+      x: 0,
+      y: 0,
+      fit: "fit",
+      scale: 200,
+    });
+    // At 100% it would be 100 px wide in the tile, its corner on the tile's.
+    expect(wholeBox(picture, size).w * scale).toBeCloseTo(200);
+    const box = seen(picture, { x: 0, y: 0, fit: "fit", scale: 200 });
+    for (const side of ["x", "y", "w", "h"] as const)
+      expect(box[side]).toBeCloseTo(tile[side]);
   });
 
   it("tiles end at the edges of the card, whatever the gap", () => {
