@@ -7,6 +7,7 @@ import { useHold } from "@/hooks/use-hold";
 import { useMarquee } from "@/hooks/use-marquee";
 import { usePaddingDrag } from "@/hooks/use-padding-drag";
 import { scrollSize } from "@/layout/place";
+import { withPalette } from "@/model/palette";
 import type { Card, Doc } from "@/model/types";
 import { clsx } from "@/utils";
 import { borderRoom, px } from "@/utils/style";
@@ -49,7 +50,7 @@ export function Board({
     onSelect,
   });
   const startHold = useHold({ cards: doc.cards, editing, onHold, startDrag });
-  const { frame, cards } = doc;
+  const { frame, cards, palette } = doc;
   const pad = usePaddingDrag(frame.padding, editing, () => onSelect([]));
   const gap = useGapDrag(cards, frame, editing, () => onSelect([]));
   // The padding comes first where both are under the pointer.
@@ -70,7 +71,15 @@ export function Board({
   const rect = (c: Card) => drag?.rects.get(c.id) ?? c;
 
   return (
-    <main class="fixed inset-0 h-screen w-screen select-none">
+    <main
+      class="fixed inset-0 h-screen w-screen select-none"
+      // Every card follows these, also those of a component.
+      style={{
+        "--alert": palette.alert,
+        "--warning": palette.warning,
+        "--positive": palette.positive,
+      }}
+    >
       <Background fills={frame.fills} />
       <FrameBorder borders={frame.borders} />
       <div
@@ -119,7 +128,7 @@ export function Board({
           {cards.map((c, i) => (
             <CardSlot
               key={c.id}
-              card={c}
+              card={{ ...c, style: withPalette(c.style, palette) }}
               rect={rect(c)}
               z={i + 1}
               editing={editing}

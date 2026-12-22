@@ -11,6 +11,7 @@ import type {
   Stop,
   Style,
 } from "@/model/types";
+import { isDark } from "@/utils";
 
 export const FLEX = {
   start: "flex-start",
@@ -192,13 +193,7 @@ export function insideBorder({ W, H }: Size, borders: Border[]): Size {
   return { W: W - left - right, H: H - top - bottom };
 }
 
-/** Whether a color is closer to black, so it is meant for light cards. */
-export function isDark(hex: string) {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  return 0.299 * r + 0.587 * g + 0.114 * b < 128;
-}
-
-/** `cut`: whether the card has an outline of its own, from its cuts or a slanted marquee. */
+/** `s`: with its colors taken from the page's, see withPalette. `cut`: whether the card has an outline of its own, from its cuts or a slanted marquee. */
 export function cardCss(
   s: Style,
   cut = s.cuts.length > 0,
@@ -243,13 +238,11 @@ export function cardCss(
     "--ts": text.size / 100,
     // Share of a widget's own color when mixed with the text color. Less on light cards, where bright colors are hard to read.
     "--tint": isDark(text.color) ? "35%" : "70%",
-    // Missing until an accent color is chosen: widgets then use their own colors.
-    ...(text.accent && {
-      "--card-accent": text.accent,
-      // For what is around the main part of a drawing, like the rays of a sun.
-      "--card-accent-soft": `color-mix(in srgb, ${text.accent} 55%, transparent)`,
-      "--on-card-accent": isDark(text.accent) ? LIGHT : DARK,
-    }),
+    // Mixed with transparent, so the color space makes no difference.
+    "--secondary":
+      text.secondary || `color-mix(in srgb, ${text.color} 70%, transparent)`,
+    "--card-accent": text.accent,
+    "--on-card-accent": isDark(text.accent) ? LIGHT : DARK,
     "--lh": text.lineHeight / 100,
     "--ax": FLEX[text.align],
     "--ay": FLEX[text.valign],

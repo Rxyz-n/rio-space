@@ -5,7 +5,7 @@ import { Icon } from "@/components/ui/icon";
 import { Separator } from "@/components/ui/separator";
 import { useNow } from "@/hooks/use-now";
 import { clsx } from "@/utils";
-import { TRIM, TRIM_START } from "./styles";
+import { SECONDARY, TRIM, TRIM_START } from "./styles";
 
 const WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 const monthFormat = new Intl.DateTimeFormat("en-US", {
@@ -75,7 +75,8 @@ export function Calendar({ trim }: Props) {
               <th
                 key={name}
                 class={clsx(
-                  "p-0 pb-[0.4em] text-[max(10px,0.85em)] font-normal opacity-70",
+                  "p-0 pb-[0.4em] text-[max(10px,0.85em)] font-normal",
+                  SECONDARY,
                   trim && TRIM_START,
                 )}
               >
@@ -96,7 +97,7 @@ export function Calendar({ trim }: Props) {
                     class={clsx(
                       "p-0 pt-2",
                       today && "card-accent font-bold",
-                      past && "opacity-70",
+                      past && SECONDARY,
                     )}
                     aria-current={today ? "date" : undefined}
                   >

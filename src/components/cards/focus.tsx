@@ -14,7 +14,7 @@ import {
 import type { CardOf } from "@/model/types";
 import { clamp, clsx } from "@/utils";
 import { BUTTON } from "./message";
-import { ACCENT_OR_BLUE, LED_TRIM, ONE_LINE, TRIM, WHOLE_CARD } from "./styles";
+import { LED_TRIM, ONE_LINE, SECONDARY, TRIM, WHOLE_CARD } from "./styles";
 
 const ICON_BUTTON = clsx(
   BUTTON,
@@ -45,7 +45,7 @@ export function Focus({ card }: Props) {
   const { step, running, started, length, left } = timer;
   const done = clamp(1 - left / length, 0, 1);
   // Not dimmed over water, where it would be too faint to read.
-  const dim = look !== "water" && "opacity-70";
+  const dim = look !== "water" && SECONDARY;
   const time = (
     <div
       class={clsx(
@@ -147,10 +147,7 @@ export function Focus({ card }: Props) {
                 aria-hidden="true"
               >
                 <div
-                  class={clsx(
-                    "h-full rounded-[inherit] bg-current",
-                    ACCENT_OR_BLUE,
-                  )}
+                  class="card-accent h-full rounded-[inherit] bg-current"
                   style={{ width: `${done * 100}%` }}
                 />
               </div>
@@ -241,7 +238,7 @@ function Blocks({ length, spent, together }: BlocksProps) {
           class="overflow-hidden rounded-[min(4px,1.6cqh)] bg-current/16"
         >
           <span
-            class={clsx("block h-full bg-current", ACCENT_OR_BLUE)}
+            class="card-accent block h-full bg-current"
             style={{ width: `${clamp(spent / 60_000 - i, 0, 1) * 100}%` }}
           />
         </span>
@@ -260,7 +257,7 @@ interface WaterProps {
 /** Fills the whole card, padding included, from the bottom up. */
 const Water = ({ level, still }: WaterProps) => (
   <div
-    class={clsx("pointer-events-none", WHOLE_CARD, ACCENT_OR_BLUE)}
+    class={clsx("card-accent pointer-events-none", WHOLE_CARD)}
     aria-hidden="true"
   >
     <div

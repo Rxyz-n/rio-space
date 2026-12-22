@@ -19,6 +19,7 @@ import { FillsSection } from "./fills-section";
 import { FourRow } from "./four-row";
 import { Panel } from "./index";
 import { LockRow } from "./lock-row";
+import { PaletteFields, ResetPalette } from "./palette-fields";
 
 interface Props {
   doc: Doc;
@@ -95,6 +96,12 @@ export function FramePanel({ doc }: Props) {
             onAlign={alignLayout}
           />
         </div>
+      </Section>
+
+      <Separator />
+
+      <Section title="Colors" action={<ResetPalette palette={doc.palette} />}>
+        <PaletteFields palette={doc.palette} />
       </Section>
 
       <Separator />

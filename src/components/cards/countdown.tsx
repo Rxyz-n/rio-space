@@ -6,7 +6,14 @@ import { toDate, toDay } from "@/model/todo";
 import type { CardOf, Style } from "@/model/types";
 import { clsx, two } from "@/utils";
 import { ScrollList } from "./list-parts";
-import { LED_TRIM, ONE_LINE, TRIM, TRIM_END, TRIM_START } from "./styles";
+import {
+  LED_TRIM,
+  ONE_LINE,
+  SECONDARY,
+  TRIM,
+  TRIM_END,
+  TRIM_START,
+} from "./styles";
 
 const dateFormat = new Intl.DateTimeFormat("en-GB", {
   weekday: "short",
@@ -83,7 +90,8 @@ const Event = ({ event: { title, day }, text }: EventProps) => (
     )}
     <div
       class={clsx(
-        "text-[length:calc(clamp(12px,min(5.5cqw,7.8cqh),24px)*var(--ts))] opacity-70 [@container(height<110px)]:hidden",
+        "text-[length:calc(clamp(12px,min(5.5cqw,7.8cqh),24px)*var(--ts))] [@container(height<110px)]:hidden",
+        SECONDARY,
         ONE_LINE,
         text.trim && (title ? TRIM_END : TRIM),
       )}
@@ -127,7 +135,8 @@ function Days({ days, text }: DaysProps) {
       {unit && (
         <div
           class={clsx(
-            "ml-[0.35em] text-[length:max(10px,0.22em)] opacity-70 @max-[70px]:hidden",
+            "ml-[0.35em] text-[length:max(10px,0.22em)] @max-[70px]:hidden",
+            SECONDARY,
             text.trim && TRIM,
           )}
         >
@@ -180,7 +189,8 @@ function Timer({ left, text }: TimerProps) {
           </div>
           <div
             class={clsx(
-              "text-[length:max(10px,0.37em)] leading-[calc(1.35*var(--lh))] opacity-70 [@container(height<45px)]:hidden",
+              "text-[length:max(10px,0.37em)] leading-[calc(1.35*var(--lh))] [@container(height<45px)]:hidden",
+              SECONDARY,
               text.trim && TRIM_END,
             )}
           >
@@ -243,7 +253,8 @@ function List({ events, text: { trim, font }, gapY }: ListProps) {
             )}
             <div
               class={clsx(
-                "text-[0.83em] opacity-70 @max-[180px]:hidden",
+                "text-[0.83em] @max-[180px]:hidden",
+                SECONDARY,
                 ONE_LINE,
                 trim && (title ? TRIM_END : TRIM),
                 !title && ledTrim,
@@ -255,7 +266,7 @@ function List({ events, text: { trim, font }, gapY }: ListProps) {
           <div
             class={clsx(
               "text-end text-[0.83em] @max-[180px]:hidden",
-              days ? "opacity-70" : "card-accent",
+              days ? SECONDARY : "card-accent",
               trim && TRIM,
               ledTrim,
             )}

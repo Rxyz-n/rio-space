@@ -4,6 +4,7 @@ import {
   CARD_STYLE,
   DEFAULT_DATA,
   DEFAULT_FRAME,
+  DEFAULT_PALETTE,
   DEFAULT_STYLE,
   WIDGET_STYLE,
 } from "./constants";
@@ -23,8 +24,9 @@ export const createCard = (type: CardType, { x, y, w, h }: Rect) =>
   }) as Card;
 
 export const blankPage = (): Doc => ({
-  version: 4,
+  version: 5,
   frame: DEFAULT_FRAME,
+  palette: DEFAULT_PALETTE,
   components: [...BUILT_IN],
   cards: [],
 });

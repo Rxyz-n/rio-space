@@ -15,7 +15,7 @@ import { write } from "@/store";
 import { clsx, newId } from "@/utils";
 import { AddBox, DeleteButton, ItemEditor, ScrollList } from "./list-parts";
 import { BUTTON } from "./message";
-import { ACCENT_OR_BLUE } from "./styles";
+import { SECONDARY } from "./styles";
 
 /** With more episodes than this, blocks would be too thin to count: a bar is shown instead. */
 const MAX_BLOCKS = 30;
@@ -247,10 +247,7 @@ const Count = ({ item }: CountProps) => (
     {item.done}
     {item.total > 0 && (
       // The count of a finished item is already dimmed.
-      <span class={clsx(!isFinished(item) && "opacity-70")}>
-        {" "}
-        / {item.total}
-      </span>
+      <span class={clsx(!isFinished(item) && SECONDARY)}> / {item.total}</span>
     )}
   </span>
 );
@@ -266,7 +263,7 @@ function Meter({ item, blocks }: Pick<RowProps, "item" | "blocks">) {
             key={i}
             class={clsx(
               "h-[0.5em] flex-1 rounded-[1.5px]",
-              i < done ? clsx("bg-current", ACCENT_OR_BLUE) : "bg-current/16",
+              i < done ? "card-accent bg-current" : "bg-current/16",
             )}
           />
         ))}
@@ -282,7 +279,7 @@ function Meter({ item, blocks }: Pick<RowProps, "item" | "blocks">) {
       aria-hidden="true"
     >
       <div
-        class={clsx("h-full rounded-[inherit] bg-current", ACCENT_OR_BLUE)}
+        class="card-accent h-full rounded-[inherit] bg-current"
         style={{ width: `${total && (done / total) * 100}%` }}
       />
     </div>
@@ -364,7 +361,7 @@ function UpNext({ item, others, actions, onPick, children }: UpNextProps) {
               >
                 {done}
               </span>
-              <span class="whitespace-nowrap opacity-70">{words}</span>
+              <span class={clsx("whitespace-nowrap", SECONDARY)}>{words}</span>
             </div>
             {finished ? (
               <div class={ACTION} role="img" aria-label="Finished">

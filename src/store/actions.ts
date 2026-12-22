@@ -15,6 +15,7 @@ import {
   KEEP_PX,
   newPicture,
 } from "@/model/constants";
+import { withPalette } from "@/model/palette";
 import { createCard } from "@/model/templates";
 import type {
   Align,
@@ -24,6 +25,7 @@ import type {
   Component,
   Doc,
   Frame,
+  Palette,
   Rect,
   Site,
   Size,
@@ -181,20 +183,18 @@ export const setText = (
     key,
   );
 
-/** Turns a card's look into a new component, used by that card. Returns the component's id. */
+/** Turns a card's look into a new component, used by that card. Returns the component's id. Its Auto colors become those they show now, so the component looks the same on every page. */
 export function createComponent(card: Card): string {
   const id = newId();
   commit((d) => {
     let n = 1;
     while (d.components.some((c) => c.name === `Component ${n}`)) n++;
+    const style = withPalette(card.style, d.palette);
     return {
       ...d,
-      components: [
-        ...d.components,
-        { id, name: `Component ${n}`, style: card.style },
-      ],
+      components: [...d.components, { id, name: `Component ${n}`, style }],
       cards: d.cards.map((c) =>
-        c.id === card.id ? { ...c, component: id } : c,
+        c.id === card.id ? { ...c, component: id, style } : c,
       ),
     };
   });
@@ -207,20 +207,23 @@ export const renameComponent = (id: string, name: string) =>
     components: d.components.map((c) => (c.id === id ? { ...c, name } : c)),
   }));
 
-/** Gives a card's look to its component. The other cards follow, except for what was changed on them. */
-export const updateComponent = ({ component: id, style }: Card) =>
+/** Gives a card's look to its component, with Auto colors as they show now, like createComponent. The other cards follow, except for what was changed on them. */
+export const updateComponent = (card: Card) =>
   commit((d) => {
-    const old = d.components.find((c) => c.id === id)!;
+    const old = d.components.find((c) => c.id === card.component)!;
+    const style = withPalette(card.style, d.palette);
     return {
       ...d,
       components: d.components.map((c) => (c === old ? { ...c, style } : c)),
       cards: d.cards.map((c) =>
-        c.component === id
-          ? {
-              ...c,
-              style: takeParts(style, c.style, ownParts(c.style, old.style)),
-            }
-          : c,
+        c.id === card.id
+          ? { ...c, style }
+          : c.component === old.id
+            ? {
+                ...c,
+                style: takeParts(style, c.style, ownParts(c.style, old.style)),
+              }
+            : c,
       ),
     };
   });
@@ -229,23 +232,27 @@ export const updateComponent = ({ component: id, style }: Card) =>
 export const resetCard = (id: string, { style }: Component, parts: Part[]) =>
   editCard(id, (c) => ({ ...c, style: takeParts(c.style, style, parts) }));
 
-/** The cards that use it keep their look. */
+/** A card no longer following a component: it keeps its look, except the accent color, which only components keep. It follows the page's now. */
+const detached = (c: Card): Card => ({
+  ...c,
+  component: null,
+  style: { ...c.style, text: { ...c.style.text, accent: "" } },
+});
+
+/** The cards that use it keep their look, see `detached`. */
 export const deleteComponent = (id: string) =>
   commit((d) => ({
     ...d,
     components: d.components.filter((c) => c.id !== id),
-    cards: d.cards.map((c) =>
-      c.component === id ? { ...c, component: null } : c,
-    ),
+    cards: d.cards.map((c) => (c.component === id ? detached(c) : c)),
   }));
 
 /** Gives a card a component's look, which it follows from now on. */
 export const linkCard = (id: string, { id: component, style }: Component) =>
   editCard(id, (c) => ({ ...c, component, style }));
 
-/** The card keeps its look but stops following its component. */
-export const unlinkCard = (id: string) =>
-  editCard(id, (c) => ({ ...c, component: null }));
+/** The card stops following its component, see `detached`. */
+export const unlinkCard = (id: string) => editCard(id, detached);
 
 export const setData = <T extends CardType>(
   id: string,
@@ -318,6 +325,13 @@ export const setFrame = (patch: Partial<Frame>, key = "") =>
   commit(
     (d) => ({ ...d, frame: { ...d.frame, ...patch } }),
     key && `frame.${key}`,
+  );
+
+/** `key`: consecutive changes with the same key merge into one undo step. */
+export const setPalette = (patch: Partial<Palette>, key = "") =>
+  commit(
+    (d) => ({ ...d, palette: { ...d.palette, ...patch } }),
+    key && `palette.${key}`,
   );
 
 /** Changes the padding or the gaps; cards placed by them follow. Counts from the start of the run of changes, so going back to the first number puts every card back. */

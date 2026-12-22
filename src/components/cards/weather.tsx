@@ -15,8 +15,7 @@ import {
   sceneryAt,
   upcoming,
 } from "@/model/weather";
-import { clsx } from "@/utils";
-import { isDark } from "@/utils/style";
+import { clsx, isDark } from "@/utils";
 import { SkyIcon } from "./sky-icon";
 import { LED_TRIM, ONE_LINE, TRIM_END, TRIM_START } from "./styles";
 import { WeatherScene } from "./weather-scene";
@@ -33,7 +32,7 @@ const TEXT =
   "text-[length:calc(var(--base)*var(--ts))] leading-[calc(1.3*var(--lh))]";
 
 /** For what is beside the main text. */
-const FAINT = "opacity-(--faint)";
+const FAINT = "text-(--secondary)";
 
 /** For the city and the hours ahead: bold, or as bold as the card when that is more. */
 const bold = ({ weight }: Style["text"]) => ({
@@ -66,12 +65,14 @@ export function Weather({ card }: Props) {
         <div
           class={clsx(
             // Beside the sun and the clouds.
-            "relative w-full pr-[30cqw] [--base:clamp(11px,min(100cqw/17,100cqh/8),26px)] [--big:3.2] [--faint:0.95]",
+            "relative w-full pr-[30cqw] [--base:clamp(11px,min(100cqw/17,100cqh/8),26px)] [--big:3.2]",
             TEXT,
           )}
           style={{
             color: readable(text.color),
-            "--card-accent": readable(text.accent || text.color),
+            // Hardly faded: the scene is busy.
+            "--secondary": `color-mix(in srgb, ${readable(text.color)} 95%, transparent)`,
+            "--card-accent": readable(text.accent),
           }}
         >
           <Now place={place} temp={current.temp} today={today} text={text}>
@@ -85,7 +86,7 @@ export function Weather({ card }: Props) {
   return (
     <div
       class={clsx(
-        "flex size-full flex-col [justify-content:safe_var(--ay)] [--base:max(10px,min(100cqw/23,100cqh/13))] [--big:2.7] [--faint:0.7]",
+        "flex size-full flex-col [justify-content:safe_var(--ay)] [--base:max(10px,min(100cqw/23,100cqh/13))] [--big:2.7]",
         // At both ends of the card until there is a gap.
         gapY === null && "*:last:mt-auto",
         TEXT,
@@ -152,7 +153,9 @@ const Now = ({ place, temp, today, text, children }: NowProps) => (
       )}
     >
       {degrees(temp)}
-      <span class="align-[0.75em] text-[0.45em] opacity-(--faint) @max-[110px]:hidden">
+      <span
+        class={clsx("align-[0.75em] text-[0.45em] @max-[110px]:hidden", FAINT)}
+      >
         C
       </span>
     </div>

@@ -1,7 +1,7 @@
 import { COLS, cellsToPx, MIN_CELLS } from "@/layout/cells";
 import { reachable } from "@/layout/place";
 import type { Obj } from "@/utils";
-import { clamp, newId, obj, textToHtml } from "@/utils";
+import { clamp, isDark, newId, obj, textToHtml } from "@/utils";
 import { LOGO_NAMES } from "./brands";
 import { ownParts, PARTS, takeParts } from "./component";
 import {
@@ -20,6 +20,7 @@ import {
   DEFAULT_BORDER,
   DEFAULT_DATA,
   DEFAULT_FRAME,
+  DEFAULT_PALETTE,
   DEFAULT_SHADOW,
   DEFAULT_SIZE,
   DEFAULT_STYLE,
@@ -74,6 +75,7 @@ import type {
   IconChoice,
   ImageFill,
   MarqueePhrase,
+  Palette,
   ProgressItem,
   Rect,
   Shadow,
@@ -93,6 +95,8 @@ const int = (v: unknown, def: number, min: number, max: number) =>
 const percent = (v: unknown, def: number) => num(v, def, 0, 100);
 const color = (v: unknown, def: string) =>
   typeof v === "string" && /^#[\da-f]{6}$/i.test(v) ? v : def;
+/** A color that can be Auto, saved as "". */
+const autoColor = (v: unknown, def: string) => (v === "" ? "" : color(v, def));
 /** `options`: a record, so TypeScript reports an option that is missing here. */
 const oneOf = <T extends string>(
   v: unknown,
@@ -142,13 +146,20 @@ const cleanImage = (r: Obj): ImageFill => ({
   ...cleanBase(r),
 });
 
-function cleanFills(raw: unknown, def: Fill[]): Fill[] {
+/** `auto`: whether a solid fill can be Auto, as on cards. */
+function cleanFills(raw: unknown, def: Fill[], auto: boolean): Fill[] {
   if (!Array.isArray(raw)) return def;
   return raw.slice(0, MAX_FILLS).flatMap((item): Fill[] => {
     const r = obj(item);
     const base = cleanBase(r);
     if (r.type === "color")
-      return [{ type: "color", color: color(r.color, DARK), ...base }];
+      return [
+        {
+          type: "color",
+          color: auto ? autoColor(r.color, DARK) : color(r.color, DARK),
+          ...base,
+        },
+      ];
     if (r.type === "image") return [cleanImage(r)];
     if (r.type === "pattern")
       return [
@@ -292,9 +303,23 @@ function cleanFrame(raw: unknown): Frame {
     padding: four(r.padding, def.padding),
     gapX: num(r.gapX, def.gapX, 0, 1000),
     gapY: num(r.gapY, def.gapY, 0, 1000),
-    fills: cleanFills(r.fills, def.fills),
+    fills: cleanFills(r.fills, def.fills, false),
     borders: cleanBorders(r),
     overflow: oneOf(r.overflow, OVERFLOWS, def.overflow),
+  };
+}
+
+function cleanPalette(raw: unknown): Palette {
+  const r = obj(raw);
+  const def = DEFAULT_PALETTE;
+  return {
+    text: color(r.text, def.text),
+    secondary: color(r.secondary, def.secondary),
+    accent: color(r.accent, def.accent),
+    card: color(r.card, def.card),
+    alert: color(r.alert, def.alert),
+    warning: color(r.warning, def.warning),
+    positive: color(r.positive, def.positive),
   };
 }
 
@@ -308,7 +333,7 @@ function cleanStyle(raw: unknown): Style {
   const text = obj(r.text);
   const def = DEFAULT_STYLE;
   return {
-    fills: cleanFills(r.fills, def.fills),
+    fills: cleanFills(r.fills, def.fills, true),
     opacity: percent(r.opacity, def.opacity),
     borders: cleanBorders(r),
     radius: four(r.radius, def.radius),
@@ -328,8 +353,9 @@ function cleanStyle(raw: unknown): Style {
       size: num(text.size, def.text.size, 10, 500),
       lineHeight: num(text.lineHeight, def.text.lineHeight, 50, 300),
       weight: num(text.weight, def.text.weight, 100, 900),
-      color: color(text.color, def.text.color),
-      accent: color(text.accent, def.text.accent),
+      color: autoColor(text.color, def.text.color),
+      secondary: color(text.secondary, ""),
+      accent: autoColor(text.accent, def.text.accent),
       align: oneOf(text.align, ALIGNS, def.text.align),
       valign: oneOf(text.valign, ALIGNS, def.text.valign),
       trim: text.trim === true,
@@ -666,35 +692,67 @@ export const toSaved = (doc: Doc): Doc => ({
   }),
 });
 
+/** The text color and the fill of new cards before there was a palette, which are now Auto. */
+const OLD_TEXT = LIGHT;
+const OLD_CARD = DEFAULT_PALETTE.card;
+
+/** Before version 5, a card without a component had its own colors. Those that new cards had become Auto, and the accent color, which only components keep now, follows the page. */
+const oldCardColors = (style: Style): Style => ({
+  ...style,
+  fills: style.fills.map((f) =>
+    f.type === "color" && f.color.toLowerCase() === OLD_CARD
+      ? { ...f, color: "" }
+      : f,
+  ),
+  text: {
+    ...style.text,
+    color: style.text.color.toLowerCase() === OLD_TEXT ? "" : style.text.color,
+    accent: "",
+  },
+});
+
+/** Before version 5, a component without an accent color left its widgets their own colors. It gets the page's default, or its text color where that would be hard to read. */
+function oldComponentColors(c: Component): Component {
+  const { text } = c.style;
+  if (BUILT_IN.includes(c) || text.accent) return c;
+  const accent = isDark(text.color) ? text.color : DEFAULT_PALETTE.accent;
+  return { ...c, style: { ...c.style, text: { ...text, accent } } };
+}
+
 /** Builds a valid Doc from any data. Returns null if it isn't a layout. `size`: the window, which a layout saved in cells is made to fill. */
 export function parseDoc(raw: unknown, size: Size): Doc | null {
   const r = obj(raw);
   const { version } = r;
   if (
-    (version !== 2 && version !== 3 && version !== 4) ||
+    (version !== 2 && version !== 3 && version !== 4 && version !== 5) ||
     !Array.isArray(r.cards)
   )
     return null;
   const frame = cleanFrame(r.frame);
   const fromCells = version === 2 ? cellsToPx(frame, size) : null;
-  const components = cleanComponents(r.components);
+  const old = version !== 5;
+  const components = cleanComponents(r.components).map((c) =>
+    old ? oldComponentColors(c) : c,
+  );
   const seen = new Set<string>();
   const cards: Card[] = [];
   for (const item of r.cards.slice(0, 500)) {
     const card = cleanCard(item, components, fromCells);
     if (!card) continue;
-    if (version !== 4)
+    if (version !== 4 && old)
       card.style = {
         ...card.style,
         text: { ...card.style.text, valign: oldValign(card) },
       };
+    if (old && !card.component) card.style = oldCardColors(card.style);
     if (seen.has(card.id)) card.id = newId();
     seen.add(card.id);
     cards.push(card);
   }
   return {
-    version: 4,
+    version: 5,
     frame,
+    palette: cleanPalette(r.palette),
     components,
     cards,
   };

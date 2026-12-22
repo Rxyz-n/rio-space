@@ -40,18 +40,26 @@ it("choosing what a card already has keeps the redo history", async () => {
   expect([canUndo(), canRedo()]).toEqual([false, true]);
 });
 
-it("the text color and the accent color change apart", async () => {
-  const { setText, getDoc } = await open();
-  const colors = () => {
-    const { color, accent } = getDoc().cards[0].style.text;
-    return [color, accent];
-  };
-  setText(card.id, { accent: "#ffc857" });
-  expect(colors()).toEqual([card.style.text.color, "#ffc857"]);
-  setText(card.id, { color: "#00ff00" });
-  expect(colors()).toEqual(["#00ff00", "#ffc857"]);
-  setText(card.id, { accent: "" });
-  expect(colors()).toEqual(["#00ff00", ""]);
+it("a new component keeps the colors its card shows; its cards follow the page again once detached", async () => {
+  const { setPalette, createComponent, unlinkCard, getDoc } = await open();
+  setPalette({ text: "#f0e0d0", accent: "#e5243b", secondary: "#a0a4ae" });
+  const id = createComponent(card);
+  const { style } = getDoc().components.find((c) => c.id === id)!;
+  expect(style.text).toMatchObject({
+    color: "#f0e0d0",
+    secondary: "#a0a4ae",
+    accent: "#e5243b",
+  });
+  expect(style.fills[0]).toMatchObject({ color: "#24262d" });
+  // The card is the same as its component: nothing changed on it.
+  expect(getDoc().cards[0].style).toEqual(style);
+  setPalette({ accent: "#3ddc97" });
+  expect(getDoc().cards[0].style.text.accent).toBe("#e5243b");
+  unlinkCard(card.id);
+  expect(getDoc().cards[0].style.text).toMatchObject({
+    color: "#f0e0d0",
+    accent: "",
+  });
 });
 
 it("a place typed for a card that undo has just removed is dropped", async () => {

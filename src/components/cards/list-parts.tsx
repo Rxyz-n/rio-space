@@ -54,7 +54,7 @@ export function AddBox({
   };
   return (
     <form
-      class="flex h-[2.4em] min-w-0 flex-1 items-center gap-[0.5em] rounded-[0.6em] bg-current/10 px-[0.6em] [&>svg]:size-[1.3em] [&>svg]:flex-none [&>svg]:opacity-70"
+      class="flex h-[2.4em] min-w-0 flex-1 items-center gap-[0.5em] rounded-[0.6em] bg-current/10 px-[0.6em] [&>svg]:size-[1.3em] [&>svg]:flex-none [&>svg]:text-(--secondary)"
       onSubmit={onSubmit}
     >
       <Icon name="plus" />

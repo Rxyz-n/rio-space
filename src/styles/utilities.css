@@ -21,9 +21,9 @@
 @utility medium-stroke {
   -webkit-text-stroke: 0.02em;
 }
-/* The main part of a widget: in the card's accent color, or the text color until one is chosen. */
+/* The main part of a widget: in the card's accent color, the page's unless it follows a component. */
 @utility card-accent {
-  color: var(--card-accent, currentcolor);
+  color: var(--card-accent);
 }
 /* Scrollbar narrower than the browser's thin one (10px), shown only on hover. Setting scrollbar-width or scrollbar-color would turn it off. */
 @utility slim-scrollbar {

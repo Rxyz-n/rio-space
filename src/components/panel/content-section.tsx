@@ -19,7 +19,8 @@ import {
   WIDGET_NAMES,
 } from "@/model/constants";
 import { MAX_MINUTES, MAX_ROUNDS } from "@/model/focus";
-import type { Card, CardData, CardType } from "@/model/types";
+import { withPalette } from "@/model/palette";
+import type { Card, CardData, CardType, Palette } from "@/model/types";
 import { setData, setFocus, setWidget } from "@/store/actions";
 import { AddDelete } from "./add-delete";
 import { CountdownFields } from "./countdown-fields";
@@ -30,10 +31,12 @@ import { ShortcutFields } from "./shortcut-fields";
 
 interface Props {
   card: Card;
+  /** The page's colors, which the card's Auto ones show. */
+  palette: Palette;
 }
 
 /** The widget in a card, plus its settings. Calendars have none; nor do notes and to-do lists, which are filled in right on the card. */
-export function ContentSection({ card }: Props) {
+export function ContentSection({ card, palette }: Props) {
   return (
     <Section
       title="Content"
@@ -168,7 +171,7 @@ export function ContentSection({ card }: Props) {
           key={card.id}
           id={card.id}
           data={card.data}
-          text={card.style.text}
+          text={withPalette(card.style, palette).text}
         />
       )}
     </Section>

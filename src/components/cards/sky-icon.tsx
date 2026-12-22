@@ -55,13 +55,6 @@ const ON_LIGHT: Colors = {
   fog: ["#8392a6", "#a3afbe"],
 };
 
-const accent = (color: string) => `var(--card-accent, ${color})`;
-const accentShade = ([top, bottom]: Shade): Shade => [
-  accent(top),
-  accent(bottom),
-];
-const softAccent = (color: string) => `var(--card-accent-soft, ${color})`;
-
 export const CLOUD =
   "M16 47a11.2 11.2 0 0 1-.8-22.4A15.6 15.6 0 0 1 45 22.2 12.5 12.5 0 0 1 47.5 47Z";
 export const BOLT = "M38 36 23.5 53.5H32L28.5 67 45 48.5H36L41.5 36Z";
@@ -115,12 +108,12 @@ const Sun = ({ shade, ray }: SunProps) => (
       <path
         key={angle}
         d="M0-18.2V-22.6"
-        stroke={softAccent(ray)}
+        stroke={ray}
         stroke-width="4.4"
         transform={`rotate(${angle})`}
       />
     ))}
-    <Shaded d={DISC} shade={accentShade(shade)} />
+    <Shaded d={DISC} shade={shade} />
   </>
 );
 
@@ -134,7 +127,7 @@ interface DropsProps {
 const Drops = ({ shade, at, scale }: DropsProps) =>
   at.map(([x, y]) => (
     <At key={x} x={x} y={y} scale={scale}>
-      <Shaded d={DROP} shade={accentShade(shade)} transform="rotate(16)" />
+      <Shaded d={DROP} shade={shade} transform="rotate(16)" />
     </At>
   ));
 
@@ -145,7 +138,7 @@ interface DrawingProps {
 }
 
 function Drawing({ sky, day, colors }: DrawingProps) {
-  const star = accent(colors.star);
+  const star = colors.star;
   if (sky === "clear")
     return day ? (
       <At x={34} y={34} scale={1.28}>
@@ -154,7 +147,7 @@ function Drawing({ sky, day, colors }: DrawingProps) {
     ) : (
       <>
         <At x={32} y={36} scale={1.35}>
-          <Shaded d={MOON} shade={accentShade(colors.moon)} />
+          <Shaded d={MOON} shade={colors.moon} />
         </At>
         <At x={51} y={17} scale={1.35}>
           <path d={STAR} fill={star} />
@@ -174,7 +167,7 @@ function Drawing({ sky, day, colors }: DrawingProps) {
         ) : (
           <>
             <At x={45} y={22} scale={0.95}>
-              <Shaded d={MOON} shade={accentShade(colors.moon)} />
+              <Shaded d={MOON} shade={colors.moon} />
             </At>
             <At x={60} y={9} scale={0.8}>
               <path d={STAR} fill={star} />
@@ -208,7 +201,7 @@ function Drawing({ sky, day, colors }: DrawingProps) {
             <Sun shade={low ? colors.lowSun : colors.sun} ray={ray} />
           </At>
         </svg>
-        <g stroke={softAccent(ray)} stroke-width="4.6">
+        <g stroke={ray} stroke-width="4.6">
           <path d="M6 53H62" />
           <path d="M20 62H48" opacity="0.55" />
         </g>
@@ -241,11 +234,11 @@ function Drawing({ sky, day, colors }: DrawingProps) {
         />
       )}
       {sky === "snow" && (
-        <path d={FLAKES} stroke={accent(colors.flake)} stroke-width="2.7" />
+        <path d={FLAKES} stroke={colors.flake} stroke-width="2.7" />
       )}
       {sky === "storm" && (
         <>
-          <Shaded d={BOLT} shade={accentShade(colors.sun)} />
+          <Shaded d={BOLT} shade={colors.sun} />
           <Drops
             shade={colors.drop}
             at={[
@@ -280,7 +273,7 @@ interface Props {
   class: string;
 }
 
-/** Each thing in the sky has its own colors. The card's accent color goes to all but the clouds and the fog. */
+/** Each thing in the sky has its own colors, whatever the card's. */
 export function SkyIcon({ sky, name, day, light, class: size }: Props) {
   const colors = light ? ON_LIGHT : ON_DARK;
   return (

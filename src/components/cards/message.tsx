@@ -3,6 +3,7 @@ import type { ComponentChildren } from "preact";
 import type { IconName } from "@/components/ui/icon";
 import { Icon } from "@/components/ui/icon";
 import { clsx } from "@/utils";
+import { SECONDARY } from "./styles";
 
 /** Look of a button on a card, in the card's text color. */
 export const BUTTON =
@@ -29,14 +30,19 @@ export const Message = ({ icon, title, text, keepButton, children }: Props) => (
     title={title}
     class="flex max-w-full flex-col [align-items:var(--ax)] text-[length:calc(15px*var(--ts))] leading-[calc(1.35*var(--lh))]"
   >
-    <span class="mb-[0.6em] opacity-70 [&>svg]:size-[2.3em] [&>svg]:[stroke-width:1.4] @max-[200px]:[&>svg]:size-[1.75em] [@container(height<70px)_and_(width>=110px)]:hidden @max-[110px]:mb-0">
+    <span
+      class={clsx(
+        "mb-[0.6em] [&>svg]:size-[2.3em] [&>svg]:[stroke-width:1.4] @max-[200px]:[&>svg]:size-[1.75em] [@container(height<70px)_and_(width>=110px)]:hidden @max-[110px]:mb-0",
+        SECONDARY,
+      )}
+    >
       <Icon name={icon} />
     </span>
     <div class="text-[1.2em] leading-[calc(1.25*var(--lh))] font-semibold @max-[200px]:text-[1em] @max-[110px]:sr-only">
       {title}
     </div>
     {text && (
-      <div class={clsx("mt-[0.25em] text-[0.9em] opacity-75", ROOMY)}>
+      <div class={clsx("mt-[0.25em] text-[0.9em]", SECONDARY, ROOMY)}>
         {text}
       </div>
     )}

@@ -7,6 +7,7 @@ import {
   DEFAULT_BORDER,
   DEFAULT_DATA,
   DEFAULT_FRAME,
+  DEFAULT_PALETTE,
   DEFAULT_SIZE,
   DEFAULT_STYLE,
   LED_FONT,
@@ -116,7 +117,7 @@ describe("parseDoc", () => {
       ],
     };
     const doc = parseDoc(old)!;
-    expect(doc.version).toBe(4);
+    expect(doc.version).toBe(5);
     expect(doc.cards.map(({ x, y, w, h }) => [x, y, w, h])).toEqual([
       [40, 10, 686, 770],
       [734, 10, 686, 770],
@@ -161,7 +162,12 @@ describe("parseDoc", () => {
   it("falls back to defaults when everything is missing", () => {
     const doc = parseDoc({ version: 3, cards: [{ type: "clock" }] })!;
     expect(doc.frame).toEqual(DEFAULT_FRAME);
-    expect(doc.cards[0].style).toEqual(DEFAULT_STYLE);
+    // Saved before the palette: the default colors become Auto.
+    expect(doc.cards[0].style).toEqual({
+      ...DEFAULT_STYLE,
+      text: { ...DEFAULT_STYLE.text, color: "", accent: "" },
+    });
+    expect(doc.palette).toEqual(DEFAULT_PALETTE);
   });
 
   it("repairs broken values instead of crashing", () => {
@@ -330,17 +336,108 @@ describe("parseDoc", () => {
     ]);
   });
 
-  it("accent color: none in older layouts, keeps a valid one, drops a broken one", () => {
+  it("text colors: keeps Auto and valid ones, repairs broken ones", () => {
     const read = (text: object) =>
-      parseDoc({ version: 3, cards: [{ type: "clock", style: { text } }] })!
+      parseDoc({ version: 5, cards: [{ type: "clock", style: { text } }] })!
         .cards[0].style.text;
-    expect(read({ color: "#112233" })).toEqual({
-      ...DEFAULT_STYLE.text,
-      color: "#112233",
+    expect(read({ color: "", secondary: "", accent: "" })).toMatchObject({
+      color: "",
+      secondary: "",
       accent: "",
     });
-    expect(read({ accent: "#3ddc97" }).accent).toBe("#3ddc97");
-    expect(read({ accent: "red" }).accent).toBe("");
+    const own = { color: "#112233", secondary: "#445566", accent: "#3ddc97" };
+    expect(read(own)).toMatchObject(own);
+    expect(
+      read({ color: "red", secondary: "red", accent: "red" }),
+    ).toMatchObject({
+      color: DEFAULT_STYLE.text.color,
+      secondary: "",
+      accent: DEFAULT_STYLE.text.accent,
+    });
+  });
+
+  it("palette: the default one in older layouts, repairs broken colors", () => {
+    expect(parseDoc({ version: 4, cards: [] })!.palette).toEqual(
+      DEFAULT_PALETTE,
+    );
+    const palette = {
+      ...DEFAULT_PALETTE,
+      accent: "#e5243b",
+      secondary: "#a0a4ae",
+    };
+    expect(parseDoc({ version: 5, palette, cards: [] })!.palette).toEqual(
+      palette,
+    );
+    expect(
+      parseDoc({
+        version: 5,
+        palette: { text: "red", secondary: 3 },
+        cards: [],
+      })!.palette,
+    ).toEqual(DEFAULT_PALETTE);
+  });
+
+  it("solid fills: Auto only on cards, not on the frame", () => {
+    const fills = [{ type: "color", color: "" }];
+    const doc = parseDoc({
+      version: 5,
+      frame: { fills },
+      cards: [{ type: "clock", style: { fills } }],
+    })!;
+    expect(doc.frame.fills).toEqual([solid(DARK)]);
+    expect(doc.cards[0].style.fills).toEqual([solid("")]);
+  });
+
+  it("older layouts: a card's default colors become Auto, its own stay, its accent follows the page", () => {
+    const style = (color: string, fill: string, accent = "") => ({
+      fills: [solid(fill), solid(fill, 20)],
+      text: { color, accent },
+    });
+    const doc = parseDoc({
+      version: 4,
+      cards: [
+        { type: "clock", style: style(LIGHT, "#24262D", "#3ddc97") },
+        { type: "clock", style: style(DARK, "#13719e") },
+      ],
+    })!;
+    expect(doc.cards.map((c) => c.style.text)).toMatchObject([
+      { color: "", secondary: "", accent: "" },
+      { color: DARK, secondary: "", accent: "" },
+    ]);
+    expect(doc.cards.map((c) => c.style.fills)).toEqual([
+      [solid(""), solid("", 20)],
+      [solid("#13719e"), solid("#13719e", 20)],
+    ]);
+    // Saved now, the same colors are the card's own.
+    const kept = parseDoc({
+      version: 5,
+      cards: [{ type: "clock", style: style(LIGHT, "#24262d") }],
+    })!.cards[0].style;
+    expect(kept.text.color).toBe(LIGHT);
+    expect(kept.fills[0]).toEqual(solid("#24262d"));
+  });
+
+  it("older layouts: a component without an accent gets blue, or its text color when that is dark", () => {
+    const component = (id: string, color: string) => ({
+      id,
+      name: id,
+      style: { text: { color, accent: "" } },
+    });
+    const doc = parseDoc({
+      version: 4,
+      components: [component("light", LIGHT), component("dark", DARK)],
+      cards: [{ type: "clock", component: "dark", style: {}, own: [] }],
+    })!;
+    const accent = (id: string) =>
+      doc.components.find((c) => c.id === id)!.style.text.accent;
+    expect(accent("light")).toBe(DEFAULT_PALETTE.accent);
+    expect(accent("dark")).toBe(DARK);
+    expect(doc.cards[0].style.text).toMatchObject({
+      color: DARK,
+      accent: DARK,
+    });
+    // Built-in ones have theirs.
+    expect(doc.components.slice(0, BUILT_IN.length)).toEqual(BUILT_IN);
   });
 
   it("text outline: none in older layouts, keeps a valid one, repairs a broken one", () => {

@@ -6,15 +6,14 @@ import type { BatteryState, Battery as Reading } from "@/model/battery";
 import { batteryText, litParts, stateOf } from "@/model/battery";
 import { DARK, LIGHT } from "@/model/constants";
 import type { BatteryLook, CardOf } from "@/model/types";
-import { clamp, clsx } from "@/utils";
-import { isDark } from "@/utils/style";
+import { clamp, clsx, isDark } from "@/utils";
 import { Message } from "./message";
-import { GREEN, LED_TRIM, ONE_LINE, RED, TRIM } from "./styles";
+import { ALERT, LED_TRIM, ONE_LINE, POSITIVE, SECONDARY, TRIM } from "./styles";
 
-/** Green while plugged in, red when low, otherwise the card's accent color or its text color. */
+/** The page's Positive color while plugged in, Alert when low, otherwise the card's accent color. */
 const COLORS: Record<BatteryState, string> = {
-  charging: GREEN,
-  low: RED,
+  charging: POSITIVE,
+  low: ALERT,
   usual: "card-accent",
 };
 /** The empty part of a drawing, in the text color. */
@@ -144,7 +143,7 @@ const Percent = ({ battery, trim, small, hp }: Shape & { hp?: boolean }) => (
   >
     {battery.level}
     {hp ? (
-      !small && <span class="text-[0.5em] opacity-70">/100</span>
+      !small && <span class={clsx("text-[0.5em]", SECONDARY)}>/100</span>
     ) : (
       <span class="ml-[0.04em] text-[0.55em]">%</span>
     )}
@@ -162,7 +161,7 @@ const Line = ({ battery, bright }: LineProps) => (
   <div
     class={clsx(
       "mt-[0.3em] flex min-w-0 items-center [justify-content:var(--ax)] gap-[0.3em] text-[length:max(11px,0.42em)] leading-[calc(1.3*var(--lh))]",
-      !bright && "opacity-70",
+      !bright && SECONDARY,
     )}
   >
     {battery.charging && <Bolt />}
@@ -451,10 +450,7 @@ function Inside(shape: Shape) {
   const level = `${battery.level}%`;
   /** The part of the room that is empty. */
   const empty = `calc(100% - ${level})`;
-  const ink =
-    state === "usual"
-      ? `var(--on-card-accent, ${shape.contrast})`
-      : shape.contrast;
+  const ink = state === "usual" ? "var(--on-card-accent)" : shape.contrast;
   const words = (dark: boolean) => (
     <div
       class="absolute inset-0 flex flex-col [align-items:var(--ax)] [justify-content:var(--ay)]"

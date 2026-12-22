@@ -12,7 +12,7 @@ import type { CardOf } from "@/model/types";
 import { clsx } from "@/utils";
 import { ScrollList } from "./list-parts";
 import { ACTION, BUTTON, Message } from "./message";
-import { ORANGE } from "./styles";
+import { SECONDARY, WARNING } from "./styles";
 
 /** Days left from which a game stands out. */
 const SOON = 2;
@@ -178,7 +178,7 @@ function Spotlight({ games, together }: SpotlightProps) {
           <About game={game} shop="[@container(width<7.4em)]:hidden">
             {game.worth && (
               <span class="[@container(width<13.4em)]:hidden">
-                <span class="opacity-70"> · </span>
+                <span class={SECONDARY}> · </span>
                 <Price game={game} />
               </span>
             )}
@@ -202,7 +202,12 @@ function Spotlight({ games, together }: SpotlightProps) {
           </a>
           {games.length > 1 && (
             <>
-              <span class="mr-[0.3em] text-[0.83em] whitespace-nowrap tabular-nums opacity-70 [@container(width<15em)]:hidden">
+              <span
+                class={clsx(
+                  "mr-[0.3em] text-[0.83em] whitespace-nowrap tabular-nums [@container(width<15em)]:hidden",
+                  SECONDARY,
+                )}
+              >
                 {at + 1} / {games.length}
               </span>
               <Arrow icon="left" label="Previous game" onClick={() => go(-1)} />
@@ -267,7 +272,7 @@ const Title = ({ game, class: size }: PartProps) => (
 );
 
 const Price = ({ game, class: size }: PartProps) => (
-  <s class={clsx("tabular-nums opacity-70", size)}>{game.worth}</s>
+  <s class={clsx("tabular-nums", SECONDARY, size)}>{game.worth}</s>
 );
 
 interface AboutProps {
@@ -281,11 +286,11 @@ interface AboutProps {
 const About = ({ game, shop, children }: AboutProps) => (
   <span class="block truncate text-[0.83em]">
     <span
-      class={game.days <= SOON ? clsx(ORANGE, "font-semibold") : "opacity-70"}
+      class={game.days <= SOON ? clsx(WARNING, "font-semibold") : SECONDARY}
     >
       {leftText(game.days)}
     </span>
-    {game.shop && <span class={clsx("opacity-70", shop)}> · {game.shop}</span>}
+    {game.shop && <span class={clsx(SECONDARY, shop)}> · {game.shop}</span>}
     {children}
   </span>
 );

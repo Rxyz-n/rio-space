@@ -11,6 +11,7 @@ import type { Card, Doc, Page, Size } from "@/model/types";
 import { redo, undo } from "@/store";
 import { addCard, setWidget } from "@/store/actions";
 import { SHORTCUTS, shortcutText } from "@/utils/shortcuts";
+import { PageColors } from "./page-colors";
 import { PageMenu } from "./page-menu";
 
 const WIDGETS = Object.keys(WIDGET_NAMES) as (keyof typeof WIDGET_NAMES)[];
@@ -140,6 +141,7 @@ export function Toolbar({
           ))}
         </div>
       </Dialog>
+      <PageColors palette={doc.palette} />
       <Button
         disabled={!canUndo}
         onClick={undo}

@@ -30,6 +30,7 @@ import type {
   MarqueePhrase,
   MarqueeSlant,
   Overflow,
+  Palette,
   PatternKind,
   PicturesEvery,
   PicturesLook,
@@ -428,6 +429,31 @@ export const DEFAULT_BORDER: Border = {
   visible: true,
 };
 
+/** The app's own blue, which the editing UI uses too. */
+const BLUE = "#4c9dff";
+
+/** In the order the palette lists them. */
+export const PALETTE_NAMES: Record<keyof Palette, string> = {
+  text: "Text",
+  secondary: "Secondary text",
+  accent: "Accent",
+  card: "Card",
+  alert: "Alert",
+  warning: "Warning",
+  positive: "Positive",
+};
+
+/** Text and Card are those new cards had before there was a palette. Alert, Warning and Positive are a little soft, close to how they used to be mixed into light text. */
+export const DEFAULT_PALETTE: Palette = {
+  text: LIGHT,
+  secondary: "",
+  accent: BLUE,
+  card: "#24262d",
+  alert: "#ff5a52",
+  warning: "#ff9f2e",
+  positive: "#3ccb6f",
+};
+
 export const DEFAULT_FRAME: Frame = {
   padding: [12, 12, 12, 12],
   gapX: 12,
@@ -454,7 +480,8 @@ export const DEFAULT_STYLE: Style = {
     lineHeight: 100,
     weight: 400,
     color: LIGHT,
-    accent: "",
+    secondary: "",
+    accent: BLUE,
     align: "start",
     valign: "end",
     trim: false,
@@ -522,7 +549,8 @@ export const BUILT_IN: Component[] = [
       ],
       blur: 6,
       padding: [16, 20, 16, 20],
-      text: { ...DEFAULT_STYLE.text, color: DARK },
+      // Blue is too light on it.
+      text: { ...DEFAULT_STYLE.text, color: DARK, accent: DARK },
     },
   },
   {
@@ -577,7 +605,8 @@ export const BUILT_IN: Component[] = [
       ],
       // The rim, then room.
       padding: [24, 24, 24, 24],
-      text: { ...DEFAULT_STYLE.text, color: DARK },
+      // Blue is too light on it.
+      text: { ...DEFAULT_STYLE.text, color: DARK, accent: DARK },
     },
   },
 ];
@@ -585,15 +614,16 @@ export const BUILT_IN: Component[] = [
 /** Whether a component is built in, maybe changed by the user. */
 export const isBuiltIn = (id: string) => BUILT_IN.some((c) => c.id === id);
 
-/** Look of a new card, the same for every widget so they match. Adding a widget to a card that exists keeps that card's look. */
+/** Look of a new card, the same for every widget so they match. Its colors follow the page's. Adding a widget to a card that exists keeps that card's look. */
 export const CARD_STYLE: Style = {
   ...DEFAULT_STYLE,
-  fills: [solid("#24262d")],
+  fills: [solid("")],
   radius: [16, 16, 16, 16],
   padding: [16, 16, 16, 16],
+  text: { ...DEFAULT_STYLE.text, color: "", accent: "" },
 };
 
-const placed = (valign: Align) => ({ ...DEFAULT_STYLE.text, valign });
+const placed = (valign: Align) => ({ ...CARD_STYLE.text, valign });
 
 /** What a widget changes in CARD_STYLE for its shape. */
 export const WIDGET_STYLE: Partial<Record<CardType, Partial<Style>>> = {

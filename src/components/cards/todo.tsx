@@ -16,9 +16,9 @@ import type { CardData, CardOf, Task, TodoFilter } from "@/model/types";
 import { write } from "@/store";
 import { clsx, newId } from "@/utils";
 import { AddBox, DeleteButton, ItemEditor, ScrollList } from "./list-parts";
-import { ACCENT_OR_YELLOW, ORANGE, RED, YELLOW } from "./styles";
+import { ALERT, SECONDARY, WARNING } from "./styles";
 
-const PRIORITY_COLOR = { 1: RED, 2: ORANGE, 3: "opacity-70" };
+const PRIORITY_COLOR = { 1: ALERT, 2: WARNING, 3: SECONDARY };
 
 interface Props {
   card: CardOf<"todo">;
@@ -70,10 +70,7 @@ export function Todo({ card }: Props) {
         >
           {open > 0 && (
             <span
-              class={clsx(
-                "text-[0.85em] font-semibold tabular-nums",
-                ACCENT_OR_YELLOW,
-              )}
+              class="card-accent text-[0.85em] font-semibold tabular-nums"
               title={`${open} to do`}
             >
               {open}
@@ -87,8 +84,8 @@ export function Todo({ card }: Props) {
             "grid size-[2.4em] flex-none cursor-pointer place-items-center rounded-[0.6em] border-0 bg-current/10 p-0 hover:bg-current/20 active:bg-current/25 focus-visible:outline-2 focus-visible:outline-current [&>svg]:size-[1.1em]",
             // Filled in while filtering, so it doesn't only differ in color.
             filter === "all"
-              ? "[&>svg]:opacity-70"
-              : clsx("[&>svg]:fill-current", ACCENT_OR_YELLOW),
+              ? "[&>svg]:text-(--secondary)"
+              : "card-accent [&>svg]:fill-current",
           )}
           class="p-1"
         >
@@ -152,7 +149,7 @@ export function Todo({ card }: Props) {
           </li>
         ))}
         {!shown.length && tasks.length > 0 && (
-          <li class="opacity-70">No tasks here</li>
+          <li class={SECONDARY}>No tasks here</li>
         )}
       </ScrollList>
     </div>
@@ -169,12 +166,12 @@ const Check = ({ task, onChange }: CheckProps) => (
     <input
       type="checkbox"
       // The box is drawn smaller than the area that can be clicked.
-      class="peer m-0 block size-full cursor-pointer appearance-none rounded-[0.3em] border border-solid border-current/40 bg-transparent after:absolute after:-inset-1 hover:border-current/80 not-checked:active:bg-current/25 checked:active:opacity-80 checked:border-(--card-accent,var(--color-accent)) checked:bg-(--card-accent,var(--color-accent)) focus-visible:outline-2 focus-visible:outline-current"
+      class="peer m-0 block size-full cursor-pointer appearance-none rounded-[0.3em] border border-solid border-current/40 bg-transparent after:absolute after:-inset-1 hover:border-current/80 not-checked:active:bg-current/25 checked:active:opacity-80 checked:border-(--card-accent) checked:bg-(--card-accent) focus-visible:outline-2 focus-visible:outline-current"
       aria-label={task.title}
       checked={task.done}
       onChange={(e) => onChange(e.currentTarget.checked)}
     />
-    <span class="pointer-events-none absolute inset-0 grid place-items-center text-(--on-card-accent,var(--color-on-accent)) opacity-0 peer-checked:opacity-100 [&>svg]:size-[0.9em] [&>svg]:stroke-3">
+    <span class="pointer-events-none absolute inset-0 grid place-items-center text-(--on-card-accent) opacity-0 peer-checked:opacity-100 [&>svg]:size-[0.9em] [&>svg]:stroke-3">
       <Icon name="check" />
     </span>
   </span>
@@ -190,7 +187,7 @@ interface DetailsProps {
 function Details({ task, now }: DetailsProps) {
   const { priority, due, done } = task;
   if (!priority && !due) return null;
-  const dueColor = due < now ? RED : due === now ? YELLOW : "opacity-70";
+  const dueColor = due < now ? ALERT : due === now ? WARNING : SECONDARY;
   return (
     <div class="mt-[0.15em] flex flex-wrap items-center gap-[0.5em] text-[0.82em]">
       {priority > 0 && (
@@ -208,7 +205,7 @@ function Details({ task, now }: DetailsProps) {
         <span
           class={clsx(
             "flex items-center gap-[0.35em] whitespace-nowrap [&>svg]:size-[1em]",
-            done ? "opacity-70" : dueColor,
+            done ? SECONDARY : dueColor,
           )}
         >
           <Icon name="calendar" />

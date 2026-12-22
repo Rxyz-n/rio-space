@@ -6,13 +6,15 @@ import { FillItem } from "./fill-item";
 
 interface Props {
   fills: Fill[];
+  /** See FillItem. */
+  auto?: string;
   /** `key` merges consecutive changes from the same field into one undo step. */
   onChange: (fills: Fill[], key?: string) => void;
   /** See Section. */
   onReset?: () => void;
 }
 
-export function FillsSection({ fills, onChange, onReset }: Props) {
+export function FillsSection({ fills, auto, onChange, onReset }: Props) {
   const add = () => onChange([...fills, solid(DARK, fills.length ? 20 : 100)]);
   return (
     <Section
@@ -30,6 +32,7 @@ export function FillsSection({ fills, onChange, onReset }: Props) {
           <FillItem
             key={i}
             fill={fill}
+            auto={auto}
             isTop={i === fills.length - 1}
             isBottom={i === 0}
             onChange={(next, key) =>

@@ -88,9 +88,7 @@ export function Marquee({ card }: Props) {
                     {phrase.text.trim()}
                   </span>
                   {/* Without a separator, its room alone keeps the phrases apart. */}
-                  <span class="px-[0.4em] text-[color:var(--card-accent,currentcolor)]">
-                    {separator}
-                  </span>
+                  <span class="card-accent px-[0.4em]">{separator}</span>
                 </span>
               ))}
             </div>

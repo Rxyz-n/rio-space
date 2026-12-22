@@ -34,8 +34,11 @@ export function useShortcuts({
           onEditing(!editing);
         });
       if (!editing) return;
-      if (isShortcut(e, SHORTCUTS.back))
+      if (isShortcut(e, SHORTCUTS.back)) {
+        // The browser closes it, which is all this press does: also when the focus has left it, e.g. after a field saved on Enter.
+        if (document.querySelector("[popover=auto]:popover-open")) return;
         return selected.length ? onSelect([]) : onEditing(false);
+      }
       if (isShortcut(e, SHORTCUTS.undo)) return run(undo);
       if (isShortcut(e, SHORTCUTS.redo)) return run(redo);
       const target = e.target as HTMLElement;

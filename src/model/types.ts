@@ -57,6 +57,7 @@ export type Cut = CornerCut | NotchCut | RecessCut;
 /** A drawing repeated all over: dots, slanted lines, lines across like an old screen, or film grain. */
 export type PatternKind = "dots" | "lines" | "scan" | "grain";
 export type Fill = FillBase &
+  /** color: "" is Auto, the page's Card color; only on a card. */
   (
     | { type: "color"; color: string }
     | ({ type: "gradient" } & Gradient)
@@ -176,8 +177,11 @@ export interface Style {
     size: number;
     lineHeight: number;
     weight: number;
+    /** "": Auto, the page's Text color. */
     color: string;
-    /** Color of the widget's main part, e.g. the time of a clock. "" until chosen: the widget's own colors. */
+    /** Color of what is beside the main text, e.g. the date under a clock. "": Auto, the text color at 70% when the card sets its own, else the page's Secondary text color. */
+    secondary: string;
+    /** Color of the widget's main part, e.g. the time of a clock. "": Auto, the page's Accent color. Only a component's cards have their own. */
     accent: string;
     align: Align;
     valign: Align;
@@ -377,9 +381,26 @@ export interface Page {
   name: string;
 }
 
+/** A page's colors, which cards use where they have Auto. A component's cards keep the colors it was made with, except Alert, Warning and Positive. */
+export interface Palette {
+  text: string;
+  /** "": Auto, the Text color at 70%. */
+  secondary: string;
+  accent: string;
+  /** Background of a card, in its solid fills set to Auto. */
+  card: string;
+  /** Something wrong or late: a task past its date, a busy processor, a low battery. */
+  alert: string;
+  /** Something coming soon: a task due today, a giveaway about to end. */
+  warning: string;
+  /** Something fine: a battery charging. */
+  positive: string;
+}
+
 export interface Doc {
-  version: 4;
+  version: 5;
   frame: Frame;
+  palette: Palette;
   components: Component[];
   /** Array order is layer order: later cards are on top. */
   cards: Card[];

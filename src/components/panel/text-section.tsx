@@ -9,7 +9,7 @@ import { Section } from "@/components/ui/section";
 import { Select } from "@/components/ui/select";
 import { useFonts } from "@/hooks/use-fonts";
 import { LED_FONT, MAX_OUTLINE } from "@/model/constants";
-import type { Align, Style } from "@/model/types";
+import type { Align, Palette, Style } from "@/model/types";
 
 const FONTS = [
   "Segoe UI",
@@ -48,6 +48,8 @@ const VALIGNS: [Align, IconName, string][] = [
 
 interface Props {
   text: Style["text"];
+  /** The page's colors, which Auto ones show. */
+  palette: Palette;
   /** Whether the text color shows on this card; its field is hidden if not. */
   showsColor: boolean;
   /** `key` merges consecutive changes from the same field into one undo step. */
@@ -56,7 +58,14 @@ interface Props {
   onReset?: () => void;
 }
 
-export function TextSection({ text, showsColor, onChange, onReset }: Props) {
+export function TextSection({
+  text,
+  palette,
+  showsColor,
+  onChange,
+  onReset,
+}: Props) {
+  const color = text.color || palette.text;
   const installed = useFonts().filter((f) => !FONTS.includes(f));
   const known = [...FONTS, ...installed];
   // A layout can come with a font that isn't on this computer.
@@ -84,19 +93,25 @@ export function TextSection({ text, showsColor, onChange, onReset }: Props) {
           onChange={(weight) => onChange({ weight: Number(weight) })}
         />
         {showsColor && (
-          <ColorField
-            label="Text color"
-            value={text.color}
-            onChange={(color) => onChange({ color }, "color")}
-          />
+          <>
+            <ColorField
+              label="Text color; clear it for Auto"
+              value={color}
+              auto={!text.color}
+              onAuto={() => onChange({ color: "" })}
+              onChange={(color) => onChange({ color }, "color")}
+            />
+            <ColorField
+              label="Secondary text color, for what is beside the main text; clear it for Auto"
+              value={
+                text.secondary || (!text.color && palette.secondary) || color
+              }
+              auto={!text.secondary}
+              onAuto={() => onChange({ secondary: "" })}
+              onChange={(secondary) => onChange({ secondary }, "secondary")}
+            />
+          </>
         )}
-        <ColorField
-          label="Accent color, for the main part of the widget; clear it for Auto"
-          value={text.accent || text.color}
-          auto={!text.accent}
-          onAuto={() => onChange({ accent: "" })}
-          onChange={(accent) => onChange({ accent }, "accent")}
-        />
         <NumberField
           tag={<Icon name="textSize" />}
           label="Text size (%)"

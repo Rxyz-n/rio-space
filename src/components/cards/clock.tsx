@@ -2,7 +2,7 @@ import { useNow } from "@/hooks/use-now";
 import { LED_FONT } from "@/model/constants";
 import type { CardData, CardOf, Style } from "@/model/types";
 import { clsx, two } from "@/utils";
-import { LED_TRIM, TRIM } from "./styles";
+import { LED_TRIM, SECONDARY, TRIM } from "./styles";
 
 const dateFormat = new Intl.DateTimeFormat("en-US", {
   weekday: "long",
@@ -30,7 +30,7 @@ export function Clock({ card }: Props) {
           class={clsx(
             "mt-[var(--gap,0.4em)] text-[length:calc(clamp(10px,min(6.4cqw,12.8cqh),34px)*var(--ts))] leading-[calc(1.2*var(--lh))] first-letter:uppercase",
             // Keeps the attention on the digits of a digital display.
-            data.face === "led" && "opacity-70",
+            data.face === "led" && SECONDARY,
             text.trim && TRIM,
           )}
           style={{ "--gap": gapY === null ? undefined : `${gapY}px` }}

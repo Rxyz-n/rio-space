@@ -5,8 +5,7 @@ import { Button } from "@/components/ui/button";
 import { FieldBox } from "@/components/ui/field-box";
 import { Icon } from "@/components/ui/icon";
 import { Popover, PopoverItem } from "@/components/ui/popover";
-import { clsx, escapeHtml, safeUrl } from "@/utils";
-import { isDark } from "@/utils/style";
+import { clsx, escapeHtml, isDark, safeUrl } from "@/utils";
 
 /** Formatting where the caret is. */
 export interface Marks {

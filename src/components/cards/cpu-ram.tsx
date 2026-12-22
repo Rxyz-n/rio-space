@@ -17,14 +17,12 @@ import {
 import type { Align, CardOf, CpuRamLook, CpuRamRow } from "@/model/types";
 import { clamp, clsx } from "@/utils";
 import { FLEX } from "@/utils/style";
-import { ACCENT_OR_BLUE, LED_TRIM, ONE_LINE, TRIM } from "./styles";
+import { ALERT, LED_TRIM, ONE_LINE, SECONDARY, TRIM } from "./styles";
 
-/** Percent from which numbers and drawings turn red. */
+/** Percent from which numbers and drawings take the page's Alert color. */
 const HIGH = 90;
 /** From top to bottom, or from left to right in the "hardware" look. */
 const ROWS = ["cpu", "ram"] as const;
-/** Mixed with the card's text color, also inside a drawing of another color. */
-const HOT = "text-[color-mix(in_oklab,#ff5a52_var(--tint),var(--text))]";
 
 /** How processor and memory share the card. Side by side in the "hardware" look, and in low cards with tiles. */
 const LAYOUTS: Record<CpuRamLook, string> = {
@@ -166,8 +164,8 @@ export function CpuRam({ card }: Props) {
         const value = usage[id];
         const percent = value === undefined ? undefined : Math.round(value);
         const low = id === "ram" && LOW[look];
-        const usual = (id === "cpu" || look === "graph") && ACCENT_OR_BLUE;
-        const color = percent !== undefined && percent >= HIGH ? HOT : usual;
+        const usual = "card-accent";
+        const color = percent !== undefined && percent >= HIGH ? ALERT : usual;
         // These have a color for each tile or moment.
         const varied =
           (look === "cores" && id === "cpu") || (look === "led" && !low);
@@ -206,7 +204,8 @@ export function CpuRam({ card }: Props) {
                   <div
                     class={clsx(
                       // Cut short with "…" when larger text leaves it too little room.
-                      "min-w-0 tabular-nums opacity-70 [@container(width<10.5em)]:hidden [@container(height<2em)]:hidden",
+                      "min-w-0 tabular-nums [@container(width<10.5em)]:hidden [@container(height<2em)]:hidden",
+                      SECONDARY,
                       ONE_LINE,
                       SMALL_TEXT,
                     )}
@@ -360,7 +359,8 @@ function Words({ name, percent, color, look, trim, digits }: WordsProps) {
           graph
             ? "text-[length:max(11px,0.58em)] [@container(height<2.05em)]:inline-block [@container(height<2.05em)]:w-[2.6em]"
             : clsx(
-                "mr-[0.4em] inline-block opacity-70",
+                "mr-[0.4em] inline-block",
+                SECONDARY,
                 SMALL_TEXT,
                 // Above the number where there is no room beside it, also when this one would just fit.
                 look === "hardware" && "[@container(width<4.6em)]:block",
@@ -386,7 +386,12 @@ function Words({ name, percent, color, look, trim, digits }: WordsProps) {
           {percent === undefined ? "–" : led ? percent : `${percent}%`}
         </span>
         {led && percent !== undefined && (
-          <span class="ml-[0.2em] text-[length:max(11px,0.6em)] opacity-70 [@container(width<4.6em)]:hidden">
+          <span
+            class={clsx(
+              "ml-[0.2em] text-[length:max(11px,0.6em)] [@container(width<4.6em)]:hidden",
+              SECONDARY,
+            )}
+          >
             %
           </span>
         )}
@@ -454,7 +459,7 @@ const Tiles = ({ values }: TilesProps) => (
         key={i}
         class={clsx(
           "transition-[background-color] duration-500 motion-reduce:transition-none",
-          value >= HIGH && HOT,
+          value >= HIGH && ALERT,
         )}
         style={{
           backgroundColor: `color-mix(in srgb, currentcolor ${Math.round(14 + 0.86 * value)}%, transparent)`,
@@ -551,7 +556,7 @@ function Lights({ id, samples, value, pitch, line }: LightsProps) {
       >
         <path class="opacity-12 [stroke:var(--text)]" d={path(() => rows)} />
         <path d={path((i) => (hot[i] ? 0 : columns[i]))} />
-        <path class={HOT} d={path((i) => (hot[i] ? columns[i] : 0))} />
+        <path class={ALERT} d={path((i) => (hot[i] ? columns[i] : 0))} />
       </svg>
     </div>
   );

@@ -74,7 +74,7 @@ export function CardPanel({ doc, card }: Props) {
       />
       <Separator />
 
-      <ContentSection card={card} />
+      <ContentSection card={card} palette={doc.palette} />
       <Separator />
 
       <PositionSection card={card} />
@@ -112,6 +112,7 @@ export function CardPanel({ doc, card }: Props) {
       <FillsSection
         key={`fills-${card.id}`}
         fills={fills}
+        auto={doc.palette.card}
         onReset={reset("fills")}
         onChange={(next, key) => set({ fills: next }, key && `fills.${key}`)}
       />
@@ -119,6 +120,7 @@ export function CardPanel({ doc, card }: Props) {
 
       <TextSection
         text={text}
+        palette={doc.palette}
         showsColor={showsTextColor(card)}
         onReset={reset(...TEXT_PARTS)}
         onChange={(patch, key) => setText(card.id, patch, key && `text.${key}`)}

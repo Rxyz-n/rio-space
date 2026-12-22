@@ -24,11 +24,12 @@ const TYPES: Record<Fill["type"], string> = {
   pattern: "Pattern",
 };
 
-const convert = (f: Fill, type: Fill["type"]): Fill => {
+/** `auto`: the color an Auto solid fill shows. */
+const convert = (f: Fill, type: Fill["type"], auto = DARK): Fill => {
   const { opacity, visible } = f;
   const color =
     f.type === "color" || f.type === "pattern"
-      ? f.color
+      ? f.color || auto
       : f.type === "gradient"
         ? f.stops[0].color
         : DARK;
@@ -66,6 +67,8 @@ interface Props {
   fill: Fill;
   /** Its place, from 1, when it is one of a card's pictures: always an image, and "up" shows it earlier. */
   picture?: number;
+  /** Set where a solid fill can be Auto, as on cards: the page's Card color, which it then shows. */
+  auto?: string;
   isTop: boolean;
   isBottom: boolean;
   /** `key` merges consecutive changes from the same field into one undo step. */
@@ -79,6 +82,7 @@ interface Props {
 export function FillItem({
   fill,
   picture,
+  auto,
   isTop,
   isBottom,
   onChange,
@@ -97,7 +101,7 @@ export function FillItem({
               label="Fill type"
               value={fill.type}
               options={TYPES}
-              onChange={(type) => onChange(convert(fill, type))}
+              onChange={(type) => onChange(convert(fill, type, auto))}
             />
           )}
         </div>
@@ -212,8 +216,10 @@ export function FillItem({
           </>
         ) : fill.type === "color" ? (
           <ColorField
-            label="Fill color"
-            value={fill.color}
+            label={auto ? "Fill color; clear it for Auto" : "Fill color"}
+            value={fill.color || auto || DARK}
+            auto={!fill.color}
+            onAuto={auto ? () => onChange({ ...fill, color: "" }) : undefined}
             onChange={(color) => onChange({ ...fill, color }, "color")}
           />
         ) : (
