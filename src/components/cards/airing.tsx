@@ -34,13 +34,12 @@ const HOT_PILL = clsx(
   "bg-[color-mix(in_srgb,var(--card-accent)_30%,transparent)]",
 );
 const TAG = clsx(PILL, "tracking-[0.02em] text-[#111215] uppercase");
-/** A line with a bar on its left: the accent for the next episode. */
-const BAR = "border-0 border-l-[3px] border-solid pl-[0.53em]";
-const PLAIN_BAR = clsx(BAR, "border-current/22");
-const HOT_BAR = clsx(BAR, "border-(--card-accent)");
+/** A line with a faint bar on its left. */
+const PLAIN_BAR =
+  "border-0 border-l-[3px] border-solid border-current/22 pl-[0.53em]";
 /** Lines of a list that scrolls. */
 const LINES = "flex min-h-0 flex-1 flex-col gap-y-[var(--gy,0.53em)]";
-/** Not rounded, as it would round the bars too: see BAR. */
+/** Not rounded, as it would round the bars too: see PLAIN_BAR. */
 const FOCUS =
   "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-current";
 
@@ -167,7 +166,7 @@ const DAY_BUTTON =
 const TODAY = "bg-current/14 font-bold";
 const OTHER_DAY = "bg-transparent opacity-70 hover:bg-current/10";
 
-/** The next 7 days, today first: a day at a time with buttons for the days, or on wide cards all of them in columns of posters. */
+/** The next 7 days, today first: a day at a time with buttons for the days, its episodes on a line through the day, or on wide cards all of them in columns of posters. */
 function Week({ episodes, now }: TimedProps) {
   const [shown, setShown] = useState(0);
   const days = Array.from({ length: 7 }, (_, k) => {
@@ -185,6 +184,8 @@ function Week({ episodes, now }: TimedProps) {
   });
   const hot = episodes[0];
   const day = days[shown];
+  /** Episodes in the busiest day: the other columns are filled up to it with empty slots. */
+  const most = Math.max(...days.map((d) => d.episodes.length));
   return (
     <>
       <div class="flex h-full flex-col [@container(width>=24em)]:hidden">
@@ -208,30 +209,42 @@ function Week({ episodes, now }: TimedProps) {
         </div>
         {day.episodes.length ? (
           <ScrollList class={LINES}>
-            {day.episodes.map((e) => (
+            {day.episodes.map((e, i) => (
               <li key={`${e.id}-${e.ep}`} class="flex-none">
                 <EpisodeLink
                   episode={e}
-                  class={clsx(
-                    "grid grid-cols-[2.9em_minmax(0,1fr)_auto] items-center gap-x-[var(--gx,0.53em)] text-[0.93em] leading-[1.29em]",
-                    e === hot ? HOT_BAR : PLAIN_BAR,
-                  )}
+                  class="grid grid-cols-[2.67em_0.8em_2.13em_minmax(0,1fr)_auto] items-center gap-x-[var(--gx,0.53em)] leading-[1.29em]"
                 >
                   <span
                     class={clsx(
-                      "tabular-nums",
-                      e === hot && "card-accent font-semibold",
+                      "text-[0.87em] tabular-nums",
+                      e === hot ? "card-accent font-semibold" : SECONDARY,
                     )}
                   >
                     {timeText(e.at)}
                   </span>
-                  <span class={clsx("group-hover:underline", ONE_LINE)}>
-                    {e.title}
+                  <Rail
+                    hot={e === hot}
+                    first={i === 0}
+                    last={i === day.episodes.length - 1}
+                  />
+                  <span class="block">
+                    <Poster src={e.cover} class="aspect-square" />
                   </span>
                   <span
-                    class={clsx(PLAIN_PILL, "[@container(width<15em)]:hidden")}
+                    class={clsx(
+                      "text-[0.93em] group-hover:underline",
+                      ONE_LINE,
+                    )}
                   >
-                    {e.ep}
+                    {e.title}
+                  </span>
+                  <span class="[@container(width<15em)]:hidden">
+                    {isFinale(e) || isNew(e) ? (
+                      <Badges episode={e} />
+                    ) : (
+                      <span class={PLAIN_PILL}>{e.ep}</span>
+                    )}
                   </span>
                 </EpisodeLink>
               </li>
@@ -278,12 +291,32 @@ function Week({ episodes, now }: TimedProps) {
                 </span>
               </EpisodeLink>
             ))}
+            {Array.from({ length: most - d.episodes.length }, (_, i) => (
+              <EmptySlot key={i} />
+            ))}
           </li>
         ))}
       </ScrollList>
     </>
   );
 }
+
+/** Where a poster would be, in a day with fewer episodes than the busiest: fainter than a poster, and as tall as one with its time, so that the rows line up. */
+const EmptySlot = () => (
+  <span aria-hidden="true" class="mb-[0.53em] block">
+    <span class="grid aspect-[2/3] place-items-center rounded-[4px] bg-current/6 [&>svg]:h-auto [&>svg]:w-[min(40%,32px)] [&>svg]:opacity-30">
+      <Icon name="tv" />
+    </span>
+    <span
+      class={clsx(
+        PLAIN_PILL,
+        "invisible mt-[0.27em] px-[0.4em] text-[0.67em] leading-[1.6em]",
+      )}
+    >
+      00:00
+    </span>
+  </span>
+);
 
 /** The next episode under its show's banner, with a ring that fills in its last hour; then the ones after it. Short cards have no banner. */
 function NextUp({ episodes, now }: TimedProps) {
@@ -333,6 +366,28 @@ function NextUp({ episodes, now }: TimedProps) {
     </div>
   );
 }
+
+interface RailProps {
+  hot: boolean;
+  first: boolean;
+  last: boolean;
+}
+
+/** A dot on the line through the day, filled in the accent for the next episode. The line stops at the dot, rather than going under it, so that the empty dots show the card through. It reaches into the gaps between lines, but not above the first or below the last. */
+const Rail = ({ hot, first, last }: RailProps) => (
+  <span class="-my-[calc(var(--gy,0.53em)/2)] flex flex-col items-center self-stretch">
+    <span class={clsx("w-[2px] flex-1 bg-current/14", first && "invisible")} />
+    <span
+      class={clsx(
+        "flex-none rounded-full",
+        hot
+          ? "size-[0.73em] bg-(--card-accent) shadow-[0_0_0_3px_color-mix(in_srgb,var(--card-accent)_28%,transparent)]"
+          : "size-[0.6em] shadow-[inset_0_0_0_2px_color-mix(in_srgb,currentcolor_45%,transparent)]",
+      )}
+    />
+    <span class={clsx("w-[2px] flex-1 bg-current/14", last && "invisible")} />
+  </span>
+);
 
 interface RingProps {
   now: number;
