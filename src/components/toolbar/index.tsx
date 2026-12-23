@@ -20,7 +20,7 @@ const ABOUT: Record<
   { icon: IconName; text: string }
 > = {
   clock: { icon: "clock", text: "Current time and date" },
-  calendar: { icon: "calendar", text: "This month at a glance" },
+  calendar: { icon: "calendar", text: "The month, with your tasks and dates" },
   countdown: { icon: "hourglass", text: "Time left until a date" },
   weather: { icon: "sun", text: "Forecast for your city" },
   greeting: { icon: "smile", text: "A hello for the time of day" },
