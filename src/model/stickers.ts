@@ -15,8 +15,8 @@ const FILES = import.meta.glob<string>("../assets/stickers/*.svg", {
   import: "default",
 });
 
-/** A color written in a file. */
-const HEX = /#[\da-f]{6}\b/gi;
+/** A color written in a file. Not a link to a part of it with a name like one, as in url(#facade) or href="#beaded". */
+const HEX = /(?<!url\(["']?|href=["'])#[\da-f]{6}\b/gi;
 
 /** Every color an SVG file has that can be changed, "#rrggbb", in the order they first appear. */
 export const svgColors = (svg: string) => [

@@ -4,6 +4,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { FileField } from "@/components/ui/file-field";
 import { Icon } from "@/components/ui/icon";
 import { useAddImages } from "@/hooks/use-add-images";
+import { useDoc } from "@/hooks/use-doc";
 import { recolor, STICKERS } from "@/model/stickers";
 import type { CardData } from "@/model/types";
 import { imageSize, imageUrl, STICKER_BYTES } from "@/services/images";
@@ -14,14 +15,20 @@ interface Props {
   open: boolean;
   onClose: () => void;
   data: CardData["sticker"];
-  /** Ids of the images from the computer that stickers on the page use. */
-  images: string[];
   /** `ratio`: the sticker's width divided by its height. */
   onPick: (choice: Picked, ratio: number) => void;
 }
 
 /** The app's stickers, the images from the computer the page's stickers use, and a button to add one. */
-export function StickerDialog({ open, onClose, data, images, onPick }: Props) {
+export function StickerDialog({ open, onClose, data, onPick }: Props) {
+  const { cards } = useDoc().doc;
+  const images = [
+    ...new Set(
+      cards.flatMap((c) =>
+        c.type === "sticker" && c.data.image ? [c.data.image] : [],
+      ),
+    ),
+  ];
   const { status, busy, add, clear } = useAddImages(undefined, STICKER_BYTES);
   const close = () => {
     clear();

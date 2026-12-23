@@ -10,7 +10,7 @@ const MAX_SIDE = 3840;
 export const CARD_SIDE = 1920;
 /** The same for an icon. */
 export const ICON_SIDE = 512;
-/** Heaviest sticker. */
+/** Heaviest sticker. Under KEEP_BYTES, so stickers are kept as they are. */
 export const STICKER_BYTES = 500_000;
 /** Images lighter than this and not too large are kept as is. */
 const KEEP_BYTES = 2_000_000;
@@ -173,12 +173,8 @@ function draw(image: CanvasImageSource, w: number, h: number): Promise<Blob> {
   );
 }
 
-/** null for an animated image that is too heavy to keep. `keepBytes`: lighter images that aren't too large are kept as is. */
-async function shrink(
-  file: File,
-  maxSide: number,
-  keepBytes = KEEP_BYTES,
-): Promise<Blob | null> {
+/** null for an animated image that is too heavy to keep. */
+async function shrink(file: File, maxSide: number): Promise<Blob | null> {
   const url = URL.createObjectURL(file);
   try {
     const img = new Image();
@@ -189,7 +185,7 @@ async function shrink(
       maxSide / Math.max(img.naturalWidth, img.naturalHeight),
     );
     const asIs = () => new Blob([file], { type: file.type });
-    if (k === 1 && file.size <= keepBytes) return asIs();
+    if (k === 1 && file.size <= KEEP_BYTES) return asIs();
     if (await isAnimated(file))
       return file.size <= MAX_ANIMATED ? asIs() : null;
     return await draw(
@@ -210,11 +206,10 @@ export async function addImage(
 ): Promise<string> {
   if (maxBytes !== undefined && file.size > maxBytes)
     throw new Error(`Stickers can be up to ${maxBytes / 1000} KB.`);
-  // Still read, so a broken file isn't kept.
+  // Still read, so a broken file isn't kept. A sticker is lighter than KEEP_BYTES, so at any size it is kept as is.
   const blob = await shrink(
     file,
     maxBytes === undefined ? maxSide : Number.POSITIVE_INFINITY,
-    maxBytes,
   ).catch(() => {
     throw new Error("Couldn't read this image file.");
   });

@@ -24,3 +24,11 @@ it("recolor: changes each place a color is used", () => {
   expect(svg).not.toContain("#f7b5ca");
   expect(svg).toContain("#fff7f9");
 });
+
+it("a link to a part named like a color is not a color", () => {
+  const svg = `<use href="#facade"/><rect fill="url(#beaded)"/><path fill="#abcdef"/>`;
+  expect(svgColors(svg)).toEqual(["#abcdef"]);
+  expect(decodeURIComponent(recolor(svg, { "#facade": "#112233" }))).toContain(
+    'href="#facade"',
+  );
+});

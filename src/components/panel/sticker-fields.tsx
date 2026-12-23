@@ -3,7 +3,6 @@ import { useState } from "preact/hooks";
 import { Icon } from "@/components/ui/icon";
 import { Section } from "@/components/ui/section";
 import { Separator } from "@/components/ui/separator";
-import { useDoc } from "@/hooks/use-doc";
 import { useSticker } from "@/hooks/use-sticker";
 import { STICKER_NAMES } from "@/model/stickers";
 import type { CardData } from "@/model/types";
@@ -20,15 +19,8 @@ interface Props {
 export function StickerFields({ id, data }: Props) {
   const { file, image } = data;
   const [picking, setPicking] = useState(false);
-  const { cards } = useDoc().doc;
   const sticker = useSticker(data);
-  const images = [
-    ...new Set(
-      cards.flatMap((c) =>
-        c.type === "sticker" && c.data.image ? [c.data.image] : [],
-      ),
-    ),
-  ];
+  const name = image ? "Your image" : STICKER_NAMES[file];
   return (
     <>
       <div class="flex gap-2">
@@ -45,8 +37,8 @@ export function StickerFields({ id, data }: Props) {
         <img
           class="size-16 flex-none rounded-md border border-solid border-line bg-line/30 object-contain p-1.5"
           src={sticker.url || undefined}
-          alt={image ? "Your image" : STICKER_NAMES[file]}
-          title={image ? "Your image" : STICKER_NAMES[file]}
+          alt={name}
+          title={name}
           draggable={false}
         />
       </div>
@@ -54,7 +46,6 @@ export function StickerFields({ id, data }: Props) {
         open={picking}
         onClose={() => setPicking(false)}
         data={data}
-        images={images}
         onPick={(choice, ratio) => setSticker(id, choice, ratio)}
       />
     </>
