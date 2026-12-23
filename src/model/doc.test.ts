@@ -13,6 +13,7 @@ import {
   LIGHT,
   MAX_BORDERS,
   MAX_FILLS,
+  MAX_HOLD,
   MAX_MARQUEE_SPEED,
   MAX_OUTLINE,
   MAX_SHADOWS,
@@ -249,6 +250,35 @@ describe("parseDoc", () => {
         outline: 0,
         outlineColor: "#111215",
       },
+    ]);
+  });
+
+  it("led-board: repairs its numbers and choices, and drops outlines", () => {
+    const doc = parseDoc({
+      version: 5,
+      cards: [
+        { speed: 0, hold: 999, effect: "blink", direction: "up" },
+        {
+          effect: "open",
+          hold: 5,
+          phrases: [
+            { id: "p-1", text: "GG", outline: 3, outlineColor: "#111215" },
+          ],
+        },
+      ].map((data) => ({ type: "led-board", data })),
+    })!;
+    const [fixed, kept] = doc.cards.map((c) =>
+      c.type === "led-board" ? c.data : null,
+    );
+    expect(fixed).toEqual({
+      ...DEFAULT_DATA["led-board"],
+      speed: 1,
+      hold: MAX_HOLD,
+    });
+    expect(kept!.effect).toBe("open");
+    expect(kept!.hold).toBe(5);
+    expect(kept!.phrases).toEqual([
+      { id: "p-1", text: "GG", color: "", outline: 0, outlineColor: "" },
     ]);
   });
 

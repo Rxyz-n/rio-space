@@ -7,6 +7,7 @@ import { CpuRam } from "./cpu-ram";
 import { Focus } from "./focus";
 import { Games } from "./games";
 import { Greeting } from "./greeting";
+import { LedBoard } from "./led-board";
 import { Marquee } from "./marquee";
 import { Note } from "./note";
 import { Pictures } from "./pictures";
@@ -56,6 +57,8 @@ export function CardContent({ card }: Props) {
       return <Search card={card} />;
     case "marquee":
       return <Marquee card={card} />;
+    case "led-board":
+      return <LedBoard card={card} />;
     case "sticker":
       // Over the whole card, without its box: see CardSlot.
       return null;

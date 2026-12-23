@@ -301,6 +301,9 @@ export interface MarqueePhrase {
   outlineColor: string;
 }
 
+/** How an LED board's words come and go: all of them round and round as in a marquee, or a phrase at a time, its dots lighting up at random or opening from the middle. */
+export type LedEffect = "scroll" | "dissolve" | "open";
+
 /** The widget inside a card and its content. The rest of the card is a wrapper that stays the same when the widget changes. */
 export interface CardData {
   /** No widget yet. */
@@ -360,6 +363,15 @@ export interface CardData {
     speed: number;
     direction: MarqueeDirection;
     slant: MarqueeSlant;
+  };
+  /** Like a marquee, in dots of light. phrases: without outlines; the board shows them in this order. separator and direction: only for "scroll". hold: seconds a phrase stays still, for the other effects. speed: px a second, also of a phrase too long for the board while it holds. */
+  "led-board": {
+    phrases: MarqueePhrase[];
+    separator: string;
+    speed: number;
+    direction: MarqueeDirection;
+    effect: LedEffect;
+    hold: number;
   };
   /** file: a sticker of model/stickers.ts. image: id of an image from the computer, shown instead of `file`; "" for none. rotate: degrees, clockwise, around its center; the card's box stays upright. colors: a color of the SVG file → the one shown instead, for those changed. lock: the card it is stuck to, or null. */
   sticker: {

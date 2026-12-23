@@ -25,6 +25,7 @@ import type {
   IconChoice,
   ImageFill,
   ImageFit,
+  LedEffect,
   LogoColor,
   MarqueeDirection,
   MarqueePhrase,
@@ -79,6 +80,7 @@ export const WIDGET_NAMES: Record<Exclude<CardType, "empty">, string> = {
   battery: "Battery",
   search: "Search",
   marquee: "Marquee",
+  "led-board": "LED board",
   sticker: "Sticker",
 };
 export const CARD_NAMES: Record<CardType, string> = {
@@ -230,6 +232,14 @@ export const MARQUEE_DIRECTIONS: Record<MarqueeDirection, string> = {
   right: "Run right",
 };
 
+export const LED_EFFECTS: Record<LedEffect, string> = {
+  scroll: "Scroll",
+  dissolve: "Dissolve",
+  open: "Curtain",
+};
+/** Longest an LED board holds a phrase, in seconds. */
+export const MAX_HOLD = 60;
+
 /** A marquee's font size in px and its line height as a share of it, at a text size and line height of 100%. Its words don't grow with the card, whose height sets the slant. */
 export const MARQUEE_FONT = 20;
 export const MARQUEE_LINE = 1.2;
@@ -277,6 +287,14 @@ export const newPhrase = (id: string, text = ""): MarqueePhrase => ({
   outline: 0,
   outlineColor: "",
 });
+
+/** The phrases a marquee or an LED board shows: those with words, or else a hint to write some. */
+export function shownPhrases(phrases: MarqueePhrase[]) {
+  const written = phrases.filter((p) => p.text.trim());
+  return written.length
+    ? written
+    : [newPhrase("hint", "Write your words in Content")];
+}
 
 export const DEFAULT_DATA: CardData = {
   empty: {},
@@ -334,6 +352,19 @@ export const DEFAULT_DATA: CardData = {
     direction: "left",
     slant: "flat",
   },
+  "led-board": {
+    phrases: [
+      newPhrase("level-up", "LEVEL UP"),
+      { ...newPhrase("gg", "GG"), color: "#ffd36e" },
+      newPhrase("stay-cute", "STAY CUTE"),
+      { ...newPhrase("daikichi", "大吉"), color: "#ffd36e" },
+    ],
+    separator: "✦",
+    speed: 50,
+    direction: "left",
+    effect: "scroll",
+    hold: 2,
+  },
   sticker: {
     file: "ribbon-bow",
     image: "",
@@ -362,6 +393,7 @@ export const DEFAULT_SIZE: Record<CardType, Pick<Rect, "w" | "h">> = {
   battery: { w: 240, h: 156 },
   search: { w: 492, h: 54 },
   marquee: { w: 492, h: 54 },
+  "led-board": { w: 492, h: 120 },
   // As wide for its height as the ribbon bow.
   sticker: { w: 160, h: 120 },
 };
@@ -650,6 +682,12 @@ export const WIDGET_STYLE: Partial<Record<CardType, Partial<Style>>> = {
   focus: { text: placed("center") },
   "cpu-ram": { text: placed("center") },
   battery: { text: placed("center") },
+  // A board of dots: dark, with pink lights that glow.
+  "led-board": {
+    fills: [solid("#1c1418")],
+    padding: [10, 10, 10, 10],
+    text: { ...CARD_STYLE.text, color: "#ff6a9e" },
+  },
   // A pill, like the browser's own search bar.
   search: {
     radius: [999, 999, 999, 999],

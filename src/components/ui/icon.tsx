@@ -107,6 +107,9 @@ const PATHS = {
   // Not from PulsoIcon: drawn for this project, in the same style.
   marquee:
     "M3 8h18a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1ZM7 12h10M9 10l-2 2 2 2",
+  // A board with two rows of lights.
+  ledBoard:
+    "M3 6h18a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1ZM6 10h.01M10 10h.01M14 10h.01M18 10h.01M6 14h.01M10 14h.01M14 14h.01M18 14h.01",
   // A sticker with its corner peeling off.
   sticker:
     "M5 3h14a2 2 0 0 1 2 2v9l-7 7H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM21 14h-5a2 2 0 0 0-2 2v5",

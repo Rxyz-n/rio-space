@@ -23,6 +23,7 @@ import type { Card, CardData, CardType, Style } from "@/model/types";
 import { setData, setFocus, setWidget } from "@/store/actions";
 import { AddDelete } from "./add-delete";
 import { CountdownFields } from "./countdown-fields";
+import { LedFields } from "./led-fields";
 import { MarqueeFields } from "./marquee-fields";
 import { PicturesFields } from "./pictures-fields";
 import { SearchIconField } from "./search-icon-field";
@@ -173,6 +174,10 @@ export function ContentSection({ card, text }: Props) {
           data={card.data}
           text={text}
         />
+      )}
+      {card.type === "led-board" && (
+        // Keyed so the phrase being edited doesn't carry over to another card.
+        <LedFields key={card.id} id={card.id} data={card.data} text={text} />
       )}
       {card.type === "sticker" && (
         <StickerFields id={card.id} data={card.data} />

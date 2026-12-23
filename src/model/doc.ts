@@ -30,12 +30,14 @@ import {
   GREETING_LOOKS,
   IMAGE_FITS,
   isBuiltIn,
+  LED_EFFECTS,
   LIGHT,
   LOGO_COLORS,
   MARQUEE_DIRECTIONS,
   MARQUEE_SLANTS,
   MAX_BORDERS,
   MAX_FILLS,
+  MAX_HOLD,
   MAX_MARQUEE_SPEED,
   MAX_NAME,
   MAX_OUTLINE,
@@ -375,8 +377,11 @@ const cleanItems = (raw: unknown): ProgressItem[] =>
     };
   });
 
-function cleanPhrases(raw: unknown): MarqueePhrase[] {
-  if (!Array.isArray(raw)) return DEFAULT_DATA.marquee.phrases;
+function cleanPhrases(
+  raw: unknown,
+  fallback: MarqueePhrase[],
+): MarqueePhrase[] {
+  if (!Array.isArray(raw)) return fallback;
   return raw.map((item) => {
     const r = obj(item);
     return {
@@ -463,6 +468,7 @@ const CHOICES: {
   "cpu-ram": { look: CPU_RAM_LOOKS },
   battery: { look: BATTERY_LOOKS },
   marquee: { direction: MARQUEE_DIRECTIONS, slant: MARQUEE_SLANTS },
+  "led-board": { direction: MARQUEE_DIRECTIONS, effect: LED_EFFECTS },
   sticker: { file: STICKER_NAMES },
 };
 
@@ -497,9 +503,23 @@ function cleanData(raw: unknown, type: CardType): object {
   if (type === "marquee")
     return {
       ...data,
-      phrases: cleanPhrases(src.phrases),
+      phrases: cleanPhrases(src.phrases, DEFAULT_DATA.marquee.phrases),
       speed: int(src.speed, DEFAULT_DATA.marquee.speed, 1, MAX_MARQUEE_SPEED),
     };
+  if (type === "led-board") {
+    const { phrases, speed, hold } = DEFAULT_DATA["led-board"];
+    // Dots have no outline.
+    return {
+      ...data,
+      phrases: cleanPhrases(src.phrases, phrases).map((p) => ({
+        ...p,
+        outline: 0,
+        outlineColor: "",
+      })),
+      speed: int(src.speed, speed, 1, MAX_MARQUEE_SPEED),
+      hold: int(src.hold, hold, 1, MAX_HOLD),
+    };
+  }
   if (type === "sticker")
     return {
       ...data,

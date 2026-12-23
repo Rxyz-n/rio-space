@@ -1,5 +1,5 @@
 import { useSize } from "@/hooks/use-size";
-import { MARQUEE_FONT, MARQUEE_LINE, newPhrase } from "@/model/constants";
+import { MARQUEE_FONT, MARQUEE_LINE, shownPhrases } from "@/model/constants";
 import type { CardOf } from "@/model/types";
 import { clsx } from "@/utils";
 import { slantedBand } from "@/utils/slant";
@@ -12,10 +12,8 @@ interface Props {
 /** A band of words running round and round, across the card or slanted from corner to corner. The card's fills, border and shadow follow a slanted band: see CardSlot. */
 export function Marquee({ card }: Props) {
   const { separator, speed, direction, slant } = card.data;
-  const shown = card.data.phrases.filter((phrase) => phrase.text.trim());
-  const phrases = shown.length
-    ? shown
-    : [newPhrase("hint", "Write your words in Content")];
+  const phrases = shownPhrases(card.data.phrases);
+  const empty = !card.data.phrases.some((p) => p.text.trim());
   const box = useSize();
   const strip = useSize();
   const round = useSize();
@@ -70,7 +68,7 @@ export function Marquee({ card }: Props) {
             <div
               key={i}
               ref={i === 0 ? round.ref : undefined}
-              class={clsx("flex flex-none", !shown.length && "opacity-60")}
+              class={clsx("flex flex-none", empty && "opacity-60")}
               aria-hidden={i > 0 || undefined}
             >
               {phrases.map((phrase) => (
