@@ -18,11 +18,14 @@ import {
   DEFAULT_BEVEL,
   DEFAULT_BORDER,
   DEFAULT_DATA,
+  DEFAULT_EFFECT,
   DEFAULT_FRAME,
   DEFAULT_PALETTE,
   DEFAULT_SHADOW,
   DEFAULT_SIZE,
   DEFAULT_STYLE,
+  EFFECT_AMOUNTS,
+  EFFECTS,
   FAR_PX,
   FOCUS_LOOKS,
   GAMES_LOOKS,
@@ -36,6 +39,7 @@ import {
   MARQUEE_DIRECTIONS,
   MARQUEE_SLANTS,
   MAX_BORDERS,
+  MAX_EFFECT_SPEED,
   MAX_FILLS,
   MAX_HOLD,
   MAX_MARQUEE_SPEED,
@@ -45,6 +49,7 @@ import {
   MAX_SCALE,
   MAX_SHADOWS,
   MAX_STOPS,
+  MIN_EFFECT_SPEED,
   MIN_PX,
   MIN_SCALE,
   OVERFLOWS,
@@ -71,6 +76,7 @@ import type {
   CountdownDate,
   Cut,
   Doc,
+  Effect,
   Fill,
   Four,
   Frame,
@@ -188,6 +194,18 @@ function cleanFills(raw: unknown, def: Fill[], auto: boolean): Fill[] {
   });
 }
 
+function cleanEffect(raw: unknown): Effect {
+  const r = obj(raw);
+  const def = DEFAULT_EFFECT;
+  return {
+    type: oneOf(r.type, { ...EFFECTS, none: true }, def.type),
+    color: autoColor(r.color, def.color),
+    amount: oneOf(r.amount, EFFECT_AMOUNTS, def.amount),
+    speed: num(r.speed, def.speed, MIN_EFFECT_SPEED, MAX_EFFECT_SPEED),
+    over: r.over === true,
+  };
+}
+
 function cleanBorder(raw: unknown): Border {
   const border = obj(raw);
   const def = DEFAULT_BORDER;
@@ -285,6 +303,7 @@ function cleanFrame(raw: unknown): Frame {
     gapX: num(r.gapX, def.gapX, 0, 1000),
     gapY: num(r.gapY, def.gapY, 0, 1000),
     fills: cleanFills(r.fills, def.fills, false),
+    effect: cleanEffect(r.effect),
     borders: cleanBorders(r.borders),
     overflow: oneOf(r.overflow, OVERFLOWS, def.overflow),
   };
@@ -312,6 +331,7 @@ function cleanStyle(raw: unknown): Style {
   const def = DEFAULT_STYLE;
   return {
     fills: cleanFills(r.fills, def.fills, true),
+    effect: cleanEffect(r.effect),
     opacity: percent(r.opacity, def.opacity),
     borders: cleanBorders(r.borders),
     radius: four(r.radius, def.radius),

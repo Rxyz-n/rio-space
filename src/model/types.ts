@@ -77,6 +77,30 @@ export type Fill = FillBase &
   );
 export type ImageFill = Extract<Fill, { type: "image" }>;
 
+/** Something that moves over a card or the page: petals and leaves that fall, snow, stars that twinkle, fireflies, hearts that float up, waves at the bottom. */
+export type EffectType =
+  | "none"
+  | "sakura"
+  | "leaves"
+  | "snow"
+  | "rain"
+  | "stars"
+  | "fireflies"
+  | "hearts"
+  | "bubbles"
+  | "embers"
+  | "waves";
+/** How many of them, for the size of the card or the page. */
+export type EffectAmount = "few" | "some" | "many";
+/** color: "" is Auto, the effect's own colors. speed: percent, 100 as made. over: above the content, on the page above every card; else under it, over the fills. */
+export interface Effect {
+  type: EffectType;
+  color: string;
+  amount: EffectAmount;
+  speed: number;
+  over: boolean;
+}
+
 /** Size of the window, px. */
 export interface Size {
   W: number;
@@ -91,6 +115,7 @@ export interface Frame {
   gapY: number;
   /** Later fills sit on top of earlier ones. */
   fills: Fill[];
+  effect: Effect;
   /** Along the edges of the window. The cards' area keeps inside it. Later borders sit on top of earlier ones. */
   borders: Border[];
   /** "clip": cards past the edges are cut off, and new ones that don't fit go to the top left corner. */
@@ -157,6 +182,7 @@ export interface Border {
 /** The look of a card, kept separate so components can share it. */
 export interface Style {
   fills: Fill[];
+  effect: Effect;
   opacity: number;
   /** Later borders sit on top of earlier ones. */
   borders: Border[];

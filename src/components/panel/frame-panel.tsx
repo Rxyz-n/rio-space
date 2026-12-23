@@ -1,19 +1,13 @@
 import { Checkbox } from "@/components/ui/checkbox";
 import { Icon } from "@/components/ui/icon";
-import { IconButton } from "@/components/ui/icon-button";
 import { NumberField } from "@/components/ui/number-field";
 import { Section } from "@/components/ui/section";
 import { Separator } from "@/components/ui/separator";
 import { useUi } from "@/hooks/use-ui";
-import { isBuiltIn } from "@/model/constants";
 import type { Doc } from "@/model/types";
-import {
-  alignLayout,
-  deleteComponent,
-  setFrame,
-  setSpacing,
-} from "@/store/actions";
+import { alignLayout, setFrame, setSpacing } from "@/store/actions";
 import { AlignButtons } from "./align-buttons";
+import { EffectSection } from "./effect-section";
 import { FourRow } from "./four-row";
 import { Panel } from "./index";
 import { BorderSection, FillsSection } from "./layers-section";
@@ -25,9 +19,7 @@ interface Props {
 }
 
 export function FramePanel({ doc }: Props) {
-  const { padding, gapX, gapY, fills, borders, overflow } = doc.frame;
-  // The built-in ones are in every layout, so they can't be deleted.
-  const components = doc.components.filter((c) => !isBuiltIn(c.id));
+  const { padding, gapX, gapY, fills, effect, borders, overflow } = doc.frame;
   const [gapLocked, setGapLocked] = useUi("gapLocked", true);
 
   const setGap = (axis: "gapX" | "gapY", n: number) =>
@@ -119,32 +111,16 @@ export function FramePanel({ doc }: Props) {
           setFrame({ borders: next }, key && `borders.${key}`)
         }
       />
+      <Separator />
 
-      {components.length > 0 && (
-        <>
-          <Separator />
-          <Section title="Components">
-            {components.map(({ id, name }) => {
-              const count = doc.cards.filter((c) => c.component === id).length;
-              return (
-                <div key={id} class="flex items-center gap-2">
-                  <span class="min-w-0 flex-1 truncate" title={name}>
-                    {name}
-                  </span>
-                  <span class="text-dim">
-                    {count} {count === 1 ? "card" : "cards"}
-                  </span>
-                  <IconButton
-                    icon="minus"
-                    label={`Delete ${name} (its cards keep their look)`}
-                    onClick={() => deleteComponent(id)}
-                  />
-                </div>
-              );
-            })}
-          </Section>
-        </>
-      )}
+      {/* After the look of the page: it matters less. */}
+      <EffectSection
+        effect={effect}
+        page
+        onChange={(next, key) =>
+          setFrame({ effect: next }, key && `effect.${key}`)
+        }
+      />
     </Panel>
   );
 }

@@ -15,6 +15,7 @@ import { resetCard, setData, setStyle, setText } from "@/store/actions";
 import { ComponentSection } from "./component-section";
 import { ContentSection } from "./content-section";
 import { CutsSection } from "./cuts-section";
+import { EffectSection } from "./effect-section";
 import { FourRow } from "./four-row";
 import { GapRow } from "./gap-row";
 import { Panel } from "./index";
@@ -220,6 +221,18 @@ export function CardPanel({ doc, card, locking, onLock, onMark }: Props) {
           set({ shadows: next }, key && `shadows.${key}`)
         }
       />
+
+      {/* Last: it matters less than the rest. */}
+      {box && (
+        <>
+          <Separator />
+          <EffectSection
+            effect={style.effect}
+            onReset={reset("effect")}
+            onChange={(effect, key) => set({ effect }, key && `effect.${key}`)}
+          />
+        </>
+      )}
     </Panel>
   );
 }

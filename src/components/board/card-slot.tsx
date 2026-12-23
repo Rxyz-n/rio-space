@@ -7,6 +7,7 @@ import { cutPath, sidePath } from "@/utils/cut";
 import { clipToBand, slantedBand } from "@/utils/slant";
 import { borderRoom, cardCss, px } from "@/utils/style";
 import { BorderGlow, BorderLayer } from "./border-layer";
+import { EffectLayer } from "./effect-layer";
 import { Fills } from "./fills";
 import { BevelRim, DropShadow, InnerShadow } from "./shadow-layer";
 
@@ -37,7 +38,7 @@ export function CardSlot({
   onSelect,
   onDragStart,
 }: Props) {
-  const { cuts, radius, opacity } = card.style;
+  const { cuts, radius, opacity, effect } = card.style;
   const borders = card.style.borders.filter((b) => b.visible);
   const shadows = card.style.shadows.filter((s) => s.visible);
   // A slanted marquee's band, cut where the card would be.
@@ -131,6 +132,9 @@ export function CardSlot({
             style={{ ...cardCss(card.style, !!path), ...clip }}
           >
             <Fills fills={card.style.fills} />
+            {!effect.over && (
+              <EffectLayer effect={effect} w={rect.w} h={rect.h} />
+            )}
             {shadows.map((s, i) =>
               s.type === "inner" ? (
                 <InnerShadow key={i} shadow={s} {...size} />
@@ -160,6 +164,9 @@ export function CardSlot({
                 <CardContent card={card} />
               </div>
             </div>
+            {effect.over && (
+              <EffectLayer effect={effect} w={rect.w} h={rect.h} />
+            )}
           </div>
           <div class="pointer-events-none absolute inset-0" style={clip}>
             {borders.map((b, i) => (

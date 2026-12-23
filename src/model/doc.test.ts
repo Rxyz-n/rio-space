@@ -6,12 +6,14 @@ import {
   DEFAULT_BEVEL,
   DEFAULT_BORDER,
   DEFAULT_DATA,
+  DEFAULT_EFFECT,
   DEFAULT_FRAME,
   DEFAULT_PALETTE,
   DEFAULT_SIZE,
   DEFAULT_STYLE,
   LIGHT,
   MAX_BORDERS,
+  MAX_EFFECT_SPEED,
   MAX_FILLS,
   MAX_HOLD,
   MAX_MARQUEE_SPEED,
@@ -396,6 +398,39 @@ describe("parseDoc", () => {
     })!;
     expect(doc.frame.fills).toEqual([solid(DARK)]);
     expect(doc.cards[0].style.fills).toEqual([solid("")]);
+  });
+
+  it("effect: none when missing, keeps a valid one, repairs a broken one", () => {
+    const read = (effect?: object) =>
+      parseDoc({
+        version: 5,
+        frame: { effect },
+        cards: [{ type: "clock", style: { effect } }],
+      })!;
+    const none = read();
+    expect(none.frame.effect).toEqual(DEFAULT_EFFECT);
+    expect(none.cards[0].style.effect).toEqual(DEFAULT_EFFECT);
+    const valid = {
+      type: "sakura",
+      color: "#ffd36e",
+      amount: "many",
+      speed: 250,
+      over: true,
+    };
+    expect(read(valid).frame.effect).toEqual(valid);
+    expect(read(valid).cards[0].style.effect).toEqual(valid);
+    expect(
+      read({
+        type: "lava",
+        color: "pink",
+        amount: 9,
+        speed: "fast",
+        over: "yes",
+      }).frame.effect,
+    ).toEqual(DEFAULT_EFFECT);
+    expect(read({ type: "snow", speed: 9999 }).frame.effect.speed).toBe(
+      MAX_EFFECT_SPEED,
+    );
   });
 
   it("text outline: none when missing, keeps a valid one, repairs a broken one", () => {

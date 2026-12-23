@@ -14,6 +14,7 @@ import { clsx } from "@/utils";
 import { borderRoom, px } from "@/utils/style";
 import { Background } from "./background";
 import { CardSlot } from "./card-slot";
+import { EffectLayer } from "./effect-layer";
 import { FrameBorder } from "./frame-border";
 import { GapHandle } from "./gap-handle";
 import { Guides } from "./guides";
@@ -102,6 +103,9 @@ export function Board({
       }}
     >
       <Background fills={frame.fills} />
+      {!frame.effect.over && (
+        <EffectLayer effect={frame.effect} w={W} h={H} big />
+      )}
       <FrameBorder borders={frame.borders} />
       <div
         ref={scroller}
@@ -210,6 +214,15 @@ export function Board({
           {gapGrab && <GapHandle grab={gapGrab} cards={free} frame={frame} />}
         </div>
       </div>
+      {frame.effect.over && (
+        // Over every card, under the selection and what is dragged.
+        <div
+          class="pointer-events-none absolute inset-0"
+          style={{ zIndex: cards.length + 1 }}
+        >
+          <EffectLayer effect={frame.effect} w={W} h={H} big />
+        </div>
+      )}
     </main>
   );
 }

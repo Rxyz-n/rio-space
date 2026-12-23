@@ -16,6 +16,9 @@ import type {
   CpuRamLook,
   CpuRamRow,
   Cut,
+  Effect,
+  EffectAmount,
+  EffectType,
   Fill,
   FocusLook,
   Frame,
@@ -99,6 +102,47 @@ export const PATTERNS: Record<PatternKind, string> = {
   scan: "Scanlines",
   grain: "Grain",
 };
+/** Without "none", which the section shows as no effect. */
+export const EFFECTS: Record<Exclude<EffectType, "none">, string> = {
+  sakura: "Sakura",
+  leaves: "Leaves",
+  snow: "Snow",
+  rain: "Rain",
+  stars: "Stars",
+  fireflies: "Fireflies",
+  hearts: "Hearts",
+  bubbles: "Bubbles",
+  embers: "Embers",
+  waves: "Waves",
+};
+/** Each effect's own color, from which the color picker starts while it is Auto. As in effects.css. */
+export const EFFECT_COLORS: Record<Exclude<EffectType, "none">, string> = {
+  sakura: "#ee9db5",
+  leaves: "#e07b2e",
+  snow: "#eaf1f8",
+  rain: "#a9cdf0",
+  stars: "#f4edd8",
+  fireflies: "#f8e99a",
+  hearts: "#f0739a",
+  bubbles: "#d6f0f4",
+  embers: "#ffbf73",
+  waves: "#4c9dff",
+};
+export const EFFECT_AMOUNTS: Record<EffectAmount, string> = {
+  few: "Few",
+  some: "Some",
+  many: "Many",
+};
+export const DEFAULT_EFFECT: Effect = {
+  type: "none",
+  color: "",
+  amount: "some",
+  speed: 100,
+  over: false,
+};
+/** Slowest and fastest an effect runs, percent. */
+export const MIN_EFFECT_SPEED = 25;
+export const MAX_EFFECT_SPEED = 400;
 /** Smallest and largest image or pattern scale, percent. */
 export const MIN_SCALE = 10;
 export const MAX_SCALE = 400;
@@ -502,12 +546,14 @@ export const DEFAULT_FRAME: Frame = {
   gapX: 12,
   gapY: 12,
   fills: [solid(DARK)],
+  effect: DEFAULT_EFFECT,
   borders: [],
   overflow: "auto",
 };
 
 export const DEFAULT_STYLE: Style = {
   fills: [solid("#13719e")],
+  effect: DEFAULT_EFFECT,
   opacity: 100,
   borders: [],
   radius: [0, 0, 0, 0],

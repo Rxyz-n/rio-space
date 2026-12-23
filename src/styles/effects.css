@@ -1,0 +1,333 @@
+/* An effect on a card or the page (board/effect-layer.tsx). Each petal, flake, star... is an <i>, each layer of waves an <s>, with its own variables from model/effect.ts. --fx: the color chosen; unset, each effect has its own. */
+.fx {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+  container-type: size;
+  --k: 1;
+  > * {
+    position: absolute;
+    display: block;
+  }
+}
+@keyframes fx-fall {
+  to {
+    translate: var(--dx, 0px) calc(100cqh + 56px);
+  }
+}
+@keyframes fx-sway {
+  from {
+    transform: translateX(-7px);
+  }
+  to {
+    transform: translateX(7px);
+  }
+}
+
+/* Petals that turn as they fall. */
+.fx-sakura > i {
+  top: -28px;
+  left: var(--x);
+  width: var(--s);
+  height: var(--s);
+  opacity: var(--o);
+  background: linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--fx, #ee9db5) 25%, #fdf6f8),
+    var(--fx, #ee9db5)
+  );
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M8.6 1.2 10 3.4l1.4-2.2C16 5 18 11 10 19 2 11 4 5 8.6 1.2Z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  animation:
+    fx-fall calc(var(--t) * var(--k)) linear calc(var(--d) * var(--k)) infinite,
+    fx-flutter calc(var(--f) * var(--k)) ease-in-out calc(var(--d) * var(--k))
+    infinite;
+}
+@keyframes fx-flutter {
+  0% {
+    transform: translateX(-12px) rotate(0) rotateX(0);
+  }
+  50% {
+    transform: translateX(12px) rotate(150deg) rotateX(180deg);
+  }
+  100% {
+    transform: translateX(-12px) rotate(360deg) rotateX(360deg);
+  }
+}
+
+/* Leaves that tumble as they fall. --c: each one's autumn color while Auto. */
+.fx-leaves > i {
+  top: -28px;
+  left: var(--x);
+  width: var(--s);
+  height: var(--s);
+  opacity: var(--o);
+  background: var(--fx, var(--c));
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 1C15 5 17 9 15 14c-1 2.4-3 3.6-5 3.6S6 16.4 5 14C3 9 5 5 10 1Z'/%3E%3Cpath d='M9.4 17h1.2v3H9.4z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  animation:
+    fx-fall calc(var(--t) * var(--k)) linear calc(var(--d) * var(--k)) infinite,
+    fx-tumble calc(var(--f) * var(--k)) ease-in-out calc(var(--d) * var(--k))
+    infinite;
+}
+/* Turned only partly, so a leaf never shows edge on. */
+@keyframes fx-tumble {
+  0%,
+  100% {
+    transform: translateX(-16px) rotate(-40deg) rotateY(0);
+  }
+  50% {
+    transform: translateX(16px) rotate(70deg) rotateY(55deg);
+  }
+}
+
+/* Near flakes are larger, softer and faster. */
+.fx-snow > i {
+  top: -12px;
+  left: var(--x);
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  opacity: var(--o);
+  background: var(--fx, #eaf1f8);
+  filter: blur(var(--b));
+  animation:
+    fx-fall calc(var(--t) * var(--k)) linear calc(var(--d) * var(--k)) infinite,
+    fx-sway calc(var(--f) * var(--k)) ease-in-out calc(var(--d) * var(--k))
+    infinite alternate;
+}
+
+/* Fast, slanted streaks. */
+.fx-rain > i {
+  top: -26px;
+  left: var(--x);
+  width: 1.5px;
+  height: var(--s);
+  border-radius: 1px;
+  opacity: var(--o);
+  background: linear-gradient(transparent, var(--fx, #a9cdf0));
+  rotate: 11deg;
+  animation: fx-rain calc(var(--t) * var(--k)) linear calc(var(--d) * var(--k))
+    infinite;
+}
+/* Left by a fifth of the way down, as slanted as the streaks. */
+@keyframes fx-rain {
+  to {
+    translate: calc(-0.2 * (100cqh + 56px)) calc(100cqh + 56px);
+  }
+}
+
+/* They twinkle; one falls every few seconds. */
+.fx-stars {
+  > i {
+    left: var(--x);
+    top: var(--y);
+    width: var(--s);
+    height: var(--s);
+    border-radius: 50%;
+    background: var(--fx, #f4edd8);
+    animation: fx-twinkle calc(var(--t) * var(--k)) ease-in-out
+      calc(var(--d) * var(--k)) infinite alternate;
+  }
+  > u {
+    left: 78%;
+    top: -4%;
+    width: 86px;
+    height: 1.5px;
+    border-radius: 1px;
+    background: linear-gradient(90deg, var(--fx, #f4edd8), transparent);
+    rotate: -35deg;
+    opacity: 0;
+    animation: fx-shoot calc(8s * var(--k)) linear calc(1.5s * var(--k))
+      infinite;
+  }
+}
+@keyframes fx-twinkle {
+  from {
+    opacity: 0.12;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes fx-shoot {
+  0% {
+    translate: 0 0;
+    opacity: 0;
+  }
+  2%,
+  9% {
+    opacity: 1;
+  }
+  12%,
+  100% {
+    translate: -262px 184px;
+    opacity: 0;
+  }
+}
+
+/* Lights that wander and fade in and out. */
+.fx-fireflies > i {
+  left: var(--x);
+  top: var(--y);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--fx, #f8e99a);
+  box-shadow:
+    0 0 6px 2px color-mix(in oklab, var(--fx, #f6e58d) 55%, transparent),
+    0 0 18px 7px color-mix(in oklab, var(--fx, #f6e58d) 16%, transparent);
+  animation:
+    fx-wander calc(var(--t) * var(--k)) ease-in-out calc(var(--d) * var(--k))
+    infinite alternate,
+    fx-glow calc(var(--g) * var(--k)) ease-in-out calc(var(--d) * var(--k))
+    infinite alternate;
+}
+@keyframes fx-wander {
+  33% {
+    translate: var(--ax) var(--ay);
+  }
+  66% {
+    translate: var(--bx) var(--by);
+  }
+  100% {
+    translate: var(--cx) var(--cy);
+  }
+}
+@keyframes fx-glow {
+  from {
+    opacity: 0.08;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Hearts that float up slowly, sway, and fade out near the top. */
+.fx-hearts > i {
+  bottom: -24px;
+  left: var(--x);
+  width: var(--s);
+  height: var(--s);
+  background: var(--fx, #f0739a);
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 18'%3E%3Cpath d='M10 17.5C4.2 13.2 1 10 1 6a4.5 4.5 0 0 1 9-1.2A4.5 4.5 0 0 1 19 6c0 4-3.2 7.2-9 11.5Z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  animation:
+    fx-heart calc(var(--t) * var(--k)) ease-in calc(var(--d) * var(--k))
+    infinite,
+    fx-bob calc(var(--f) * var(--k)) ease-in-out calc(var(--d) * var(--k))
+    infinite alternate;
+}
+@keyframes fx-heart {
+  0% {
+    translate: 0 0;
+    scale: 0.7;
+    opacity: 0;
+  }
+  12%,
+  75% {
+    opacity: var(--o);
+  }
+  100% {
+    translate: var(--dx) calc(-100cqh - 30px);
+    scale: 1.1;
+    opacity: 0;
+  }
+}
+@keyframes fx-bob {
+  from {
+    transform: translateX(-9px) rotate(-12deg);
+  }
+  to {
+    transform: translateX(9px) rotate(12deg);
+  }
+}
+
+/* They rise and wobble. */
+.fx-bubbles > i {
+  bottom: -34px;
+  left: var(--x);
+  width: var(--s);
+  height: var(--s);
+  border: 1px solid color-mix(in oklab, var(--fx, #d6f0f4) 55%, transparent);
+  border-radius: 50%;
+  opacity: var(--o);
+  background:
+    radial-gradient(
+      circle at 30% 28%,
+      rgb(240 250 252 / 0.75) 0 7%,
+      transparent 20%
+    ),
+    radial-gradient(
+      circle,
+      transparent 55%,
+      color-mix(in oklab, var(--fx, #d6f0f4) 20%, transparent)
+    );
+  animation:
+    fx-rise calc(var(--t) * var(--k)) linear calc(var(--d) * var(--k)) infinite,
+    fx-sway calc(var(--f) * var(--k)) ease-in-out calc(var(--d) * var(--k))
+    infinite alternate;
+}
+@keyframes fx-rise {
+  to {
+    translate: var(--dx, 0px) calc(-100cqh - 60px);
+  }
+}
+
+/* Sparks that rise and burn out. */
+.fx-embers > i {
+  bottom: -6px;
+  left: var(--x);
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  background: var(--fx, #ffbf73);
+  box-shadow: 0 0 6px 1px
+    color-mix(in oklab, var(--fx, #ff8838) 75%, transparent);
+  animation:
+    fx-ember calc(var(--t) * var(--k)) ease-out calc(var(--d) * var(--k))
+    infinite,
+    fx-sway calc(var(--f) * var(--k)) ease-in-out calc(var(--d) * var(--k))
+    infinite alternate;
+}
+@keyframes fx-ember {
+  0% {
+    translate: 0 0;
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 0.8;
+  }
+  100% {
+    translate: var(--dx) calc(-1 * var(--up));
+    opacity: 0;
+  }
+}
+
+/* Three layers drifting at the bottom. Wider than the box by one wave, and drift by just that much (drift in motion.css), so the loop has no seam. */
+.fx-waves > s {
+  left: 0;
+  bottom: 0;
+  width: calc(100% + var(--wave));
+  height: var(--hh);
+  background: color-mix(in oklab, var(--fx, #4c9dff) var(--o), transparent);
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 10' preserveAspectRatio='none'%3E%3Cpath d='M0 5Q50-5 100 5T200 5V10H0Z'/%3E%3C/svg%3E")
+    0 0 / var(--wave) 12px repeat-x,
+    linear-gradient(#111215, #111215) 0 11px no-repeat;
+  animation: drift calc(var(--time) * var(--k)) linear infinite;
+}
+
+/* Still, at a moment when they are spread out. Last, so it wins over each effect's animation. */
+@media (prefers-reduced-motion: reduce) {
+  .fx > :is(i, u, s) {
+    animation-play-state: paused;
+  }
+}
