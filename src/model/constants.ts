@@ -412,7 +412,7 @@ export const DEFAULT_DATA: CardData = {
     sites: [newSite("site")],
   },
   note: { html: "" },
-  todo: { tasks: [], filter: "all" },
+  todo: { tasks: [], filter: "all", showTitle: true },
   progress: { look: "episodes", items: [], current: "" },
   games: { look: "list" },
   airing: {

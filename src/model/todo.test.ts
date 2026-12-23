@@ -4,6 +4,7 @@ import {
   byUrgency,
   dueLabel,
   isDay,
+  lateLabel,
   matches,
   parseTask,
   taskText,
@@ -134,6 +135,16 @@ it("byUrgency: priority, then date, done last", () => {
   ]);
 });
 
+it.each([
+  ["", ""],
+  [NOW, ""],
+  ["2026-12-19", ""],
+  ["2026-12-17", "1 day late"],
+  ["2026-11-30", "18 days late"],
+])("lateLabel: %s is %s", (due, label) => {
+  expect(lateLabel(due, NOW)).toBe(label);
+});
+
 it("ticketTone: done, then priority, then date", () => {
   const tone = (patch: Partial<Task>) => ticketTone(task(patch), NOW);
   expect(tone({ priority: 1, due: "2026-12-30", done: true })).toBe("");
@@ -144,7 +155,7 @@ it("ticketTone: done, then priority, then date", () => {
   expect(tone({ due: NOW })).toBe("alert");
   expect(tone({ priority: 2, due: "2026-12-01" })).toBe("warning");
   expect(tone({ due: "2026-12-19" })).toBe("warning");
-  expect(tone({ due: "2026-12-17" })).toBe("");
+  expect(tone({ due: "2026-12-17" })).toBe("alert");
   expect(tone({ priority: 3 })).toBe("accent");
   expect(tone({})).toBe("");
   expect(tone({ due: "2026-12-20" })).toBe("accent");

@@ -36,17 +36,9 @@ interface AddBoxProps {
   placeholder: string;
   /** Returns whether the text was added, so the box can be emptied. */
   onAdd: (text: string) => boolean;
-  /** Shown at the end of the box. */
-  children?: ComponentChildren;
 }
 
-export function AddBox({
-  label,
-  hint,
-  placeholder,
-  onAdd,
-  children,
-}: AddBoxProps) {
+export function AddBox({ label, hint, placeholder, onAdd }: AddBoxProps) {
   const onSubmit = (e: SubmitEvent) => {
     e.preventDefault();
     const form = e.currentTarget as HTMLFormElement;
@@ -67,7 +59,6 @@ export function AddBox({
         autocomplete="off"
         spellcheck={false}
       />
-      {children}
     </form>
   );
 }

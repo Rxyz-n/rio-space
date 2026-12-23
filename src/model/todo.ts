@@ -160,16 +160,26 @@ export function dueLabel(due: string, now: string) {
   return (sameYear ? shortDate : fullDate).format(date);
 }
 
-/** Color of a task's ticket: "" is gray. Done is gray. Then the priority: 1 is alert, 2 warning, 3 accent. Without one, the date: today is alert, tomorrow warning, late or none gray, later accent. */
+/** "3 days late", or "" when it isn't late. */
+export function lateLabel(due: string, now: string) {
+  if (!due || due >= now) return "";
+  // Rounded, as a day is 23 or 25 hours long when the clocks change.
+  const days = Math.round(
+    (toDate(now).getTime() - toDate(due).getTime()) / 86_400_000,
+  );
+  return days === 1 ? "1 day late" : `${days} days late`;
+}
+
+/** Color of a task's ticket: "" is gray. Done is gray. Then the priority: 1 is alert, 2 warning, 3 accent. Without one, the date: late or today is alert, tomorrow warning, later accent, none gray. */
 export function ticketTone(
   { priority, due, done }: Pick<Task, "priority" | "due" | "done">,
   now: string,
 ): "alert" | "warning" | "accent" | "" {
   if (done) return "";
   if (priority) return (["alert", "warning", "accent"] as const)[priority - 1];
-  if (due === now) return "alert";
-  if (due === addDays(now, 1)) return "warning";
-  return !due || due < now ? "" : "accent";
+  if (!due) return "";
+  if (due <= now) return "alert";
+  return due === addDays(now, 1) ? "warning" : "accent";
 }
 
 export const matches = (

@@ -7,6 +7,7 @@ import { TODO_FILTERS } from "@/model/constants";
 import {
   byUrgency,
   dueLabel,
+  lateLabel,
   matches,
   parseTask,
   taskText,
@@ -18,6 +19,7 @@ import type { CardData, CardOf, Task, TodoFilter } from "@/model/types";
 import { writeData } from "@/store/actions";
 import { clsx, newId } from "@/utils";
 import { AddBox, DeleteButton, ItemEditor, ScrollList } from "./list-parts";
+import { Message } from "./message";
 import { ALERT, ONE_LINE, SECONDARY, TRIMMED, WARNING } from "./styles";
 
 const PRIORITY_COLOR = { 1: ALERT, 2: WARNING, 3: "card-accent" };
@@ -27,6 +29,25 @@ const TONE = {
   accent: "var(--card-accent)",
   "": "",
 };
+/** Shown instead of the list when the filter leaves nothing of it. */
+const NONE_SHOWN = {
+  all: null,
+  open: <Message icon="check" title="All done" text="Nothing left to do." />,
+  today: (
+    <Message
+      icon="sun"
+      title="Nothing due today"
+      text="No late tasks either."
+    />
+  ),
+  done: (
+    <Message
+      icon="check"
+      title="Nothing done yet"
+      text="Tick a task off first."
+    />
+  ),
+};
 /** On the stub, above the day. */
 const MONTH = new Intl.DateTimeFormat("en-US", { month: "short" });
 
@@ -35,12 +56,12 @@ interface Props {
 }
 
 export function Todo({ card }: Props) {
-  const { tasks, filter } = card.data;
+  const { tasks, filter, showTitle } = card.data;
   const now = toDay(useNow(false));
   /** Id of the task whose text is being edited. */
   const [editing, setEditing] = useState("");
   const shown = tasks.filter((t) => matches(t, filter, now)).sort(byUrgency);
-  const open = tasks.filter((t) => !t.done).length;
+  const done = tasks.filter((t) => t.done).length;
 
   const save = (
     change: (data: CardData["todo"]) => Partial<CardData["todo"]>,
@@ -64,6 +85,7 @@ export function Todo({ card }: Props) {
   const ticket = (task: Task) => {
     const { title, priority, due, done } = task;
     const tone = TONE[ticketTone(task, now)];
+    const late = lateLabel(due, now);
     return (
       <li
         key={task.id}
@@ -81,23 +103,27 @@ export function Todo({ card }: Props) {
             tone ? "bg-(--tone)/22 text-(--tone)" : SECONDARY,
           )}
         >
-          <small
-            class={clsx(
-              "text-[0.55em] font-bold tracking-[0.08em] opacity-75",
-              TRIMMED,
-            )}
-          >
-            {due ? MONTH.format(toDate(due)).toUpperCase() : "NO"}
-          </small>
-          <b
-            class={clsx(
-              "mt-[0.12em] tabular-nums",
-              due ? "text-[1.05em]" : "text-[0.9em]",
-              TRIMMED,
-            )}
-          >
-            {due ? toDate(due).getDate() : "—"}
-          </b>
+          {due ? (
+            <>
+              <small
+                class={clsx(
+                  "text-[0.55em] font-bold tracking-[0.08em] opacity-75",
+                  TRIMMED,
+                )}
+              >
+                {MONTH.format(toDate(due)).toUpperCase()}
+              </small>
+              <b
+                class={clsx("mt-[0.12em] text-[1.05em] tabular-nums", TRIMMED)}
+              >
+                {toDate(due).getDate()}
+              </b>
+            </>
+          ) : (
+            <span class="opacity-60 [&>svg]:size-[1.35em]">
+              <Icon name="calendar" />
+            </span>
+          )}
         </span>
         <span class="flex min-w-0 flex-1 items-center gap-[0.6em] py-[0.45em] pr-[0.6em] pl-[0.7em]">
           {editing === task.id ? (
@@ -112,15 +138,32 @@ export function Todo({ card }: Props) {
             />
           ) : (
             <span class={clsx("min-w-0 flex-1", TRIMMED)}>
-              {priority > 0 && !done && (
-                <span
-                  class={clsx(
-                    "block text-[0.55em] font-bold tracking-[0.08em] uppercase",
-                    ONE_LINE,
-                    PRIORITY_COLOR[priority as keyof typeof PRIORITY_COLOR],
+              {(priority > 0 || due) && !done && (
+                <span class="mb-[0.1em] flex gap-[0.5em] text-[0.7em] leading-[1.3] font-semibold">
+                  {priority > 0 && (
+                    <span
+                      class={clsx(
+                        "flex flex-none items-center gap-[0.25em] [&>svg]:size-[1.05em] [&>svg]:fill-current",
+                        PRIORITY_COLOR[priority as keyof typeof PRIORITY_COLOR],
+                      )}
+                      title={`Priority ${priority}`}
+                    >
+                      <Icon name="flag" />P{priority}
+                    </span>
                   )}
-                >
-                  Priority {priority}
+                  {/* Narrow cards only have room for one of the two. */}
+                  {due && (
+                    <span
+                      class={clsx(
+                        "min-w-0",
+                        ONE_LINE,
+                        late ? ALERT : SECONDARY,
+                        priority > 0 && "@max-[150px]:hidden",
+                      )}
+                    >
+                      {late || dueLabel(due, now)}
+                    </span>
+                  )}
                 </span>
               )}
               <button
@@ -155,22 +198,38 @@ export function Todo({ card }: Props) {
 
   return (
     <div class="flex size-full flex-col [justify-content:safe_var(--ay)] gap-[var(--gy,0.7em)] text-[length:calc(15px*var(--ts))] leading-[calc(1.35*var(--lh))]">
+      {showTitle && (
+        // Short cards leave the room to the list.
+        <div class="flex flex-none items-center gap-[0.6em] text-[0.87em] font-bold [@container(height<150px)]:hidden">
+          <span class="card-accent [&>svg]:size-[1.23em]">
+            <Icon name="todo" />
+          </span>
+          <span class={TRIMMED}>To-do</span>
+          {tasks.length > 0 && (
+            <>
+              <span class="ml-[0.4em] h-[0.3em] flex-1 overflow-hidden rounded-full bg-current/15">
+                <span
+                  class="block h-full rounded-full bg-(--card-accent)"
+                  style={{ width: `${(done / tasks.length) * 100}%` }}
+                />
+              </span>
+              <span
+                class={clsx("font-semibold tabular-nums", SECONDARY, TRIMMED)}
+                title={`${done} of ${tasks.length} done`}
+              >
+                {done}/{tasks.length}
+              </span>
+            </>
+          )}
+        </div>
+      )}
       <div class="flex flex-none gap-[var(--gx,0.4em)] text-[0.93em]">
         <AddBox
           label="Add a task"
           hint="!1 to !3 sets the priority. @today, @sunday or @25/12 sets the date."
           placeholder="Add a task, ! or @ date"
           onAdd={onAdd}
-        >
-          {open > 0 && (
-            <span
-              class="card-accent text-[0.85em] font-semibold tabular-nums"
-              title={`${open} to do`}
-            >
-              {open}
-            </span>
-          )}
-        </AddBox>
+        />
         <Popover
           label={`Filter: ${TODO_FILTERS[filter]}`}
           trigger={<Icon name="filter" />}
@@ -201,10 +260,20 @@ export function Todo({ card }: Props) {
       </div>
       <ScrollList class="flex min-h-0 flex-col [--in:4px] empty:hidden gap-[var(--gy,0.45em)]">
         {shown.map(ticket)}
-        {!shown.length && tasks.length > 0 && (
-          <li class={clsx(SECONDARY, TRIMMED)}>No tasks here</li>
-        )}
       </ScrollList>
+      {!shown.length && (
+        <div class="grid min-h-0 flex-1 place-items-center overflow-hidden text-center [--ax:center]">
+          {tasks.length ? (
+            NONE_SHOWN[filter]
+          ) : (
+            <Message
+              icon="todo"
+              title="No tasks yet"
+              text="Try “Buy milk !1 @today”"
+            />
+          )}
+        </div>
+      )}
     </div>
   );
 }

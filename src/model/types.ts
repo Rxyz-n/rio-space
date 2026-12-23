@@ -369,8 +369,8 @@ export interface CardData {
   };
   /** html: formatted text. Not trusted: goes through cleanHtml before it is shown. */
   note: { html: string };
-  /** tasks: in the order they were added. */
-  todo: { tasks: Task[]; filter: TodoFilter };
+  /** tasks: in the order they were added. showTitle: the line "To-do" at the top, with how many are done. */
+  todo: { tasks: Task[]; filter: TodoFilter; showTitle: boolean };
   /** items: in the order they were added. current: id of the item the "next" look shows large, "" until one is chosen. */
   progress: { look: ProgressLook; items: ProgressItem[]; current: string };
   /** The games themselves are not part of the layout: see services/games.ts. */

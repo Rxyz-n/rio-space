@@ -37,7 +37,7 @@ interface Props {
   text: Style["text"];
 }
 
-/** The widget in a card, plus its settings. Calendars have none; nor do notes and to-do lists, which are filled in right on the card. */
+/** The widget in a card, plus its settings. Calendars have none; nor do notes, which are filled in right on the card. */
 export function ContentSection({ card, text }: Props) {
   return (
     <Section
@@ -108,6 +108,13 @@ export function ContentSection({ card, text }: Props) {
       {card.type === "shortcut" && (
         // Keyed so the site being edited is the first one again on another card.
         <ShortcutFields key={card.id} id={card.id} data={card.data} />
+      )}
+      {card.type === "todo" && (
+        <Checkbox
+          label="Show title"
+          checked={card.data.showTitle}
+          onChange={(showTitle) => setData(card.id, { showTitle })}
+        />
       )}
       {card.type === "progress" && (
         <Select

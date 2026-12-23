@@ -469,6 +469,7 @@ describe("parseDoc", () => {
               null,
             ],
             filter: "nope",
+            showTitle: false,
           },
         },
         { type: "todo", data: { tasks: "x" } },
@@ -480,8 +481,13 @@ describe("parseDoc", () => {
         { id: "t2", title: "Reply", priority: 0, due: "", done: false },
       ],
       filter: "all",
+      showTitle: false,
     });
-    expect(doc.cards[1].data).toEqual({ tasks: [], filter: "all" });
+    expect(doc.cards[1].data).toEqual({
+      tasks: [],
+      filter: "all",
+      showTitle: true,
+    });
   });
 
   it("progress: repairs items, and drops the ones without a title", () => {

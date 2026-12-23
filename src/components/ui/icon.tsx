@@ -115,6 +115,7 @@ const PATHS = {
   // A sticker with its corner peeling off.
   sticker:
     "M5 3h14a2 2 0 0 1 2 2v9l-7 7H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM21 14h-5a2 2 0 0 0-2 2v5",
+  flag: "M5 22V4c5-3 9 3 14 0v10c-5 3-9-3-14 0",
   // An angle and its arc, as in Figma's rotation field.
   rotate: "M20 20H4l10-14M10 20a6 6 0 0 0-2.51-4.88",
   battery:
