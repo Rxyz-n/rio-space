@@ -226,9 +226,9 @@ function Day({ day, today, outside, weekend, tight, icons, items }: DayProps) {
         "min-h-0 rounded-[0.5em] p-0 leading-none",
         isToday && "font-bold",
         filled
-          ? "bg-(--card-accent) text-(--on-card-accent)"
+          ? "bg-(--card-accent) text-(--page-text)"
           : outside
-            ? "text-current/40"
+            ? SECONDARY
             : late
               ? "bg-(--alert)/22"
               : items.length
@@ -250,8 +250,8 @@ function Day({ day, today, outside, weekend, tight, icons, items }: DayProps) {
                 <span
                   class={clsx(
                     "flex h-[0.75em] items-center gap-[0.15em]",
-                    outside && "opacity-65",
-                    !filled && (late ? ALERT : "card-accent"),
+                    !filled &&
+                      (late ? ALERT : outside ? SECONDARY : "card-accent"),
                   )}
                 >
                   {items.slice(0, items.length > 2 ? 1 : 2).map((i) => (

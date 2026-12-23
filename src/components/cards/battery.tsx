@@ -4,9 +4,8 @@ import { useBattery } from "@/hooks/use-battery";
 import { useSize } from "@/hooks/use-size";
 import type { BatteryState, Battery as Reading } from "@/model/battery";
 import { batteryText, litParts, stateOf } from "@/model/battery";
-import { DARK, LIGHT } from "@/model/constants";
 import type { BatteryLook, CardOf } from "@/model/types";
-import { clamp, clsx, isDark } from "@/utils";
+import { clamp, clsx } from "@/utils";
 import { Message } from "./message";
 import { ALERT, LED_TRIM, ONE_LINE, POSITIVE, SECONDARY, TRIM } from "./styles";
 
@@ -40,8 +39,6 @@ interface Shape {
   /** Text and drawing kept together by the card's gap, instead of at opposite ends. */
   together: boolean;
   trim: boolean;
-  /** Color that reads on the drawing's fill. */
-  contrast: string;
 }
 
 interface Props {
@@ -92,7 +89,6 @@ export function Battery({ card }: Props) {
         em={(base * text.size) / 100}
         together={gapY !== null}
         trim={text.trim}
-        contrast={isDark(text.color) ? LIGHT : DARK}
       />
     );
   }
@@ -235,7 +231,7 @@ function Cell(shape: Shape) {
       </div>
       {battery.charging && (
         <div class="absolute inset-0 grid place-items-center">
-          <Bolt size={thick * 0.6} stroke={shape.contrast} />
+          <Bolt size={thick * 0.6} stroke="var(--page-card)" />
         </div>
       )}
     </div>
@@ -443,26 +439,25 @@ function Hp(shape: Shape) {
   );
 }
 
-/** The battery fills the card, the words inside it. Words over the fill change color to stay readable. */
+/** The battery fills the card, the words inside it. Words over the fill take the page's text color. */
 function Inside(shape: Shape) {
   const { battery, state, tall, small, em } = shape;
   const border = small ? 2 : 2.5;
   const level = `${battery.level}%`;
   /** The part of the room that is empty. */
   const empty = `calc(100% - ${level})`;
-  const ink = state === "usual" ? "var(--on-card-accent)" : shape.contrast;
-  const words = (dark: boolean) => (
+  const words = (filled: boolean) => (
     <div
       class="absolute inset-0 flex flex-col [align-items:var(--ax)] [justify-content:var(--ay)]"
       style={{
         padding: small ? "0.2em 0.3em" : "0.3em 0.35em",
-        color: dark ? ink : undefined,
-        clipPath: dark
+        color: filled ? "var(--page-text)" : undefined,
+        clipPath: filled
           ? `inset(${tall ? `${empty} 0 0 0` : `0 ${empty} 0 0`})`
           : undefined,
       }}
     >
-      <Words {...shape} bright={dark} />
+      <Words {...shape} bright={filled} />
     </div>
   );
   return (

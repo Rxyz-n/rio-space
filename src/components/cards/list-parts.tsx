@@ -51,7 +51,7 @@ export function AddBox({ label, hint, placeholder, onAdd }: AddBoxProps) {
     >
       <Icon name="plus" />
       <input
-        class="h-full min-w-0 flex-1 border-0 bg-transparent p-0 outline-none placeholder:text-inherit placeholder:opacity-60"
+        class="h-full min-w-0 flex-1 border-0 bg-transparent p-0 outline-none placeholder:text-(--secondary)"
         name="text"
         aria-label={label}
         title={hint}

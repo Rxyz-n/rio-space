@@ -43,7 +43,7 @@ export function Search({ card }: Props) {
         )}
         <input
           class={clsx(
-            "block w-full border-0 bg-transparent p-0 outline-none [text-align:inherit] placeholder:text-inherit placeholder:opacity-70 [&::-webkit-search-cancel-button]:appearance-none",
+            "block w-full border-0 bg-transparent p-0 outline-none [text-align:inherit] placeholder:text-(--secondary) [&::-webkit-search-cancel-button]:appearance-none",
             text.trim && "col-start-1 row-start-1 -my-[2em]",
           )}
           type="search"

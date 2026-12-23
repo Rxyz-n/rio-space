@@ -431,7 +431,7 @@ function UpNext({ item, others, actions, onPick, children }: UpNextProps) {
           {!finished && (
             <button
               type="button"
-              class="absolute top-[84%] left-[84%] grid size-(--plus) -translate-1/2 cursor-pointer place-items-center rounded-full border-0 bg-(--card-accent) p-0 text-(--on-card-accent) hover:opacity-85 active:opacity-70 focus-visible:outline-2 focus-visible:outline-current [&>svg]:size-[1.05em] [&>svg]:stroke-3"
+              class="absolute top-[84%] left-[84%] grid size-(--plus) -translate-1/2 cursor-pointer place-items-center rounded-full border-0 bg-(--card-accent) p-0 text-(--page-text) hover:opacity-85 active:opacity-70 focus-visible:outline-2 focus-visible:outline-current [&>svg]:size-[1.05em] [&>svg]:stroke-3"
               title="One more"
               aria-label={`One more: ${title}`}
               onClick={() => actions.onMore(item)}

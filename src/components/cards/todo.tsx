@@ -114,7 +114,7 @@ export function Todo({ card }: Props) {
             <>
               <small
                 class={clsx(
-                  "text-[0.55em] font-bold tracking-[0.08em] opacity-75",
+                  "text-[0.55em] font-bold tracking-[0.08em]",
                   TRIMMED,
                 )}
               >
@@ -300,7 +300,7 @@ const Check = ({ task, onChange }: CheckProps) => (
       checked={task.done}
       onChange={(e) => onChange(e.currentTarget.checked)}
     />
-    <span class="pointer-events-none absolute inset-0 grid place-items-center text-(--on-card-accent) opacity-0 peer-checked:opacity-100 [&>svg]:size-[0.9em] [&>svg]:stroke-3">
+    <span class="pointer-events-none absolute inset-0 grid place-items-center text-(--page-text) opacity-0 peer-checked:opacity-100 [&>svg]:size-[0.9em] [&>svg]:stroke-3">
       <Icon name="check" />
     </span>
   </span>

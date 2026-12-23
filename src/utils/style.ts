@@ -1,4 +1,3 @@
-import { DARK, LIGHT } from "@/model/constants";
 import { shownImageIds } from "@/model/doc";
 import { sortStops } from "@/model/gradient";
 import type {
@@ -236,7 +235,6 @@ export function cardCss(
     "--secondary":
       text.secondary || `color-mix(in srgb, ${text.color} 70%, transparent)`,
     "--card-accent": text.accent,
-    "--on-card-accent": isDark(text.accent) ? LIGHT : DARK,
     "--lh": text.lineHeight / 100,
     // Missing while off: see TRIMMED.
     ...(text.trim && { "--trim": "trim-both cap alphabetic" }),

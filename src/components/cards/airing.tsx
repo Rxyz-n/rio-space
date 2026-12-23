@@ -33,7 +33,7 @@ const HOT_PILL = clsx(
   PILL,
   "bg-[color-mix(in_srgb,var(--card-accent)_30%,transparent)]",
 );
-const TAG = clsx(PILL, "tracking-[0.02em] text-[#111215] uppercase");
+const TAG = clsx(PILL, "tracking-[0.02em] text-(--page-text) uppercase");
 /** A line with a faint bar on its left. */
 const PLAIN_BAR =
   "border-0 border-l-[3px] border-solid border-current/22 pl-[0.53em]";
@@ -163,10 +163,10 @@ const Covers = ({ episodes }: LookProps) => (
 );
 
 const DAY_BUTTON =
-  "min-w-0 cursor-pointer rounded-[6px] border-0 p-0 text-[0.8em] leading-[2em] text-inherit focus-visible:outline-2 focus-visible:outline-current";
+  "min-w-0 cursor-pointer rounded-[6px] border-0 p-0 text-[0.8em] leading-[2em] focus-visible:outline-2 focus-visible:outline-current";
 /** The day shown. Apart from OTHER_DAY, as clsx doesn't settle two classes setting the same property. */
-const TODAY = "bg-current/14 font-bold";
-const OTHER_DAY = "bg-transparent opacity-70 hover:bg-current/10";
+const TODAY = "bg-current/14 font-bold text-inherit";
+const OTHER_DAY = clsx("bg-transparent hover:bg-current/10", SECONDARY);
 
 /** The next 7 days, today first: a day at a time with buttons for the days, its episodes on a line through the day, or on wide cards all of them in columns of posters. */
 function Week({ episodes, now }: TimedProps) {
@@ -274,7 +274,7 @@ function Week({ episodes, now }: TimedProps) {
             <div
               class={clsx(
                 "mb-[0.53em] rounded-[6px] text-[0.8em] leading-[2em]",
-                d.k === 0 ? TODAY : "opacity-70",
+                d.k === 0 ? TODAY : SECONDARY,
               )}
               title={d.long}
             >

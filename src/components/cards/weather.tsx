@@ -4,7 +4,7 @@ import { Fragment } from "preact";
 import { Separator } from "@/components/ui/separator";
 import { useNow } from "@/hooks/use-now";
 import { useWeather } from "@/hooks/use-weather";
-import { LED_FONT, LIGHT } from "@/model/constants";
+import { LED_FONT } from "@/model/constants";
 import type { CardOf, Style } from "@/model/types";
 import type { Day, Moment, Place } from "@/model/weather";
 import {
@@ -54,8 +54,6 @@ export function Weather({ card }: Props) {
   const [sky, name] = describeSky(current.code);
   const { gapY, text } = style;
   if (data.look === "scene") {
-    // A scene is dark, also on a card made for dark text.
-    const readable = (c: string) => (isDark(c) ? LIGHT : c);
     return (
       <>
         <WeatherScene sky={sceneryAt(sky, days, now)} day={current.day} />
@@ -66,10 +64,10 @@ export function Weather({ card }: Props) {
             TEXT,
           )}
           style={{
-            color: readable(text.color),
-            // Hardly faded: the scene is busy.
-            "--secondary": `color-mix(in srgb, ${readable(text.color)} 95%, transparent)`,
-            "--card-accent": readable(text.accent),
+            // Without a secondary color, the text's is hardly faded: the scene is busy.
+            "--secondary":
+              text.secondary ||
+              `color-mix(in srgb, ${text.color} 95%, transparent)`,
           }}
         >
           <Now place={place} temp={current.temp} today={today} text={text}>
