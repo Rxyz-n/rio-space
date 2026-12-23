@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="88" viewBox="0 0 400 88">
+<title>Fox ears</title>
+<g id="e" stroke="#4a2b45" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+<path d="M40 100C46 62 60 28 78 8C83 2 89 3 92 10C106 42 128 72 150 100Z" fill="#f7b5ca"/>
+<path d="M66 26C70 18 74 12 78 8C83 2 89 3 92 10C95 17 98 24 101 31C96 27 90 28 86 32C82 26 74 24 66 26Z" fill="#e2457e"/>
+<path d="M58 100C60 84 64 70 70 58C73 62 76 61 78 55C81 59 85 58 87 51C90 56 94 57 97 54C107 68 118 84 128 100Z" fill="#fff7f9"/>
+</g>
+<use href="#e" transform="translate(400 0) scale(-1 1)"/>
+</svg>

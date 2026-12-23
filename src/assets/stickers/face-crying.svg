@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="174" height="108" viewBox="-2 0 174 108">
+<title>Crying</title>
+<g fill="#9fd6f2" stroke="#4a2b45" stroke-width="3" stroke-linejoin="round">
+<path d="M33 52Q46 56 59 52L62 112H30Z"/>
+<path d="M111 52Q124 56 137 52L140 112H108Z"/>
+</g>
+<path d="M38 62V96M116 62V96" stroke="#fff7f9" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+<g fill="none" stroke="#4a2b45" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M24 46Q38 34 64 38"/>
+<path d="M146 46Q132 34 106 38"/>
+<path d="M24 46L18 50M146 46L152 50"/>
+<path d="M28 22L58 16M142 22L112 16"/>
+<path d="M73 86Q77 78 81 83Q85 78 89 83Q93 78 97 86"/>
+</g>
+</svg>

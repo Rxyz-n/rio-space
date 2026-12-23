@@ -19,6 +19,18 @@ interface Props {
   onPick: (choice: Picked, ratio: number) => void;
 }
 
+/** The faces, whose files are named face-*, apart from the other stickers. */
+const GROUPS = [
+  {
+    title: "Stickers",
+    stickers: STICKERS.filter((s) => !s.id.startsWith("face-")),
+  },
+  {
+    title: "Faces",
+    stickers: STICKERS.filter((s) => s.id.startsWith("face-")),
+  },
+];
+
 /** The app's stickers, the images from the computer the page's stickers use, and a button to add one. */
 export function StickerDialog({ open, onClose, data, onPick }: Props) {
   const { cards } = useDoc().doc;
@@ -45,18 +57,20 @@ export function StickerDialog({ open, onClose, data, onPick }: Props) {
     pick({ file: data.file, image }, w && h ? w / h : 1);
   };
   return (
-    <Dialog open={open} title="Choose a sticker" onClose={close}>
-      <Group title="Stickers">
-        {STICKERS.map((s) => (
-          <Choice
-            key={s.id}
-            name={s.name}
-            url={recolor(s.svg, {})}
-            pressed={!data.image && data.file === s.id}
-            onClick={() => pick({ file: s.id, image: "" }, s.ratio)}
-          />
-        ))}
-      </Group>
+    <Dialog open={open} title="Choose a sticker" wide onClose={close}>
+      {GROUPS.map(({ title, stickers }) => (
+        <Group key={title} title={title}>
+          {stickers.map((s) => (
+            <Choice
+              key={s.id}
+              name={s.name}
+              url={recolor(s.svg, {})}
+              pressed={!data.image && data.file === s.id}
+              onClick={() => pick({ file: s.id, image: "" }, s.ratio)}
+            />
+          ))}
+        </Group>
+      ))}
       {images.length > 0 && (
         <Group title="Your images">
           {images.map((image) => (
@@ -99,7 +113,7 @@ interface GroupProps {
 const Group = ({ title, children }: GroupProps) => (
   <section class="not-first:mt-3">
     <h3 class="m-0 mb-1 px-1 text-[11px] font-semibold text-dim">{title}</h3>
-    <div class="grid grid-cols-4 gap-1">{children}</div>
+    <div class="grid grid-cols-6 gap-1">{children}</div>
   </section>
 );
 
@@ -110,7 +124,11 @@ interface ChoiceProps {
   onClick: () => void;
 }
 
-/** One sticker: its picture, then its name. */
+/** Light checks, as under a see-through image: dark lines with nothing filled in (the faces) and cream shapes both show on them. */
+const CHECKS =
+  "repeating-conic-gradient(#e6e7eb 0 25%, #cfd1d7 0 50%) 0 0 / 12px 12px";
+
+/** One sticker: its picture on checks, then its name. */
 const Choice = ({ name, url, pressed, onClick }: ChoiceProps) => (
   <button
     type="button"
@@ -118,12 +136,17 @@ const Choice = ({ name, url, pressed, onClick }: ChoiceProps) => (
     aria-pressed={pressed}
     onClick={onClick}
   >
-    <img
-      class="size-12 object-contain"
-      src={url || undefined}
-      alt=""
-      draggable={false}
-    />
+    <span
+      class="grid size-12 place-items-center rounded-md"
+      style={{ background: CHECKS }}
+    >
+      <img
+        class="size-10 object-contain"
+        src={url || undefined}
+        alt=""
+        draggable={false}
+      />
+    </span>
     <span class="max-w-full truncate text-[11px]">{name}</span>
   </button>
 );

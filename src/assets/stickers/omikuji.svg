@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="140" viewBox="0 0 96 140">
+<title>Omikuji</title>
+<g transform="rotate(-6 48 70)" stroke="#4a2b45" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+<rect x="20" y="10" width="56" height="120" rx="4" fill="#fff7f9"/>
+<path d="M20 14Q20 10 24 10H72Q76 10 76 14V30H20Z" fill="#e2457e"/>
+<circle cx="48" cy="54" r="13" fill="#fff7f9" stroke="#e2457e" stroke-width="3"/>
+<path d="M48 46V62M41 50H55M42 58H54" fill="none" stroke="#e2457e" stroke-width="2.5"/>
+<path d="M32 80H64M32 92H64M32 104H56M32 116H60" fill="none" stroke-width="2.5" opacity=".4"/>
+</g>
+</svg>

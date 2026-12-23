@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="140" height="156" viewBox="0 0 140 156">
+<title>Fox tail</title>
+<g stroke="#4a2b45" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+<path d="M40 150C18 140 6 112 12 82C18 52 44 24 78 14C104 6 130 16 134 38C138 56 122 68 106 62C116 50 108 36 92 40C68 46 52 68 52 94C52 114 60 130 74 140C64 150 52 154 40 150Z" fill="#f7b5ca"/>
+<path d="M106 62C116 50 108 36 92 40C96 32 100 26 104 22C108 26 112 22 116 18C120 22 126 22 128 24C134 30 136 34 134 38C138 56 122 68 106 62Z" fill="#fff7f9"/>
+<path d="M28 118C24 96 30 72 46 54" fill="none" stroke="#fff7f9" stroke-width="2.5"/>
+<path d="M40 132C36 120 36 106 40 94" fill="none" stroke="#e2457e" stroke-width="2.5" opacity=".45"/>
+</g>
+</svg>

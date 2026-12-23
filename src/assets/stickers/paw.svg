@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="116" viewBox="0 0 120 116">
+<title>Paw</title>
+<g stroke="#4a2b45" stroke-width="3">
+<path d="M60 60C77 60 94 75 94 90C94 103 83 107 72 105C66 104 63 101 60 101C57 101 54 104 48 105C37 107 26 103 26 90C26 75 43 60 60 60Z" fill="#fff7f9"/>
+<ellipse cx="26" cy="50" rx="10" ry="13" transform="rotate(-22 26 50)" fill="#fff7f9"/>
+<ellipse cx="47" cy="30" rx="11" ry="14" transform="rotate(-8 47 30)" fill="#fff7f9"/>
+<ellipse cx="73" cy="30" rx="11" ry="14" transform="rotate(8 73 30)" fill="#fff7f9"/>
+<ellipse cx="94" cy="50" rx="10" ry="13" transform="rotate(22 94 50)" fill="#fff7f9"/>
+</g>
+<g fill="#f7b5ca">
+<path d="M60 69C72 69 85 80 85 90C85 98 78 99 71 97C66 96 63 94 60 94C57 94 54 96 49 97C42 99 35 98 35 90C35 80 48 69 60 69Z"/>
+<ellipse cx="26.5" cy="51" rx="5.5" ry="7.5" transform="rotate(-22 26.5 51)"/>
+<ellipse cx="47" cy="31" rx="6" ry="8" transform="rotate(-8 47 31)"/>
+<ellipse cx="73" cy="31" rx="6" ry="8" transform="rotate(8 73 31)"/>
+<ellipse cx="93.5" cy="51" rx="5.5" ry="7.5" transform="rotate(22 93.5 51)"/>
+</g>
+</svg>

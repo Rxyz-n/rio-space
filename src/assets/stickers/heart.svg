@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="112" viewBox="0 0 120 112">
+<title>Heart</title>
+<path d="M60 102C30 82 10 64 10 42C10 24 24 12 40 12C50 12 56 18 60 26C64 18 70 12 80 12C96 12 110 24 110 42C110 64 90 82 60 102Z" fill="#f7b5ca" stroke="#4a2b45" stroke-width="3" stroke-linejoin="round"/>
+<ellipse cx="34" cy="36" rx="8" ry="4.5" transform="rotate(-35 34 36)" fill="#fff7f9"/>
+<circle cx="46" cy="28" r="2.5" fill="#fff7f9"/>
+<path d="M88 30Q90 40 98 42" fill="none" stroke="#e2457e" stroke-width="2.5" stroke-linecap="round" opacity=".55"/>
+</svg>

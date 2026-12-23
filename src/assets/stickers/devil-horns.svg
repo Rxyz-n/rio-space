@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="80" viewBox="0 0 300 80">
+<title>Devil horns</title>
+<g id="h" stroke="#4a2b45" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+<path d="M44 92C44 64 34 38 18 16C48 22 76 50 84 92Z" fill="#e2457e"/>
+<path d="M50 78C50 60 44 44 34 30" fill="none" stroke="#f3a6c0" stroke-width="3"/>
+</g>
+<use href="#h" transform="translate(300 0) scale(-1 1)"/>
+</svg>

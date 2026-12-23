@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="130" viewBox="0 0 240 130">
+<title>Bunny ears</title>
+<g stroke="#4a2b45" stroke-width="3">
+<ellipse cx="84" cy="78" rx="26" ry="66" transform="rotate(-12 84 78)" fill="#fff7f9"/>
+<ellipse cx="86" cy="84" rx="12" ry="48" transform="rotate(-12 86 84)" fill="#f7b5ca" stroke="none"/>
+<ellipse cx="156" cy="78" rx="26" ry="66" transform="rotate(12 156 78)" fill="#fff7f9"/>
+<ellipse cx="154" cy="84" rx="12" ry="48" transform="rotate(12 154 84)" fill="#f7b5ca" stroke="none"/>
+</g>
+</svg>

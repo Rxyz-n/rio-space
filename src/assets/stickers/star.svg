@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 116">
+<title>Star</title>
+<g stroke-linejoin="round">
+<path d="M60 16L72.9 44.2L103.7 47.8L80.9 68.8L87 99.2L60 84L33 99.2L39.1 68.8L16.3 47.8L47.1 44.2Z" fill="#4a2b45" stroke="#4a2b45" stroke-width="17"/>
+<path d="M60 16L72.9 44.2L103.7 47.8L80.9 68.8L87 99.2L60 84L33 99.2L39.1 68.8L16.3 47.8L47.1 44.2Z" fill="#ffd36e" stroke="#ffd36e" stroke-width="11"/>
+</g>
+<circle cx="51" cy="60" r="3.8" fill="#4a2b45"/>
+<circle cx="69" cy="60" r="3.8" fill="#4a2b45"/>
+<circle cx="52.3" cy="58.7" r="1.2" fill="#fff7f9"/>
+<circle cx="70.3" cy="58.7" r="1.2" fill="#fff7f9"/>
+<path d="M56 67Q58 70 60 67Q62 70 64 67" fill="none" stroke="#4a2b45" stroke-width="2" stroke-linecap="round"/>
+<ellipse cx="44" cy="68" rx="5" ry="3" fill="#e2457e" opacity=".45"/>
+<ellipse cx="76" cy="68" rx="5" ry="3" fill="#e2457e" opacity=".45"/>
+</svg>

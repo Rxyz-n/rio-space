@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="110" height="160" viewBox="0 0 110 160">
+<title>Cat tail</title>
+<g fill="none" stroke-linecap="round">
+<path d="M30 150C18 112 74 104 78 70C82 42 52 36 62 16" stroke="#4a2b45" stroke-width="23"/>
+<path d="M30 150C18 112 74 104 78 70C82 42 52 36 62 16" stroke="#f7b5ca" stroke-width="17"/>
+<path d="M66 44C58 34 56 26 62 16" stroke="#fff7f9" stroke-width="17"/>
+<path d="M40 128C44 120 52 114 60 110" stroke="#fff7f9" stroke-width="3" opacity=".8"/>
+</g>
+</svg>
