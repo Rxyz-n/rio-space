@@ -1,4 +1,5 @@
 import type { Card } from "@/model/types";
+import { Airing } from "./airing";
 import { Battery } from "./battery";
 import { Calendar } from "./calendar";
 import { Clock } from "./clock";
@@ -45,6 +46,8 @@ export function CardContent({ card }: Props) {
       return <Progress card={card} />;
     case "games":
       return <Games card={card} />;
+    case "airing":
+      return <Airing card={card} />;
     case "focus":
       return <Focus card={card} />;
     case "pictures":

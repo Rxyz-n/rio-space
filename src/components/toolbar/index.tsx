@@ -29,6 +29,7 @@ const ABOUT: Record<
   todo: { icon: "todo", text: "A checklist of tasks" },
   progress: { icon: "progress", text: "What you watch, read or play" },
   games: { icon: "gamepad", text: "Giveaways ending soon" },
+  airing: { icon: "tv", text: "New anime episodes this week" },
   focus: { icon: "timer", text: "Rounds of work and breaks" },
   pictures: { icon: "image", text: "Your photos and GIFs" },
   "cpu-ram": { icon: "cpu", text: "How busy your computer is" },

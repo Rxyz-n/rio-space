@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { clsx, safeUrl, textToHtml, two } from ".";
+import { clsx, safeUrl, textToHtml, timeText, two } from ".";
 
 it("clsx: joins class names and skips empty ones", () => {
   expect(clsx("a b", false, undefined, "", "c")).toBe("a b c");
@@ -9,6 +9,10 @@ it("clsx: joins class names and skips empty ones", () => {
 
 it("two: pads to two digits, keeps longer numbers", () => {
   expect([0, 7, 12, 123].map(two)).toEqual(["00", "07", "12", "123"]);
+});
+
+it("timeText: hours and minutes on the computer's clock", () => {
+  expect(timeText(new Date(2026, 11, 19, 9, 5).getTime())).toBe("09:05");
 });
 
 describe("safeUrl", () => {

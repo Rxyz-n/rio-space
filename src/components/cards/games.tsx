@@ -1,13 +1,15 @@
 import type { ComponentChildren } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useState } from "preact/hooks";
 
 import { Icon } from "@/components/ui/icon";
-import { useGames } from "@/hooks/use-games";
+import { useDownload } from "@/hooks/use-download";
+import { useImageFailed } from "@/hooks/use-image-failed";
 import { useNow } from "@/hooks/use-now";
 import type { Offer } from "@/model/games";
 import { leftText, offers } from "@/model/games";
 import { toDay } from "@/model/todo";
 import type { CardOf } from "@/model/types";
+import { loadGames, savedGames } from "@/services/games";
 import { clsx } from "@/utils";
 import { ScrollList } from "./list-parts";
 import { ACTION, BUTTON, CardIconButton, Message } from "./message";
@@ -25,7 +27,12 @@ interface Props {
 export function Games({ card }: Props) {
   const { look } = card.data;
   const now = useNow(false);
-  const { games, loading, failed, load } = useGames();
+  const {
+    data: games,
+    loading,
+    failed,
+    load,
+  } = useDownload(savedGames, loadGames);
   const current = offers(games, toDay(now));
   if (!current.length) {
     if (failed)
@@ -330,14 +337,7 @@ interface PictureProps {
 
 /** A game's picture, filling its frame; an icon when it can't be loaded, e.g. offline. */
 function Picture({ image, loading, class: motion }: PictureProps) {
-  /** The address that couldn't be loaded. */
-  const [failed, setFailed] = useState("");
-  useEffect(() => {
-    if (!failed) return;
-    const retry = () => setFailed("");
-    addEventListener("online", retry);
-    return () => removeEventListener("online", retry);
-  }, [failed]);
+  const [failed, setFailed] = useImageFailed();
   return (
     <span
       class={clsx(

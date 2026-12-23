@@ -3,16 +3,9 @@ import type { ComponentChildren } from "preact";
 import { Icon } from "@/components/ui/icon";
 import { useFocus } from "@/hooks/use-focus";
 import { LED_FONT } from "@/model/constants";
-import {
-  columnsOf,
-  isFocus,
-  leftText,
-  nameOf,
-  roundOf,
-  timeText,
-} from "@/model/focus";
+import { columnsOf, isFocus, leftText, nameOf, roundOf } from "@/model/focus";
 import type { CardOf } from "@/model/types";
-import { clamp, clsx } from "@/utils";
+import { clamp, clsx, timeText } from "@/utils";
 import { BUTTON, CardIconButton } from "./message";
 import { LED_TRIM, ONE_LINE, SECONDARY, TRIM, WHOLE_CARD } from "./styles";
 

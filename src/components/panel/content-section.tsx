@@ -22,6 +22,7 @@ import { MAX_MINUTES, MAX_ROUNDS } from "@/model/focus";
 import type { Card, CardData, CardType, Style } from "@/model/types";
 import { setData, setFocus, setWidget } from "@/store/actions";
 import { AddDelete } from "./add-delete";
+import { AiringFields } from "./airing-fields";
 import { CountdownFields } from "./countdown-fields";
 import { LedFields } from "./led-fields";
 import { MarqueeFields } from "./marquee-fields";
@@ -128,6 +129,12 @@ export function ContentSection({ card, text }: Props) {
           <Credit href="https://www.gamerpower.com/">
             Giveaways by GamerPower.com
           </Credit>
+        </div>
+      )}
+      {card.type === "airing" && (
+        <div class="grid gap-2">
+          <AiringFields id={card.id} data={card.data} />
+          <Credit href="https://anilist.co/">Schedule by AniList</Credit>
         </div>
       )}
       {card.type === "focus" && <FocusFields id={card.id} data={card.data} />}

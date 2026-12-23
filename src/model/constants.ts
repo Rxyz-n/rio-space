@@ -1,4 +1,8 @@
 import type {
+  AiringCountry,
+  AiringFans,
+  AiringFormat,
+  AiringLook,
   Align,
   BatteryLook,
   Bevel,
@@ -77,6 +81,7 @@ export const WIDGET_NAMES: Record<Exclude<CardType, "empty">, string> = {
   todo: "To-do",
   progress: "Progress",
   games: "Free games",
+  airing: "Airing",
   focus: "Focus timer",
   pictures: "Pictures",
   "cpu-ram": "CPU & RAM",
@@ -243,6 +248,37 @@ export const PROGRESS_LOOKS: Record<ProgressLook, string> = {
   next: "Up next",
 };
 
+export const AIRING_LOOKS: Record<AiringLook, string> = {
+  covers: "Covers",
+  week: "Week",
+  next: "Next up",
+};
+
+export const AIRING_COUNTRIES: Record<AiringCountry, string> = {
+  JP: "Japan",
+  CN: "China",
+  KR: "Korea",
+  other: "Other",
+};
+export const AIRING_FORMATS: Record<AiringFormat, string> = {
+  tv: "TV",
+  short: "Shorts",
+  web: "Web",
+  other: "Other",
+};
+export const AIRING_FANS: Record<AiringFans, string> = {
+  any: "Any",
+  "1k": "1,000+",
+  "5k": "5,000+",
+  "20k": "20,000+",
+};
+export const AIRING_FANS_MIN: Record<AiringFans, number> = {
+  any: 0,
+  "1k": 1_000,
+  "5k": 5_000,
+  "20k": 20_000,
+};
+
 export const GAMES_LOOKS: Record<GamesLook, string> = {
   list: "List",
   covers: "Covers",
@@ -379,6 +415,13 @@ export const DEFAULT_DATA: CardData = {
   todo: { tasks: [], filter: "all" },
   progress: { look: "episodes", items: [], current: "" },
   games: { look: "list" },
+  airing: {
+    look: "covers",
+    showTitle: true,
+    countries: ["JP", "CN", "KR", "other"],
+    formats: ["tv", "short", "web", "other"],
+    fans: "any",
+  },
   focus: { look: "digits", work: 25, rest: 5, longRest: 15, rounds: 4 },
   pictures: { look: "full", images: [], every: "tab", shuffle: false },
   "cpu-ram": {
@@ -435,6 +478,7 @@ export const DEFAULT_SIZE: Record<CardType, Pick<Rect, "w" | "h">> = {
   todo: { w: 240, h: 252 },
   progress: { w: 240, h: 252 },
   games: { w: 240, h: 252 },
+  airing: { w: 366, h: 252 },
   focus: { w: 240, h: 252 },
   pictures: { w: 240, h: 252 },
   "cpu-ram": { w: 240, h: 156 },
@@ -728,6 +772,7 @@ export const WIDGET_STYLE: Partial<Record<CardType, Partial<Style>>> = {
   todo: { text: placed("start"), gapX: 6, gapY: 8 },
   progress: { text: placed("start") },
   games: { text: placed("start") },
+  airing: { text: placed("start") },
   weather: { text: placed("start") },
   focus: { text: placed("center") },
   "cpu-ram": { text: placed("center") },

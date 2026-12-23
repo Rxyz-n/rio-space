@@ -1,16 +1,14 @@
 import { useEffect, useState } from "preact/hooks";
 
-import { loadGames, savedGames } from "@/services/games";
-
-/** The games being given away, kept up to date. `failed`: the last download didn't work, so `games` is the list saved before it. */
-export function useGames() {
-  const [games, setGames] = useState(savedGames);
+/** What a service downloads, kept up to date: `saved` gives what was saved before, `download` the new one. `failed`: the last download didn't work, so `data` is what was saved before it. */
+export function useDownload<T>(saved: () => T, download: () => Promise<T>) {
+  const [data, setData] = useState(saved);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const load = async () => {
     setLoading(true);
     try {
-      setGames(await loadGames());
+      setData(await download());
       setFailed(false);
     } catch {
       setFailed(true);
@@ -19,7 +17,7 @@ export function useGames() {
   };
   useEffect(() => {
     load();
-    // Only downloads when the saved list is old; also retries after a failure.
+    // The services only download when what they saved is old; also retries after a failure.
     const timer = setInterval(load, 10 * 60_000);
     addEventListener("online", load);
     return () => {
@@ -27,5 +25,5 @@ export function useGames() {
       removeEventListener("online", load);
     };
   }, []);
-  return { games, loading, failed, load };
+  return { data, loading, failed, load };
 }

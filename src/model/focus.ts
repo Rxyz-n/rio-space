@@ -93,11 +93,6 @@ export function leftText(ms: number) {
   return `${two(Math.floor(seconds / 60))}:${two(seconds % 60)}`;
 }
 
-export function timeText(at: number) {
-  const date = new Date(at);
-  return `${two(date.getHours())}:${two(date.getMinutes())}`;
-}
-
 /** Columns of the "minutes" look, which has a block for each minute: rows of 5, or of 10 when there are many. */
 export const columnsOf = (minutes: number) =>
   minutes > 25 ? 10 : Math.min(minutes, 5);

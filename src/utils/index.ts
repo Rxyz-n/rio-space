@@ -8,6 +8,12 @@ export const clsx = (...classes: (string | false | undefined)[]) =>
 /** At least two digits: 7 becomes "07". */
 export const two = (n: number) => String(n).padStart(2, "0");
 
+/** A moment's time on the computer's clock, as 19:05. */
+export function timeText(at: number) {
+  const date = new Date(at);
+  return `${two(date.getHours())}:${two(date.getMinutes())}`;
+}
+
 export type Obj = Record<string, unknown>;
 /** Reads untrusted data as an object; {} if it isn't one. */
 export const obj = (v: unknown): Obj =>

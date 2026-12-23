@@ -107,6 +107,8 @@ const PATHS = {
   // Not from PulsoIcon: drawn for this project, in the same style.
   marquee:
     "M3 8h18a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1ZM7 12h10M9 10l-2 2 2 2",
+  // A screen on its stand of two antennas.
+  tv: "M4 7h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2ZM8 2l4 5 4-5",
   // A board with two rows of lights.
   ledBoard:
     "M3 6h18a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1ZM6 10h.01M10 10h.01M14 10h.01M18 10h.01M6 14h.01M10 14h.01M14 14h.01M18 14h.01",

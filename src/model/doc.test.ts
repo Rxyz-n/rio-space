@@ -541,6 +541,33 @@ describe("parseDoc", () => {
     ]);
   });
 
+  it("airing: keeps known choices and filters, in their own order", () => {
+    const doc = parseDoc({
+      version: 5,
+      cards: [
+        {
+          look: "next",
+          showTitle: false,
+          countries: ["KR", "JP", "JP", "US"],
+          formats: [],
+          fans: "5k",
+        },
+        { look: "list", showTitle: "no", countries: "JP", fans: 5000 },
+      ].map((data) => ({ type: "airing", data })),
+    })!;
+    expect(doc.cards.map((c) => c.data)).toEqual([
+      {
+        ...DEFAULT_DATA.airing,
+        look: "next",
+        showTitle: false,
+        countries: ["JP", "KR"],
+        formats: [],
+        fans: "5k",
+      },
+      DEFAULT_DATA.airing,
+    ]);
+  });
+
   it("focus: keeps lengths between 1 and 99 minutes, and 1 to 9 rounds", () => {
     const doc = parseDoc({
       version: 5,

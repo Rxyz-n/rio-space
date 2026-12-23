@@ -297,6 +297,16 @@ export interface ProgressItem {
 /** A small picture beside each game, bigger pictures in a grid, or one game at a time. */
 export type GamesLook = "list" | "covers" | "spotlight";
 
+/** Where a show is made, as AniList tells it. */
+export type AiringCountry = "JP" | "CN" | "KR" | "other";
+/** TV series, shorts under 15 minutes, series made for the web, and the rest: films, OVAs, specials. */
+export type AiringFormat = "tv" | "short" | "web" | "other";
+/** Fewest people who have the show on their AniList list. */
+export type AiringFans = "any" | "1k" | "5k" | "20k";
+
+/** Posters of the next episodes, a week a day at a time (in columns of posters on wide cards), or the next episode with the time left. */
+export type AiringLook = "covers" | "week" | "next";
+
 /** The time left in large digits, one block for each minute, or water filling the card. */
 export type FocusLook = "digits" | "minutes" | "water";
 
@@ -365,6 +375,14 @@ export interface CardData {
   progress: { look: ProgressLook; items: ProgressItem[]; current: string };
   /** The games themselves are not part of the layout: see services/games.ts. */
   games: { look: GamesLook };
+  /** The episodes are not part of the layout: see services/airing.ts. showTitle: the line "Airing" at the top. countries and formats: those shown, in the order of AIRING_COUNTRIES and AIRING_FORMATS; none shows nothing. */
+  airing: {
+    look: AiringLook;
+    showTitle: boolean;
+    countries: AiringCountry[];
+    formats: AiringFormat[];
+    fans: AiringFans;
+  };
   /** work, rest, longRest: lengths in minutes. rounds: of work, before the long rest. Where the timer is, is not part of the layout: see services/focus.ts. */
   focus: {
     look: FocusLook;

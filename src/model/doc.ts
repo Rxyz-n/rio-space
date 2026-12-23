@@ -4,6 +4,10 @@ import { clamp, newId, obj } from "@/utils";
 import { LOGO_NAMES } from "./brands";
 import { ownParts, PARTS, takeParts } from "./component";
 import {
+  AIRING_COUNTRIES,
+  AIRING_FANS,
+  AIRING_FORMATS,
+  AIRING_LOOKS,
   BATTERY_LOOKS,
   BORDER_EDGES,
   BORDER_LOOKS,
@@ -483,6 +487,7 @@ const CHOICES: {
   todo: { filter: TODO_FILTERS },
   progress: { look: PROGRESS_LOOKS },
   games: { look: GAMES_LOOKS },
+  airing: { look: AIRING_LOOKS, fans: AIRING_FANS },
   focus: { look: FOCUS_LOOKS },
   pictures: { look: PICTURES_LOOKS, every: PICTURES_EVERY },
   "cpu-ram": { look: CPU_RAM_LOOKS },
@@ -491,6 +496,16 @@ const CHOICES: {
   "led-board": { direction: MARQUEE_DIRECTIONS, effect: LED_EFFECTS },
   sticker: { file: STICKER_NAMES },
 };
+
+/** The options listed in `raw`, once each and in their own order. */
+const cleanKeys = <T extends string>(
+  raw: unknown,
+  options: Record<T, unknown>,
+  fallback: T[],
+): T[] =>
+  Array.isArray(raw)
+    ? (Object.keys(options) as T[]).filter((key) => raw.includes(key))
+    : fallback;
 
 /** Picks from `raw` the keys a widget has, when they have the right type. */
 function cleanData(raw: unknown, type: CardType): object {
@@ -504,6 +519,14 @@ function cleanData(raw: unknown, type: CardType): object {
     }),
   );
   if (type === "countdown") return { ...data, dates: cleanDates(src.dates) };
+  if (type === "airing") {
+    const { countries, formats } = DEFAULT_DATA.airing;
+    return {
+      ...data,
+      countries: cleanKeys(src.countries, AIRING_COUNTRIES, countries),
+      formats: cleanKeys(src.formats, AIRING_FORMATS, formats),
+    };
+  }
   if (type === "shortcut") return { ...data, sites: cleanSites(src.sites) };
   if (type === "todo") return { ...data, tasks: cleanTasks(src.tasks) };
   if (type === "progress") return { ...data, items: cleanItems(src.items) };
