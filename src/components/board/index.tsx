@@ -7,10 +7,12 @@ import { useHold } from "@/hooks/use-hold";
 import { useMarquee } from "@/hooks/use-marquee";
 import { usePaddingDrag } from "@/hooks/use-padding-drag";
 import { scrollSize } from "@/layout/place";
+import { DARK, LIGHT } from "@/model/constants";
 import { freeCards, lockedRect, lockOf } from "@/model/lock";
 import { withPalette } from "@/model/palette";
 import type { Card, Doc, Rect } from "@/model/types";
-import { clsx } from "@/utils";
+import { clsx, isDark } from "@/utils";
+import { splitAlpha, withAlpha } from "@/utils/color";
 import { borderRoom, px } from "@/utils/style";
 import { Background } from "./background";
 import { CardSlot } from "./card-slot";
@@ -100,6 +102,12 @@ export function Board({
         "--alert": palette.alert,
         "--warning": palette.warning,
         "--positive": palette.positive,
+        // For what opens over the page from a card: see PAGE_COLORS.
+        "--page-card": splitAlpha(palette.card).hex,
+        "--page-text": palette.text,
+        "--page-secondary": palette.secondary || withAlpha(palette.text, 70),
+        "--page-accent": palette.accent,
+        "--page-on-accent": isDark(palette.accent) ? LIGHT : DARK,
       }}
     >
       <Background fills={frame.fills} />

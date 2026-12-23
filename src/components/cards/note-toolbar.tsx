@@ -6,6 +6,7 @@ import { FieldBox } from "@/components/ui/field-box";
 import { Icon } from "@/components/ui/icon";
 import { Popover, PopoverItem } from "@/components/ui/popover";
 import { clsx, escapeHtml, isDark, safeUrl } from "@/utils";
+import { PAGE_COLORS } from "./styles";
 
 /** Formatting where the caret is. */
 export interface Marks {
@@ -110,7 +111,7 @@ export function NoteToolbar({ marks, textColor, run }: Props) {
         label="Text color"
         trigger={<Icon name="palette" />}
         triggerClass={TOOL}
-        class="p-1"
+        class={clsx("p-1", PAGE_COLORS)}
       >
         {(close) =>
           Object.entries({ Default: textColor, ...colors }).map(
@@ -136,7 +137,7 @@ export function NoteToolbar({ marks, textColor, run }: Props) {
         label="Text size"
         trigger={<Letter>A</Letter>}
         triggerClass={TOOL}
-        class="p-1"
+        class={clsx("p-1", PAGE_COLORS)}
       >
         {(close) =>
           Object.entries(SIZES).map(([name, size]) => (
@@ -201,7 +202,7 @@ function LinkTool({ link, selected, run }: LinkToolProps) {
       trigger={<Icon name="link" />}
       triggerClass={TOOL}
       pressed={!!link}
-      class="w-64 p-2"
+      class={clsx("w-64 p-2", PAGE_COLORS)}
       onOpen={() => setText(link?.href ?? "")}
     >
       {(close) => (
@@ -304,7 +305,7 @@ function TableTool({ cell, run }: TableToolProps) {
       trigger={<Icon name="table" />}
       triggerClass={TOOL}
       pressed
-      class="p-1"
+      class={clsx("p-1", PAGE_COLORS)}
     >
       {(close) =>
         [...Object.entries(TABLE_EDITS), ["Delete table"] as const].map(

@@ -13,7 +13,14 @@ import { writeData } from "@/store/actions";
 import { clsx } from "@/utils";
 import { ScrollList } from "./list-parts";
 import { CardIconButton, Message } from "./message";
-import { ALERT, ONE_LINE, SECONDARY, TRIM, TRIM_START } from "./styles";
+import {
+  ALERT,
+  ONE_LINE,
+  PAGE_COLORS,
+  SECONDARY,
+  TRIM,
+  TRIM_START,
+} from "./styles";
 
 const WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 const monthFormat = new Intl.DateTimeFormat("en-US", {
@@ -69,7 +76,9 @@ export function Calendar({ trim }: Props) {
           ? "gap-[var(--gx,1.6em)]"
           : "flex-col [justify-content:safe_var(--ay)]",
       )}
-      style={{ fontSize: `calc(${size}px * var(--ts))` }}
+      style={{
+        fontSize: `calc(${size}px * var(--ts))`,
+      }}
     >
       <div
         class={clsx(
@@ -187,7 +196,7 @@ export function Calendar({ trim }: Props) {
 }
 
 const MONTH_BUTTON =
-  "grid size-[1.7em] min-h-5 min-w-5 flex-none cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 opacity-70 focus-ring hover:bg-current/15 hover:opacity-100 focus-visible:opacity-100 active:bg-current/25 [&>svg]:size-[1.1em]";
+  "grid size-[1.7em] min-h-5 min-w-5 flex-none cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 opacity-70 hover:bg-current/15 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-current active:bg-current/25 [&>svg]:size-[1.1em]";
 
 interface DayProps {
   day: string;
@@ -261,8 +270,7 @@ function Day({ day, today, outside, weekend, tight, icons, items }: DayProps) {
             inside,
             "cursor-pointer border-0 bg-transparent p-0 leading-none text-inherit [font:inherit] hover:bg-current/15 active:bg-current/25 focus-visible:outline-2 focus-visible:outline-current",
           )}
-          // The card's accent may not be readable on the popover.
-          class="w-60 p-3 [--card-accent:var(--color-ink)]"
+          class={clsx("w-60 p-3", PAGE_COLORS)}
         >
           {() => (
             <>
@@ -353,7 +361,7 @@ function Item({ item, today, dated }: ItemProps) {
         <small
           class={clsx(
             "flex-none text-[max(10px,0.85em)]",
-            late ? ALERT : "opacity-70",
+            late ? ALERT : SECONDARY,
           )}
         >
           {late ? lateLabel(day, today) : dueLabel(day, today)}

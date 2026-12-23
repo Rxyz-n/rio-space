@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from "preact/hooks";
 
-import { clamp } from "@/utils";
+import { clamp, clsx } from "@/utils";
+import { PAGE_COLORS } from "./styles";
 
 /** Space between the icon and its name, and between the name and the edge of the window. */
 const GAP = 8;
@@ -39,7 +40,10 @@ export function NameTip({ name, icon, beside }: Props) {
       // The icon's link has the same name already.
       aria-hidden="true"
       // Gone once the page is being edited, which makes the card inert.
-      class="pointer-events-none fixed inset-auto m-0 max-w-60 truncate rounded-md border border-solid border-line bg-shade px-2 py-1 font-ui text-xs/[1.4] font-normal text-ink shadow-md shadow-shade/40 in-[[inert]]:hidden"
+      class={clsx(
+        "pointer-events-none fixed inset-auto m-0 max-w-60 truncate rounded-md border border-solid border-line bg-panel px-2 py-1 font-ui text-xs/[1.4] font-normal text-ink shadow-md shadow-shade/40 in-[[inert]]:hidden",
+        PAGE_COLORS,
+      )}
     >
       {name}
     </span>

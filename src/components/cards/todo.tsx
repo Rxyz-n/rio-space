@@ -20,7 +20,14 @@ import { writeData } from "@/store/actions";
 import { clsx, newId } from "@/utils";
 import { AddBox, DeleteButton, ItemEditor, ScrollList } from "./list-parts";
 import { Message } from "./message";
-import { ALERT, ONE_LINE, SECONDARY, TRIMMED, WARNING } from "./styles";
+import {
+  ALERT,
+  ONE_LINE,
+  PAGE_COLORS,
+  SECONDARY,
+  TRIMMED,
+  WARNING,
+} from "./styles";
 
 const PRIORITY_COLOR = { 1: ALERT, 2: WARNING, 3: "card-accent" };
 const TONE = {
@@ -240,7 +247,7 @@ export function Todo({ card }: Props) {
               ? "[&>svg]:text-(--secondary)"
               : "card-accent [&>svg]:fill-current",
           )}
-          class="p-1"
+          class={clsx("p-1", PAGE_COLORS)}
         >
           {(close) =>
             (Object.keys(TODO_FILTERS) as TodoFilter[]).map((key) => (
