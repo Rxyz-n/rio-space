@@ -47,8 +47,16 @@ function copy(from: Node, to: Node, plainColor: string) {
         el.setAttribute("color", color);
       if (/^[25]$/.test(size)) el.setAttribute("size", size);
     }
+    // Bold turned off in a heading.
+    const unbold =
+      el.tagName === "SPAN" &&
+      node.style.fontWeight === "normal" &&
+      !!node.closest("h2");
+    if (unbold) el.style.fontWeight = "normal";
     const drop =
-      el.tagName === "SPAN" ||
+      (el.tagName === "SPAN" && !unbold) ||
+      // A heading around a list or other lines can't be turned off.
+      (el.tagName === "H2" && !!node.querySelector("ul, ol, div, table")) ||
       (/^(A|FONT)$/.test(el.tagName) && !el.hasAttributes()) ||
       // Google Docs wraps everything it copies in a <b> that isn't bold.
       (el.tagName === "B" && node.style.fontWeight === "normal");

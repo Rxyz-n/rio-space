@@ -13,7 +13,8 @@ export interface Marks {
   heading: boolean;
   bold: boolean;
   italic: boolean;
-  list: boolean;
+  /** The command that turns the list off, "" outside one. Only pasted lists are numbered. */
+  list: string;
   /** Some text is selected, not just a caret. */
   selected: boolean;
   link: HTMLAnchorElement | null;
@@ -70,7 +71,11 @@ export function NoteToolbar({ marks, textColor, run }: Props) {
       <Tool
         label="Toggle heading"
         pressed={marks.heading}
-        onClick={() => run("formatBlock", marks.heading ? "div" : "h2")}
+        onClick={() => {
+          // Never both: the browser puts the list inside the heading, which then can't be turned off.
+          if (marks.list) run(marks.list);
+          run("formatBlock", marks.heading ? "div" : "h2");
+        }}
       >
         <Letter>H</Letter>
       </Tool>
@@ -90,8 +95,11 @@ export function NoteToolbar({ marks, textColor, run }: Props) {
       </Tool>
       <Tool
         label="Toggle bullet list"
-        pressed={marks.list}
-        onClick={() => run("insertUnorderedList")}
+        pressed={!!marks.list}
+        onClick={() => {
+          if (marks.heading) run("formatBlock", "div");
+          run(marks.list || "insertUnorderedList");
+        }}
       >
         <Icon name="list" />
       </Tool>

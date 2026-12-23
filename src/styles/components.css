@@ -85,8 +85,8 @@ body:has(.panel.editing) .selection {
   font[size="5"] {
     font-size: 1.4em;
   }
-  /* Chrome adds these, with fixed sizes and colors, when two lines are joined. They are never saved. */
-  span {
+  /* Chrome adds these, with fixed sizes and colors, when two lines are joined. They are never saved. The exception is bold turned off in a heading. */
+  span:not([style="font-weight: normal;"]) {
     /* biome-ignore lint/complexity/noImportantStyles: they are inline styles */
     all: unset !important;
   }

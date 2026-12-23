@@ -12,7 +12,7 @@ const NO_MARKS: Marks = {
   heading: false,
   bold: false,
   italic: false,
-  list: false,
+  list: "",
   selected: false,
   link: null,
   cell: null,
@@ -52,12 +52,15 @@ export function Note({ card }: Props) {
     range.current = selection.getRangeAt(0).cloneRange();
     const node = selection.anchorNode!;
     const at = node instanceof Element ? node : node.parentElement!;
-    const heading = !!at.closest("h2");
     setMarks({
-      heading,
-      bold: !heading && document.queryCommandState("bold"),
+      heading: !!at.closest("h2"),
+      // Headings are bold until it is turned off.
+      bold: document.queryCommandState("bold"),
       italic: document.queryCommandState("italic"),
-      list: document.queryCommandState("insertUnorderedList"),
+      list:
+        ["insertUnorderedList", "insertOrderedList"].find((command) =>
+          document.queryCommandState(command),
+        ) ?? "",
       selected: !selection.isCollapsed,
       link: at.closest("a"),
       cell: at.closest("td"),
