@@ -1,8 +1,11 @@
 import { clamp } from "@/utils";
 import type { Effect, EffectAmount, EffectType } from "./types";
 
-/** The effects made of many small things. Waves are layers instead. */
-export type Particles = Exclude<EffectType, "none" | "waves">;
+/** The effects made of many small things, which have an Amount. Waves, Hex and Circuit are drawn once instead. */
+export type Particles = Exclude<
+  EffectType,
+  "none" | "waves" | "hex" | "circuit"
+>;
 
 /** How many for each 100 000 px² at Some, and the fewest and most at Some, whatever the size. */
 const DENSITY: Record<Particles, [per: number, min: number, max: number]> = {
@@ -18,9 +21,12 @@ const DENSITY: Record<Particles, [per: number, min: number, max: number]> = {
 };
 const TIMES: Record<EffectAmount, number> = { few: 0.5, some: 1, many: 2 };
 
-/** How many petals, flakes, stars... a box of w × h px shows: as dense on a large card as on a small one. None for waves. */
+export const isParticles = (type: EffectType): type is Particles =>
+  Object.hasOwn(DENSITY, type);
+
+/** How many petals, flakes, stars... a box of w × h px shows: as dense on a large card as on a small one. None for an effect drawn once. */
 export function effectCount({ type, amount }: Effect, w: number, h: number) {
-  if (type === "none" || type === "waves") return 0;
+  if (!isParticles(type)) return 0;
   const [per, min, max] = DENSITY[type];
   return Math.round(clamp((per * w * h) / 100_000, min, max) * TIMES[amount]);
 }
@@ -169,3 +175,31 @@ export const waveLayers = (big: boolean): Record<string, string>[] =>
     "--time": `${time}s`,
     "--o": `${o}%`,
   }));
+
+/** Traces drawn for a board of 400 × 200 px, each coming in from an edge and ending on a pad at x, y. On another size each keeps to its edge: ax, ay say how much of the difference in width and height it moves by, 1 for one along the right or bottom edge. t: seconds for its light to run along it, d0: how far into its run it starts. */
+export const CIRCUIT = (
+  [
+    ["M400 28H336L306 58H256", 256, 58, 1, 0],
+    ["M400 172H344L322 150H272", 272, 150, 1, 1],
+    ["M400 102H366L346 82H296", 296, 82, 1, 0.5],
+    ["M232 0V20L214 38H196", 196, 38, 0.55, 0],
+    ["M244 200V178L226 160H204", 204, 160, 0.55, 1],
+    ["M0 187H66L78 175H118", 118, 175, 0, 1],
+    ["M0 14H48L60 26H92", 92, 26, 0, 0],
+  ] as const
+).map(([d, x, y, ax, ay], i) => ({
+  d,
+  x,
+  y,
+  ax,
+  ay,
+  t: 2.6 + ((i * 0.618) % 1) * 2.4,
+  d0: ((i * 0.7549) % 1) * 4,
+}));
+export type Trace = (typeof CIRCUIT)[number];
+
+/** How far a trace is moved on a box of w × h px. */
+export const traceShift = ({ ax, ay }: Trace, w: number, h: number) => ({
+  x: (w - 400) * ax,
+  y: (h - 200) * ay,
+});

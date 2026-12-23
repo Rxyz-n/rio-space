@@ -1,4 +1,4 @@
-/* An effect on a card or the page (board/effect-layer.tsx). Each petal, flake, star... is an <i>, each layer of waves an <s>, with its own variables from model/effect.ts. --fx: the color chosen; unset, each effect has its own. */
+/* An effect on a card or the page (board/effect-layer.tsx). Each petal, flake, star... is an <i>, each layer of waves an <s>, with its own variables from model/effect.ts; Hex's light is a <u>, Circuit's traces an <svg>. --fx: the color chosen; unset, each effect has its own. */
 .fx {
   position: absolute;
   inset: 0;
@@ -325,9 +325,78 @@
   animation: drift calc(var(--time) * var(--k)) linear infinite;
 }
 
-/* Still, at a moment when they are spread out. Last, so it wins over each effect's animation. */
+/* A honeycomb, faint, with a band of light passing over it: both in one layer, three times as wide as the box so it is always covered, seen only on the lines. Each hexagon 28 × 32 px, joined by short lines. */
+.fx-hex {
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='48'%3E%3Cpath d='M14 0L28 8V24L14 32L0 24V8ZM14 32V48' fill='none' stroke='%23111215'/%3E%3C/svg%3E");
+  > u {
+    inset: 0 -100%;
+    background: linear-gradient(
+      115deg,
+      color-mix(in oklab, var(--fx, #63e3ff) 16%, transparent) 44%,
+      color-mix(in oklab, var(--fx, #63e3ff) 92%, transparent) 50%,
+      color-mix(in oklab, var(--fx, #63e3ff) 16%, transparent) 56%
+    );
+    animation: fx-sweep calc(5.5s * var(--k)) linear infinite;
+  }
+}
+/* From a box's width left of the box to as far right. */
+@keyframes fx-sweep {
+  from {
+    translate: -34% 0;
+  }
+  to {
+    translate: 34% 0;
+  }
+}
+
+/* Traces, faint, each with a light a tenth of it long running from the edge to its pad. */
+.fx-circuit > svg {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--fx, #63e3ff);
+  stroke-opacity: 0.28;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+  .run {
+    stroke-opacity: 1;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-dasharray: 9 91;
+    animation: fx-run calc(var(--t) * var(--k)) linear calc(var(--d) * var(--k))
+      infinite;
+  }
+  /* The glow: two wider, fainter lines under it, softer outward, instead of a blur, which would cost every frame. */
+  .glow {
+    stroke-opacity: 0.2;
+    stroke-width: 4;
+  }
+  .glow.far {
+    stroke-opacity: 0.1;
+    stroke-width: 7;
+  }
+}
+@keyframes fx-run {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Still, at a moment when they are spread out. After each effect's animation, so it wins over it. */
 @media (prefers-reduced-motion: reduce) {
-  .fx > :is(i, u, s) {
+  .fx > :is(i, u, s),
+  .fx .run {
+    animation-play-state: paused;
+  }
+}
+/* Still while a card or the panel is dragged: as long as they move, the browser puts the whole page together again at every frame, and the drag waits for it. They go on from where they stopped once it is dropped. */
+body:has(.slot.dragging, .panel h2 button:active) .fx {
+  > :is(i, u, s),
+  .run {
     animation-play-state: paused;
   }
 }

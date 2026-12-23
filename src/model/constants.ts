@@ -114,6 +114,8 @@ export const EFFECTS: Record<Exclude<EffectType, "none">, string> = {
   bubbles: "Bubbles",
   embers: "Embers",
   waves: "Waves",
+  hex: "Hex",
+  circuit: "Circuit",
 };
 /** Each effect's own color, from which the color picker starts while it is Auto. As in effects.css. */
 export const EFFECT_COLORS: Record<Exclude<EffectType, "none">, string> = {
@@ -127,6 +129,8 @@ export const EFFECT_COLORS: Record<Exclude<EffectType, "none">, string> = {
   bubbles: "#d6f0f4",
   embers: "#ffbf73",
   waves: "#4c9dff",
+  hex: "#63e3ff",
+  circuit: "#63e3ff",
 };
 export const EFFECT_AMOUNTS: Record<EffectAmount, string> = {
   few: "Few",

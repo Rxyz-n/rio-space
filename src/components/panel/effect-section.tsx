@@ -11,6 +11,7 @@ import {
   MAX_EFFECT_SPEED,
   MIN_EFFECT_SPEED,
 } from "@/model/constants";
+import { isParticles } from "@/model/effect";
 import type { Effect } from "@/model/types";
 import { clsx } from "@/utils";
 import { ColorField } from "./color-field";
@@ -28,7 +29,8 @@ export function EffectSection({ effect, page, onReset, onChange }: Props) {
   const { type } = effect;
   const set = (patch: Partial<Effect>, key?: string) =>
     onChange({ ...effect, ...patch }, key);
-  const waves = type === "waves";
+  // Waves, Hex and Circuit are drawn once, not made of many small things.
+  const counted = isParticles(type);
   const place = (
     <Select
       label={`Under or over the ${page ? "cards" : "content"}`}
@@ -69,8 +71,7 @@ export function EffectSection({ effect, page, onReset, onChange }: Props) {
             />
           </div>
           <div class="field-cells">
-            {/* Waves are three layers, not many small things. */}
-            {!waves && (
+            {counted && (
               <Select
                 label="Amount"
                 value={effect.amount}
@@ -86,8 +87,8 @@ export function EffectSection({ effect, page, onReset, onChange }: Props) {
               value={effect.speed}
               onChange={(speed) => set({ speed }, "speed")}
             />
-            {waves && place}
-            <div class={clsx(waves && "col-span-2")}>
+            {!counted && place}
+            <div class={clsx(!counted && "col-span-2")}>
               <ColorField
                 label="Effect color; clear it for Auto"
                 value={effect.color || EFFECT_COLORS[type]}
@@ -96,7 +97,7 @@ export function EffectSection({ effect, page, onReset, onChange }: Props) {
                 onChange={(color) => set({ color }, "color")}
               />
             </div>
-            {!waves && place}
+            {counted && place}
           </div>
         </FieldGroup>
       )}

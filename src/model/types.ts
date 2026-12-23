@@ -77,7 +77,7 @@ export type Fill = FillBase &
   );
 export type ImageFill = Extract<Fill, { type: "image" }>;
 
-/** Something that moves over a card or the page: petals and leaves that fall, snow, stars that twinkle, fireflies, hearts that float up, waves at the bottom. */
+/** Something that moves over a card or the page: petals and leaves that fall, snow, stars that twinkle, fireflies, hearts that float up, waves at the bottom, a honeycomb or traces with light running over them. */
 export type EffectType =
   | "none"
   | "sakura"
@@ -89,7 +89,9 @@ export type EffectType =
   | "hearts"
   | "bubbles"
   | "embers"
-  | "waves";
+  | "waves"
+  | "hex"
+  | "circuit";
 /** How many of them, for the size of the card or the page. */
 export type EffectAmount = "few" | "some" | "many";
 /** color: "" is Auto, the effect's own colors. speed: percent, 100 as made. over: above the content, on the page above every card; else under it, over the fills. */

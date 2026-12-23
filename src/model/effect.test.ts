@@ -1,15 +1,16 @@
 import { expect, it } from "vitest";
 
 import { DEFAULT_EFFECT } from "./constants";
-import { effectCount, particle } from "./effect";
+import { CIRCUIT, effectCount, particle, traceShift } from "./effect";
 import type { Effect } from "./types";
 
 const snow: Effect = { ...DEFAULT_EFFECT, type: "snow" };
 
-it("effectCount: none for None and Waves, more on a larger box, within limits", () => {
+it("effectCount: none for None and what is drawn once, more on a larger box, within limits", () => {
   expect(effectCount(DEFAULT_EFFECT, 400, 200)).toBe(0);
-  // Waves are layers, not things to count.
-  expect(effectCount({ ...snow, type: "waves" }, 400, 200)).toBe(0);
+  // Drawn once, not things to count.
+  for (const type of ["waves", "hex", "circuit"] as const)
+    expect(effectCount({ ...snow, type }, 400, 200)).toBe(0);
   const small = effectCount(snow, 300, 150);
   const large = effectCount(snow, 600, 300);
   expect(large).toBeGreaterThan(small);
@@ -42,4 +43,12 @@ it("particle: leaves take four autumn colors in turn", () => {
   );
   expect(new Set(colors).size).toBe(4);
   expect(colors[4]).toBe(colors[0]);
+});
+
+it("traceShift: a trace keeps to its edge on any size", () => {
+  const [right, , middle, , , , left] = CIRCUIT;
+  expect(traceShift(right, 400, 200)).toEqual({ x: 0, y: 0 });
+  expect(traceShift(right, 600, 300)).toEqual({ x: 200, y: 0 });
+  expect(traceShift(middle, 600, 300)).toEqual({ x: 200, y: 50 });
+  expect(traceShift(left, 600, 300)).toEqual({ x: 0, y: 0 });
 });
