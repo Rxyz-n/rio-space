@@ -21,7 +21,7 @@ import { loadEpisodes, savedEpisodes } from "@/services/airing";
 import { clsx, timeText } from "@/utils";
 import { ScrollList } from "./list-parts";
 import { ACTION, Message } from "./message";
-import { ONE_LINE, SECONDARY } from "./styles";
+import { ONE_LINE, SECONDARY, TRIMMED } from "./styles";
 
 // Colors by meaning: the accent marks the next episode, Warning a finale, Positive a first episode; the rest stay in the text's color.
 
@@ -37,8 +37,9 @@ const TAG = clsx(PILL, "tracking-[0.02em] text-[#111215] uppercase");
 /** A line with a faint bar on its left. */
 const PLAIN_BAR =
   "border-0 border-l-[3px] border-solid border-current/22 pl-[0.53em]";
-/** Lines of a list that scrolls. */
-const LINES = "flex min-h-0 flex-1 flex-col gap-y-[var(--gy,0.53em)]";
+/** Lines of a list that scrolls, with room for the accents of trimmed text: see ScrollList. */
+const LINES =
+  "flex min-h-0 flex-1 flex-col [--in:4px] gap-y-[var(--gy,0.53em)]";
 /** Not rounded, as it would round the bars too: see PLAIN_BAR. */
 const FOCUS =
   "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-current";
@@ -106,7 +107,7 @@ export function Airing({ card }: Props) {
           <span class="card-accent [&>svg]:size-[1.23em]">
             <Icon name="tv" />
           </span>
-          Airing
+          <span class={TRIMMED}>Airing</span>
         </div>
       )}
       {/* A container of its own, so that its parts follow the room left under the title, if it shows. */}
@@ -150,6 +151,7 @@ const Covers = ({ episodes }: LookProps) => (
             class={clsx(
               "mt-[0.27em] block text-[0.87em] group-hover:underline [@container(height<8em)]:hidden",
               ONE_LINE,
+              TRIMMED,
             )}
           >
             {e.title}
@@ -219,6 +221,7 @@ function Week({ episodes, now }: TimedProps) {
                     class={clsx(
                       "text-[0.87em] tabular-nums",
                       e === hot ? "card-accent font-semibold" : SECONDARY,
+                      TRIMMED,
                     )}
                   >
                     {timeText(e.at)}
@@ -235,6 +238,7 @@ function Week({ episodes, now }: TimedProps) {
                     class={clsx(
                       "text-[0.93em] group-hover:underline",
                       ONE_LINE,
+                      TRIMMED,
                     )}
                   >
                     {e.title}
@@ -258,7 +262,9 @@ function Week({ episodes, now }: TimedProps) {
             )}
           >
             <Icon name="tv" />
-            {shown ? "No episodes this day" : "No more episodes today"}
+            <span class={TRIMMED}>
+              {shown ? "No episodes this day" : "No more episodes today"}
+            </span>
           </div>
         )}
       </div>
@@ -331,7 +337,12 @@ function NextUp({ episodes, now }: TimedProps) {
         <span class="flex min-w-0 items-center gap-[var(--gx,0.8em)]">
           <Ring now={now} at={e.at} />
           <span class="min-w-0 flex-1">
-            <span class="line-clamp-2 leading-[1.33em] font-semibold group-hover:underline [@container(width<15em)]:text-ellipsis [@container(width<15em)]:whitespace-nowrap">
+            <span
+              class={clsx(
+                "line-clamp-2 leading-[1.33em] font-semibold group-hover:underline [@container(width<15em)]:text-ellipsis [@container(width<15em)]:whitespace-nowrap",
+                TRIMMED,
+              )}
+            >
               {e.title}
             </span>
             <span class="mt-[0.27em] flex items-center gap-[0.27em] overflow-clip">
@@ -352,10 +363,10 @@ function NextUp({ episodes, now }: TimedProps) {
                   PLAIN_BAR,
                 )}
               >
-                <span class={clsx("tabular-nums", SECONDARY)}>
+                <span class={clsx("tabular-nums", SECONDARY, TRIMMED)}>
                   {timeText(r.at)}
                 </span>
-                <span class={clsx("group-hover:underline", ONE_LINE)}>
+                <span class={clsx("group-hover:underline", ONE_LINE, TRIMMED)}>
                   {r.title}
                 </span>
               </EpisodeLink>
@@ -423,7 +434,7 @@ const Ring = ({ now, at }: RingProps) => (
       />
     </svg>
     <b class="card-accent absolute inset-0 grid place-items-center tabular-nums [@container(width<15em)]:text-[0.87em]">
-      {leftText(now, at)}
+      <span class={TRIMMED}>{leftText(now, at)}</span>
     </b>
   </span>
 );
