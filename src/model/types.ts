@@ -361,15 +361,25 @@ export interface CardData {
     direction: MarqueeDirection;
     slant: MarqueeSlant;
   };
-  /** file: a sticker of model/stickers.ts. image: id of an image from the computer, shown instead of `file`; "" for none. rotate: degrees, clockwise, around its center; the card's box stays upright. colors: a color of the SVG file → the one shown instead, for those changed. */
+  /** file: a sticker of model/stickers.ts. image: id of an image from the computer, shown instead of `file`; "" for none. rotate: degrees, clockwise, around its center; the card's box stays upright. colors: a color of the SVG file → the one shown instead, for those changed. lock: the card it is stuck to, or null. */
   sticker: {
     file: string;
     image: string;
     rotate: number;
     colors: Record<string, string>;
+    lock: Lock | null;
   };
 }
 export type CardType = keyof CardData;
+
+/** Where a sticker is stuck on a card. ax, ay: the point of the card it goes with, 0, 0.5 or 1 of its width and height, so it stays at that corner, edge or middle when the card is resized. dx, dy: px from that point to the sticker's center. */
+export interface Lock {
+  card: string;
+  ax: number;
+  ay: number;
+  dx: number;
+  dy: number;
+}
 
 /** x, y, w, h: px from the frame's top left corner. */
 interface CardBase extends Rect {

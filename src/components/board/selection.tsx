@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/icon";
 import { boundsOf } from "@/layout/place";
 import type { Handle } from "@/layout/snap";
 import type { Rect } from "@/model/types";
@@ -21,23 +22,35 @@ const HANDLES: Record<Handle, string> = {
 
 interface Props {
   rect: Rect;
+  /** A sticker locked to a card: a padlock instead of resize handles. */
+  locked: boolean;
   onResizeStart: (e: PointerEvent, handle: Handle) => void;
 }
 
 /** Outline around the selected card, with its resize handles. */
-export function Selection({ rect, onResizeStart }: Props) {
+export function Selection({ rect, locked, onResizeStart }: Props) {
   return (
     <div
       class="selection pointer-events-none absolute z-2000 outline-2 outline-accent"
       style={px(rect)}
     >
-      {Object.entries(HANDLES).map(([h, place]) => (
-        <div
-          key={h}
-          class={clsx("pointer-events-auto absolute touch-none", place)}
-          onPointerDown={(e) => onResizeStart(e, h)}
-        />
-      ))}
+      {locked ? (
+        <span
+          class="absolute -top-2.5 -left-2.5 grid size-5 place-items-center rounded-full bg-accent text-on-accent [&_svg]:size-3"
+          role="img"
+          aria-label="Locked to a card"
+        >
+          <Icon name="lock" />
+        </span>
+      ) : (
+        Object.entries(HANDLES).map(([h, place]) => (
+          <div
+            key={h}
+            class={clsx("pointer-events-auto absolute touch-none", place)}
+            onPointerDown={(e) => onResizeStart(e, h)}
+          />
+        ))
+      )}
     </div>
   );
 }

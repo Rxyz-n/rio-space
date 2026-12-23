@@ -6,6 +6,7 @@ import {
   shownImageIds,
   toSaved,
 } from "@/model/doc";
+import { lockOf, settle, withLock } from "@/model/lock";
 import { cleanName, FIRST_PAGE, parsePages } from "@/model/pages";
 import { blankPage } from "@/model/templates";
 import type { Doc, Page } from "@/model/types";
@@ -168,8 +169,11 @@ export function commit(change: (current: Doc, base: Doc) => Doc, key = "") {
   const merging =
     !!key && gesture?.key === key && (held || now - gesture.at < MERGE_MS);
   const base = merging ? gesture!.base : doc;
-  const next = change(doc, base);
-  if (next === doc) return;
+  const changed = change(doc, base);
+  if (changed === doc) return;
+  // Stuck stickers go where their cards now are.
+  const cards = settle(changed.cards);
+  const next = cards === changed.cards ? changed : { ...changed, cards };
   if (!merging) past = [...past, doc].slice(-HISTORY_LIMIT);
   future = [];
   gesture = key ? { key, at: now, base } : null;
@@ -276,8 +280,13 @@ async function changePages(change: (list: Page[]) => Page[]) {
 /** Adds a page with this layout and opens it. */
 export async function createPage(name: string, layout: Doc) {
   const id = newId();
-  // New card ids, so a copy of a page shares none with the original.
-  const cards = layout.cards.map((c) => ({ ...c, id: newId() }));
+  // New card ids, so a copy of a page shares none with the original. Stickers stay stuck to the same cards.
+  const ids = new Map(layout.cards.map((c) => [c.id, newId()]));
+  const cards = layout.cards.map((c) => {
+    const lock = lockOf(c);
+    const copy = { ...c, id: ids.get(c.id)! };
+    return lock ? withLock(copy, { ...lock, card: ids.get(lock.card)! }) : copy;
+  });
   await platform.save(keyOf(id), { ...toSaved({ ...layout, cards }), rev });
   const added = { id, name: cleanName(name) || "Page" };
   showPages(await changePages((list) => [...list, added]));

@@ -277,11 +277,39 @@ describe("parseDoc", () => {
         image: "i-1",
         rotate: -30,
         colors: { "#fff7f9": "#112233", "#e4b1c5": "#11223380" },
+        lock: null,
       },
       { ...DEFAULT_DATA.sticker, rotate: 180 },
       DEFAULT_DATA.sticker,
     ]);
     expect(imageIds(doc)).toEqual(["i-1"]);
+  });
+
+  it("sticker: stays stuck to a card that is there, on it; comes unstuck from one that isn't", () => {
+    const sticker = (lock: unknown) => ({
+      type: "sticker",
+      x: 0,
+      y: 0,
+      w: 80,
+      h: 60,
+      data: { lock },
+    });
+    const doc = parseDoc({
+      version: 5,
+      cards: [
+        { id: "card-1", type: "clock", x: 100, y: 100, w: 300, h: 200 },
+        sticker({ card: "card-1", ax: 1, ay: 0.3, dx: -10, dy: 5 }),
+        sticker({ card: "gone-1", ax: 0, ay: 0, dx: 0, dy: 0 }),
+      ],
+    })!;
+    const [, stuck, lone] = doc.cards;
+    // A point that isn't one of the nine becomes the corner.
+    expect(stuck).toMatchObject({
+      x: 350,
+      y: 75,
+      data: { lock: { card: "card-1", ax: 1, ay: 0, dx: -10, dy: 5 } },
+    });
+    expect(lone).toMatchObject({ x: 0, data: { lock: null } });
   });
 
   it("text colors: keeps Auto and valid ones, repairs broken ones", () => {

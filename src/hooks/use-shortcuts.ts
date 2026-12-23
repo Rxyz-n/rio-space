@@ -1,5 +1,6 @@
 import { useLayoutEffect } from "preact/hooks";
 
+import { freeCards } from "@/model/lock";
 import { getDoc, redo, undo } from "@/store";
 import { duplicate, moveCards, remove } from "@/store/actions";
 import { isShortcut, SHORTCUTS } from "@/utils/shortcuts";
@@ -46,7 +47,8 @@ export function useShortcuts({
       if (target.closest(".panel")) return;
       // In a text field, Ctrl+A selects its text.
       if (isShortcut(e, SHORTCUTS.selectAll) && !target.matches("input"))
-        return run(() => onSelect(getDoc().cards.map((c) => c.id)));
+        // Stickers locked to a card stay out of groups.
+        return run(() => onSelect(freeCards(getDoc().cards).map((c) => c.id)));
       const cards = getDoc().cards.filter((c) => selected.includes(c.id));
       if (!cards.length) return;
       if (isShortcut(e, SHORTCUTS.duplicate))
@@ -65,9 +67,12 @@ export function useShortcuts({
       }[e.key];
       if (!dir || !isShortcut(e, SHORTCUTS.nudge)) return;
       const n = e.shiftKey ? 10 : 1;
+      // Stickers locked to a card don't move.
+      const free = freeCards(cards).map((c) => c.id);
+      if (!free.length) return run(() => {});
       run(() =>
         moveCards(
-          selected,
+          free,
           ({ x, y }) => ({ x: x + dir[0] * n, y: y + dir[1] * n }),
           "nudge",
         ),

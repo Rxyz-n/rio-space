@@ -55,6 +55,7 @@ import {
   WEATHER_LOOKS,
 } from "./constants";
 import { MAX_MINUTES, MAX_ROUNDS } from "./focus";
+import { settle } from "./lock";
 import { MAX_COUNT } from "./progress";
 import { STICKER_NAMES } from "./stickers";
 import { isDay } from "./todo";
@@ -73,6 +74,7 @@ import type {
   Frame,
   IconChoice,
   ImageFill,
+  Lock,
   MarqueePhrase,
   Palette,
   ProgressItem,
@@ -427,6 +429,21 @@ const cleanColors = (raw: unknown): Record<string, string> =>
     ),
   );
 
+/** A sticker's lock, or null. Whether its card is there is checked once every card is read, by `settle`. */
+function cleanLock(raw: unknown): Lock | null {
+  const r = obj(raw);
+  if (!isId(r.card)) return null;
+  const at = (v: unknown) =>
+    [0, 0.5, 1].includes(v as number) ? (v as number) : 0;
+  return {
+    card: r.card,
+    ax: at(r.ax),
+    ay: at(r.ay),
+    dx: num(r.dx, 0, -FAR_PX, FAR_PX),
+    dy: num(r.dy, 0, -FAR_PX, FAR_PX),
+  };
+}
+
 /** The options of each widget's fields that hold a choice. */
 const CHOICES: {
   [T in CardType]?: {
@@ -489,6 +506,7 @@ function cleanData(raw: unknown, type: CardType): object {
       image: isId(src.image) ? src.image : "",
       rotate: int(src.rotate, 0, -MAX_ROTATE, MAX_ROTATE),
       colors: cleanColors(src.colors),
+      lock: cleanLock(src.lock),
     };
   return data;
 }
@@ -618,6 +636,6 @@ export function parseDoc(raw: unknown): Doc | null {
     frame: cleanFrame(r.frame),
     palette: cleanPalette(r.palette),
     components,
-    cards,
+    cards: settle(cards),
   };
 }

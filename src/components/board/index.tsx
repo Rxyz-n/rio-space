@@ -1,5 +1,5 @@
 import type { RefObject } from "preact";
-import { useRef } from "preact/hooks";
+import { useRef, useState } from "preact/hooks";
 
 import { useCardDrag } from "@/hooks/use-card-drag";
 import { useGapDrag } from "@/hooks/use-gap-drag";
@@ -7,8 +7,9 @@ import { useHold } from "@/hooks/use-hold";
 import { useMarquee } from "@/hooks/use-marquee";
 import { usePaddingDrag } from "@/hooks/use-padding-drag";
 import { scrollSize } from "@/layout/place";
+import { freeCards, lockedRect, lockOf } from "@/model/lock";
 import { withPalette } from "@/model/palette";
-import type { Card, Doc } from "@/model/types";
+import type { Card, Doc, Rect } from "@/model/types";
 import { clsx } from "@/utils";
 import { borderRoom, px } from "@/utils/style";
 import { Background } from "./background";
@@ -27,8 +28,13 @@ interface Props {
   editing: boolean;
   selected: string[];
   scroller: RefObject<HTMLDivElement | null>;
+  /** A card to point out, outlined. */
+  marked: string | null;
+  /** Set while a card is being chosen for this sticker to lock to. */
+  locking: string | null;
   onSelect: (ids: string[]) => void;
   onHold: (id: string | null) => void;
+  onLock: (card: string) => void;
 }
 
 export function Board({
@@ -38,8 +44,11 @@ export function Board({
   editing,
   selected,
   scroller,
+  marked,
+  locking,
   onSelect,
   onHold,
+  onLock,
 }: Props) {
   const { drag, startDrag } = useCardDrag({
     doc,
@@ -51,8 +60,10 @@ export function Board({
   });
   const startHold = useHold({ cards: doc.cards, onHold, startDrag });
   const { frame, cards, palette } = doc;
+  // Stuck stickers make no gaps: they go with their cards.
+  const free = freeCards(cards);
   const pad = usePaddingDrag(frame.padding, editing, () => onSelect([]));
-  const gap = useGapDrag(cards, frame, editing, () => onSelect([]));
+  const gap = useGapDrag(free, frame, editing, () => onSelect([]));
   // The padding comes first where both are under the pointer.
   const gapGrab = pad.grab ? null : gap.grab;
   // Left and right padding, and gaps between cards side by side, are dragged sideways.
@@ -68,7 +79,17 @@ export function Board({
   });
   const chosen = editing ? cards.filter((c) => selected.includes(c.id)) : [];
   const active = chosen.length === 1 ? chosen[0] : undefined;
-  const rect = (c: Card) => drag?.rects.get(c.id) ?? c;
+  /** Where a card is shown: a stuck sticker slides with its card. */
+  const rect = (c: Card): Rect => {
+    const lock = lockOf(c);
+    const to = lock && drag?.rects.get(lock.card);
+    return drag?.rects.get(c.id) ?? (to ? lockedRect(c, lock, to) : c);
+  };
+  /** While a card to lock to is chosen: the one under the pointer. */
+  const [hovered, setHovered] = useState<string | null>(null);
+  const pointed = marked ?? (locking ? hovered : null);
+  const pointedOut =
+    editing && cards.find((c) => c.id === pointed && c.type !== "sticker");
 
   return (
     <main
@@ -98,7 +119,7 @@ export function Board({
         }}
         onPointerDown={(e) => {
           // The content covers everything, so a press on the scroller itself means the scrollbar was pressed.
-          if (e.target === e.currentTarget) return;
+          if (e.target === e.currentTarget || locking) return;
           if (editing) startMarquee(e, content.current!);
           else startHold(e);
         }}
@@ -118,12 +139,20 @@ export function Board({
           onPointerMove={(e) => {
             pad.onPointerMove(e);
             gap.onPointerMove(e);
+            // Only while choosing, so moving over cards doesn't render the board again otherwise.
+            const slot = locking
+              ? (e.target as Element).closest<HTMLElement>("[data-id]")
+              : null;
+            setHovered(slot?.dataset.id ?? null);
           }}
           onPointerLeave={() => {
             pad.onPointerLeave();
             gap.onPointerLeave();
+            setHovered(null);
           }}
-          onPointerDown={(e) => pad.onPointerDown(e) || gap.onPointerDown(e)}
+          onPointerDown={(e) =>
+            !locking && (pad.onPointerDown(e) || gap.onPointerDown(e))
+          }
         >
           {cards.map((c, i) => (
             <CardSlot
@@ -132,16 +161,30 @@ export function Board({
               rect={rect(c)}
               z={i + 1}
               editing={editing}
-              dragging={!!drag?.rects.has(c.id)}
+              dragging={rect(c) !== c}
+              // A sticker can't be locked to.
+              lockable={locking ? c.type !== "sticker" : undefined}
               onSelect={() => onSelect([c.id])}
-              onDragStart={(e) => startDrag(e, c, null)}
+              onDragStart={(e) => {
+                if (!locking) return startDrag(e, c, null);
+                e.preventDefault();
+                e.stopPropagation();
+                if (e.button === 0 && c.type !== "sticker") onLock(c.id);
+              }}
             />
           ))}
           {active && (
             <Selection
               key={`selection-${active.id}`}
               rect={rect(active)}
+              locked={!!lockOf(active)}
               onResizeStart={(e, handle) => startDrag(e, active, handle)}
+            />
+          )}
+          {pointedOut && (
+            <div
+              class="pointer-events-none absolute z-2000 outline-2 outline-dashed outline-accent"
+              style={px(rect(pointedOut))}
             />
           )}
           {chosen.length > 1 && (
@@ -164,7 +207,7 @@ export function Board({
           {pad.grab && (
             <PaddingHandle grab={pad.grab} padding={frame.padding} />
           )}
-          {gapGrab && <GapHandle grab={gapGrab} cards={cards} frame={frame} />}
+          {gapGrab && <GapHandle grab={gapGrab} cards={free} frame={frame} />}
         </div>
       </div>
     </main>

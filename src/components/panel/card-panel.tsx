@@ -8,6 +8,7 @@ import { Separator } from "@/components/ui/separator";
 import type { Part } from "@/model/component";
 import { ownParts, TEXT_PARTS } from "@/model/component";
 import { CARD_NAMES, MAX_ROTATE } from "@/model/constants";
+import { lockOf } from "@/model/lock";
 import { withPalette } from "@/model/palette";
 import type { Card, Doc, Style } from "@/model/types";
 import { resetCard, setData, setStyle, setText } from "@/store/actions";
@@ -48,9 +49,14 @@ function showsTextColor(card: Card) {
 interface Props {
   doc: Doc;
   card: Card;
+  /** Set while a card is being chosen for this sticker to lock to. */
+  locking: boolean;
+  onLock: () => void;
+  onMark: (id: string | null) => void;
 }
 
-export function CardPanel({ doc, card }: Props) {
+export function CardPanel({ doc, card, locking, onLock, onMark }: Props) {
+  const lock = lockOf(card);
   const component = doc.components.find((c) => c.id === card.component);
   const own = component ? ownParts(card.style, component.style) : [];
   const { fills, text, borders, radius, cuts, padding, shadows, ...style } =
@@ -82,7 +88,13 @@ export function CardPanel({ doc, card }: Props) {
       <ContentSection card={card} text={shown} />
       <Separator />
 
-      <PositionSection card={card} />
+      <PositionSection
+        card={card}
+        lockedTo={lock ? doc.cards.find((c) => c.id === lock.card) : undefined}
+        locking={locking}
+        onLock={onLock}
+        onMark={onMark}
+      />
       <Separator />
 
       <Section
@@ -194,7 +206,6 @@ export function CardPanel({ doc, card }: Props) {
       <BorderSection
         key={`border-${card.id}`}
         borders={borders}
-        solidOnly={!box}
         onReset={reset("borders")}
         onChange={(next, key) =>
           set({ borders: next }, key && `borders.${key}`)
@@ -204,7 +215,6 @@ export function CardPanel({ doc, card }: Props) {
 
       <ShadowSection
         shadows={shadows}
-        dropOnly={!box}
         onReset={reset("shadows")}
         onChange={(next, key) =>
           set({ shadows: next }, key && `shadows.${key}`)

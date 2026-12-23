@@ -16,6 +16,7 @@ import {
   MIN_PX,
   newPicture,
 } from "@/model/constants";
+import { freeCards, lockOf, lockTo, withLock } from "@/model/lock";
 import { withPalette } from "@/model/palette";
 import { stickerById } from "@/model/stickers";
 import { createCard } from "@/model/templates";
@@ -56,20 +57,56 @@ export function addCard(
   return card.id;
 }
 
-/** Copies the cards a little lower and to the right. Returns the ids of the copies. */
+/** Copies the cards a little lower and to the right, with the stickers stuck to them. A stuck sticker copied alone is stuck to the same card. Returns the ids of the copies of `cards`. */
 export function duplicate(cards: Card[]): string[] {
-  const copies = cards.map((c) => ({
-    ...c,
-    id: newId(),
-    x: c.x + 24,
-    y: c.y + 24,
-  }));
+  const chosen = cards.map((c) => c.id);
+  // In layer order, so stickers under their card stay under its copy.
+  const group = getDoc().cards.filter((c) => {
+    const lock = lockOf(c);
+    return chosen.includes(c.id) || (lock && chosen.includes(lock.card));
+  });
+  const ids = new Map(group.map((c) => [c.id, newId()]));
+  const copies = group.map((c) => {
+    const copy = { ...c, id: ids.get(c.id)!, x: c.x + 24, y: c.y + 24 };
+    const lock = lockOf(c);
+    if (!lock) return copy;
+    const card = ids.get(lock.card);
+    return withLock(
+      copy,
+      card
+        ? { ...lock, card }
+        : { ...lock, dx: lock.dx + 24, dy: lock.dy + 24 },
+    );
+  });
   commit((d) => ({ ...d, cards: [...d.cards, ...copies] }));
-  return copies.map((c) => c.id);
+  return chosen.map((id) => ids.get(id)!);
 }
 
+/** Deletes cards, and the stickers stuck to them. */
 export const remove = (ids: string[]) =>
-  commit((d) => ({ ...d, cards: d.cards.filter((c) => !ids.includes(c.id)) }));
+  commit((d) => ({
+    ...d,
+    cards: d.cards.filter((c) => {
+      const lock = lockOf(c);
+      return !ids.includes(c.id) && !(lock && ids.includes(lock.card));
+    }),
+  }));
+
+/** Sticks a sticker, where it is, to a card. */
+export const lockSticker = (id: string, to: string) =>
+  commit((d) => {
+    const card = d.cards.find((c) => c.id === to);
+    if (!card) return d;
+    return {
+      ...d,
+      cards: d.cards.map((c) =>
+        c.id === id ? withLock(c, lockTo(c, card)) : c,
+      ),
+    };
+  });
+
+export const unlockSticker = (id: string) =>
+  editCard(id, (c) => withLock(c, null));
 
 /** Puts a card at a place, px. If undo took it away while its place was being typed, nothing changes. */
 export const setRect = (id: string, patch: Partial<Rect>, key = "") =>
@@ -139,7 +176,7 @@ export function alignLayout(axis: "x" | "y", to: Align) {
   const { cards, frame } = getDoc();
   const [start, end] = frameSpan(frame, axis);
   moveCards(
-    cards.map((c) => c.id),
+    freeCards(cards).map((c) => c.id),
     (box) => ({
       [axis]: alignAt(axis === "x" ? box.w : box.h, to, start, end),
     }),
@@ -312,15 +349,22 @@ export const addPictures = (id: string, images: string[]) =>
       : c,
   );
 
-/** Puts another widget in a card, with its default content; the card itself stays as it is. */
-/** The card's box in the shape of a sticker, width divided by height: as large and with the same center, so the selection goes around the sticker. */
+/** The card's box in the shape of a sticker, width divided by height: as large and with the same center, so the selection goes around the sticker. It goes no further past the frame's padding than the card already did. */
 function shapeFor(c: Rect, ratio: number): Rect {
   const area = c.w * c.h;
   const w = Math.max(MIN_PX, Math.round(Math.sqrt(area * ratio)));
   const h = Math.max(MIN_PX, Math.round(Math.sqrt(area / ratio)));
+  const { frame } = getDoc();
+  // Along an axis: centered, then pushed back in, the start before the end.
+  const place = (at: number, size: number, next: number, axis: "x" | "y") => {
+    const [start, end] = frameSpan(frame, axis);
+    const centered = at + (size - next) / 2;
+    const most = Math.max(at + size, end) - next;
+    return Math.round(Math.max(Math.min(centered, most), Math.min(at, start)));
+  };
   return reachable({
-    x: Math.round(c.x + (c.w - w) / 2),
-    y: Math.round(c.y + (c.h - h) / 2),
+    x: place(c.x, c.w, w, "x"),
+    y: place(c.y, c.h, h, "y"),
     w,
     h,
   });
@@ -342,6 +386,7 @@ export const setSticker = (
       : c,
   );
 
+/** Puts another widget in a card, with its default content; the card itself stays as it is. */
 export function setWidget(id: string, type: CardType) {
   editCard(
     id,
@@ -358,16 +403,17 @@ export function setWidget(id: string, type: CardType) {
   if (type === "focus") resetRun(id);
 }
 
-/** Puts a card above or below all the others. */
+/** Puts a card above or below all the others. The stickers stuck to it come along: those above it stay just above, those under it just under. */
 export const toLayer = (id: string, layer: "front" | "back") =>
   commit((d) => {
-    const card = d.cards.find((c) => c.id === id)!;
-    const rest = d.cards.filter((c) => c.id !== id);
-    if (card === (layer === "front" ? d.cards.at(-1) : d.cards[0])) return d;
-    return {
-      ...d,
-      cards: layer === "front" ? [...rest, card] : [card, ...rest],
-    };
+    const at = d.cards.findIndex((c) => c.id === id);
+    const stickers = d.cards.filter((c) => lockOf(c)?.card === id);
+    const under = stickers.filter((c) => d.cards.indexOf(c) < at);
+    const above = stickers.filter((c) => d.cards.indexOf(c) > at);
+    const moved = [...under, d.cards[at], ...above];
+    const rest = d.cards.filter((c) => !moved.includes(c));
+    const cards = layer === "front" ? [...rest, ...moved] : [...moved, ...rest];
+    return cards.every((c, i) => c === d.cards[i]) ? d : { ...d, cards };
   });
 
 /** `key`: consecutive changes with the same key merge into one undo step. */
@@ -392,12 +438,15 @@ export const setSpacing = (
   commit((d, base) => {
     const frame = { ...d.frame, ...patch };
     const size = insideBorder(windowSize(), frame.borders);
-    const places = follow(base.cards, base.frame, frame, size);
+    // Stuck stickers go with their cards instead.
+    const free = freeCards(base.cards);
+    const places = follow(free, base.frame, frame, size);
     return {
       ...d,
       frame,
-      cards: base.cards.map((c, i) =>
-        sameRect(c, places[i]) ? c : { ...c, ...places[i] },
-      ),
+      cards: base.cards.map((c) => {
+        const to = places[free.indexOf(c)];
+        return !to || sameRect(c, to) ? c : { ...c, ...to };
+      }),
     };
   }, `frame.${key}`);

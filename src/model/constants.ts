@@ -334,7 +334,13 @@ export const DEFAULT_DATA: CardData = {
     direction: "left",
     slant: "flat",
   },
-  sticker: { file: "ribbon-bow", image: "", rotate: 0, colors: {} },
+  sticker: {
+    file: "ribbon-bow",
+    image: "",
+    rotate: 0,
+    colors: {},
+    lock: null,
+  },
 };
 
 /** Size of a new card, in px. Two cards and the default gap are as wide as the widest ones. */

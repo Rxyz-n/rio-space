@@ -5,6 +5,7 @@ import { boundsOf, rectOf, sameRect } from "@/layout/place";
 import type { Guide, Handle, Snapped } from "@/layout/snap";
 import { resizeRect, snapMove, snapResize } from "@/layout/snap";
 import { KEEP_PX } from "@/model/constants";
+import { freeCards, lockOf } from "@/model/lock";
 import type { Card, Doc, Rect } from "@/model/types";
 import { moveCards, setRect } from "@/store/actions";
 import { clamp } from "@/utils";
@@ -67,7 +68,8 @@ export function useCardDrag({
       y: Math.max(...group.map((c) => KEEP_PX - c.h - c.y)),
     };
     const around = {
-      others: doc.cards.filter((c) => !ids.includes(c.id)),
+      // Stuck stickers go with their cards: nothing snaps to them.
+      others: freeCards(doc.cards).filter((c) => !ids.includes(c.id)),
       frame: doc.frame,
       size: { W, H },
     };
@@ -145,14 +147,22 @@ export function useCardDrag({
   }
 
   function startDrag(e: PointerEvent, card: Card, handle: Handle | null) {
+    // A sticker locked to a card is only selected, alone: it doesn't move, nor join a group.
+    if (!handle && lockOf(card)) {
+      if (e.button !== 0) return;
+      e.stopPropagation();
+      if (!e.shiftKey) onSelect([card.id]);
+      return;
+    }
     // Shift adds the card to the selection, or takes it out, without moving anything.
     if (e.shiftKey && !handle) {
       if (e.button !== 0) return;
       e.stopPropagation();
+      const free = freeCards(doc.cards).map((c) => c.id);
       onSelect(
         selected.includes(card.id)
           ? selected.filter((id) => id !== card.id)
-          : [...selected, card.id],
+          : [...selected.filter((id) => free.includes(id)), card.id],
       );
       return;
     }

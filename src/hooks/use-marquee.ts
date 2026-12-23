@@ -1,6 +1,7 @@
 import { useState } from "preact/hooks";
 
 import { overlaps } from "@/layout/place";
+import { freeCards } from "@/model/lock";
 import type { Card, Rect } from "@/model/types";
 import { useDrag } from "./use-drag";
 
@@ -38,7 +39,10 @@ export function useMarquee({ cards, selected, onSelect }: Options) {
           h: Math.abs(to.y - from.y),
         };
         setMarquee(box);
-        const hit = cards.filter((c) => overlaps(c, box)).map((c) => c.id);
+        // Stickers locked to a card stay out of groups.
+        const hit = freeCards(cards)
+          .filter((c) => overlaps(c, box))
+          .map((c) => c.id);
         onSelect([...new Set([...before, ...hit])]);
       };
       const scroller = area.parentElement!;

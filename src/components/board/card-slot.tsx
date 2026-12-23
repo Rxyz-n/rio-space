@@ -20,6 +20,8 @@ interface Props {
   z: number;
   editing: boolean;
   dragging: boolean;
+  /** Set while a card is being chosen for a sticker to lock to: whether this one can be. */
+  lockable?: boolean;
   onSelect: () => void;
   onDragStart: (e: PointerEvent) => void;
 }
@@ -31,6 +33,7 @@ export function CardSlot({
   z,
   editing,
   dragging,
+  lockable,
   onSelect,
   onDragStart,
 }: Props) {
@@ -69,8 +72,19 @@ export function CardSlot({
       class={clsx(
         // Only the box catches the pointer, not what is cut off by its rounded corners.
         "slot pointer-events-none absolute",
-        editing && clsx(EDITABLE, "hover:after:outline"),
-        dragging ? "dragging cursor-grabbing" : editing && "cursor-grab",
+        editing &&
+          clsx(
+            EDITABLE,
+            // While a card to lock to is chosen, the board points out the one under the pointer instead.
+            lockable === undefined && "hover:after:outline",
+          ),
+        lockable !== undefined
+          ? lockable
+            ? "cursor-pointer"
+            : "cursor-not-allowed"
+          : dragging
+            ? "dragging cursor-grabbing"
+            : editing && "cursor-grab",
       )}
       style={{
         ...px(dragging ? { ...rect, x: card.x, y: card.y } : rect),

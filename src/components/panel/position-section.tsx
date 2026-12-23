@@ -1,17 +1,32 @@
+import { Button } from "@/components/ui/button";
 import { FieldGrid } from "@/components/ui/field-grid";
+import { Icon } from "@/components/ui/icon";
 import { IconButton } from "@/components/ui/icon-button";
 import { NumberField } from "@/components/ui/number-field";
 import { Section } from "@/components/ui/section";
-import { FAR_PX, KEEP_PX, MIN_PX } from "@/model/constants";
+import { CARD_NAMES, FAR_PX, KEEP_PX, MIN_PX } from "@/model/constants";
 import type { Card, Rect } from "@/model/types";
-import { setRect, toLayer } from "@/store/actions";
+import { setRect, toLayer, unlockSticker } from "@/store/actions";
 
 interface Props {
   card: Card;
+  /** The card a sticker is locked to. */
+  lockedTo?: Card;
+  /** Set while a card is being chosen for this sticker to lock to. */
+  locking: boolean;
+  onLock: () => void;
+  /** Points out a card on the frame, or none. */
+  onMark: (id: string | null) => void;
 }
 
-/** Place and size, in px, and which cards it covers. */
-export function PositionSection({ card }: Props) {
+/** Place and size, in px, and which cards it covers. A sticker can be locked to a card, which then places it. */
+export function PositionSection({
+  card,
+  lockedTo,
+  locking,
+  onLock,
+  onMark,
+}: Props) {
   const { id } = card;
   const field = (axis: keyof Rect, name: string, min: number) => (
     <NumberField
@@ -28,6 +43,14 @@ export function PositionSection({ card }: Props) {
       title="Position"
       action={
         <div class="flex">
+          {card.type === "sticker" && !lockedTo && (
+            <IconButton
+              icon="lock"
+              label="Lock to a card"
+              pressed={locking}
+              onClick={onLock}
+            />
+          )}
           <IconButton
             icon="toFront"
             label="Bring to front"
@@ -41,12 +64,35 @@ export function PositionSection({ card }: Props) {
         </div>
       }
     >
-      <FieldGrid>
-        {field("x", "X", KEEP_PX - card.w)}
-        {field("y", "Y", KEEP_PX - card.h)}
-        {field("w", "Width", MIN_PX)}
-        {field("h", "Height", MIN_PX)}
-      </FieldGrid>
+      {lockedTo && (
+        <div
+          class="flex h-7 items-center gap-2 text-dim"
+          onPointerEnter={() => onMark(lockedTo.id)}
+          onPointerLeave={() => onMark(null)}
+        >
+          <Icon name="lock" />
+          <span class="min-w-0 flex-1 truncate text-ink">
+            Locked to {CARD_NAMES[lockedTo.type]}
+          </span>
+          <Button
+            onClick={() => {
+              onMark(null);
+              unlockSticker(id);
+            }}
+          >
+            Unlock
+          </Button>
+        </div>
+      )}
+      {/* A locked sticker is placed by its card. */}
+      <div class={lockedTo ? "opacity-50" : undefined} inert={!!lockedTo}>
+        <FieldGrid>
+          {field("x", "X", KEEP_PX - card.w)}
+          {field("y", "Y", KEEP_PX - card.h)}
+          {field("w", "Width", MIN_PX)}
+          {field("h", "Height", MIN_PX)}
+        </FieldGrid>
+      </div>
     </Section>
   );
 }

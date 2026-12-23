@@ -20,14 +20,11 @@ const convert = (s: Shadow, type: Shadow["type"]): Shadow =>
 
 interface Props extends LayerProps<Shadow> {
   shadow: Shadow;
-  /** Only drop shadows: a sticker's. One of another type can still be turned into one. */
-  dropOnly?: boolean;
 }
 
 /** One shadow in the panel: pick its type, reorder, hide, delete, plus the fields for that type. */
 export function ShadowItem({
   shadow,
-  dropOnly,
   isTop,
   isBottom,
   onChange,
@@ -47,16 +44,12 @@ export function ShadowItem({
         onRemove={onRemove}
       >
         <div class="mr-auto w-24">
-          {dropOnly && shadow.type === "drop" ? (
-            <span class="px-2">{SHADOW_TYPES.drop}</span>
-          ) : (
-            <Select
-              label="Shadow type"
-              value={shadow.type}
-              options={SHADOW_TYPES}
-              onChange={(type) => onChange(convert(shadow, type))}
-            />
-          )}
+          <Select
+            label="Shadow type"
+            value={shadow.type}
+            options={SHADOW_TYPES}
+            onChange={(type) => onChange(convert(shadow, type))}
+          />
         </div>
       </ItemHeader>
       <div class="field-cells">

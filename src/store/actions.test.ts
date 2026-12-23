@@ -141,3 +141,82 @@ it("a drag held again once the panel sees it is still one undo step", async () =
   undo();
   expect(getDoc().palette.accent).toBe(accent);
 });
+
+/** The clock with a sticker stuck over its top right corner, and a free card. */
+async function openStuck() {
+  const store = await open();
+  const sticker = createCard("sticker", { x: 260, y: -20, w: 80, h: 60 });
+  const other = createCard("note", { x: 600, y: 0, w: 200, h: 200 });
+  store.commit((d) => ({ ...d, cards: [...d.cards, sticker, other] }));
+  store.lockSticker(sticker.id, card.id);
+  const at = (id: string) => store.getDoc().cards.find((c) => c.id === id);
+  return { ...store, sticker, other, at };
+}
+
+it("a stuck sticker follows its card when it moves, is resized and undone", async () => {
+  const { moveCards, setRect, undo, at, sticker } = await openStuck();
+  moveCards([card.id], ({ x }) => ({ x: x + 100 }));
+  expect(at(sticker.id)).toMatchObject({ x: 360, y: -20 });
+  // Stuck at the top right corner: the card grows to the right, so does the sticker.
+  setRect(card.id, { w: 400 });
+  expect(at(sticker.id)).toMatchObject({ x: 460, y: -20 });
+  undo();
+  undo();
+  expect(at(sticker.id)).toMatchObject({ x: 260, y: -20 });
+});
+
+it("a stuck sticker goes with its card when the gaps or padding change, without counting itself", async () => {
+  const { setSpacing, at, sticker, getDoc } = await openStuck();
+  const [top, right, bottom] = getDoc().frame.padding;
+  setSpacing({ padding: [top, right, bottom, 40] }, "padding");
+  const { x } = at(card.id)!;
+  expect(at(sticker.id)!.x).toBe(x + 260);
+});
+
+it("deleting or copying a card does the same to its stickers", async () => {
+  const { duplicate, remove, getDoc, at, sticker } = await openStuck();
+  const [copy] = duplicate([at(card.id)!]);
+  const stickers = getDoc().cards.filter((c) => c.type === "sticker");
+  expect(
+    stickers.map((c) => c.type === "sticker" && c.data.lock?.card),
+  ).toEqual([card.id, copy]);
+  expect(stickers[1]).toMatchObject({ x: 284, y: 4 });
+  remove([card.id]);
+  expect(at(sticker.id)).toBeUndefined();
+  expect(getDoc().cards).toHaveLength(3);
+});
+
+it("a card's stickers keep their side of it when it changes layer", async () => {
+  const { commit, lockSticker, toLayer, getDoc, sticker, other } =
+    await openStuck();
+  const under = createCard("sticker", { x: 0, y: -40, w: 80, h: 60 });
+  // Under the clock.
+  commit((d) => ({ ...d, cards: [under, ...d.cards] }));
+  lockSticker(under.id, card.id);
+  const order = () => getDoc().cards.map((c) => c.id);
+  toLayer(card.id, "front");
+  expect(order()).toEqual([other.id, under.id, card.id, sticker.id]);
+  toLayer(card.id, "back");
+  expect(order()).toEqual([under.id, card.id, sticker.id, other.id]);
+});
+
+it("a sticker that takes another shape stays inside the frame's padding, or no further out than it was", async () => {
+  const { commit, setSticker, getDoc } = await open();
+  const near = createCard("sticker", { x: 12, y: 12, w: 160, h: 120 });
+  const out = createCard("sticker", { x: -50, y: 300, w: 160, h: 120 });
+  const low = createCard("sticker", { x: 600, y: 760, w: 160, h: 120 });
+  const mid = createCard("sticker", { x: 600, y: 300, w: 160, h: 120 });
+  commit((d) => ({ ...d, cards: [near, out, low, mid] }));
+  // Cat ears are 400 × 64; the low one is given a tall shape.
+  setSticker(near.id, { file: "cat-ears", image: "" }, 400 / 64);
+  setSticker(out.id, { file: "cat-ears", image: "" }, 400 / 64);
+  setSticker(low.id, { file: "cat-ears", image: "" }, 64 / 400);
+  setSticker(mid.id, { file: "cat-ears", image: "" }, 400 / 64);
+  expect(getDoc().cards.map(({ x, y, w, h }) => [x, y, w, h])).toEqual([
+    [12, 45, 346, 55],
+    [-50, 333, 346, 55],
+    // The window is 900 high, with 12 of padding.
+    [653, 542, 55, 346],
+    [507, 333, 346, 55],
+  ]);
+});
