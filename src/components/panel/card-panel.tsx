@@ -1,15 +1,16 @@
 import { siteBrand, siteImage } from "@/components/cards/site-icon";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FieldGrid } from "@/components/ui/field-grid";
+import { Icon } from "@/components/ui/icon";
 import { NumberField } from "@/components/ui/number-field";
 import { Section } from "@/components/ui/section";
 import { Separator } from "@/components/ui/separator";
 import type { Part } from "@/model/component";
 import { ownParts, TEXT_PARTS } from "@/model/component";
-import { CARD_NAMES } from "@/model/constants";
+import { CARD_NAMES, MAX_ROTATE } from "@/model/constants";
 import { withPalette } from "@/model/palette";
 import type { Card, Doc, Style } from "@/model/types";
-import { resetCard, setStyle, setText } from "@/store/actions";
+import { resetCard, setData, setStyle, setText } from "@/store/actions";
 import { ComponentSection } from "./component-section";
 import { ContentSection } from "./content-section";
 import { CutsSection } from "./cuts-section";
@@ -18,6 +19,7 @@ import { GapRow } from "./gap-row";
 import { Panel } from "./index";
 import { BorderSection, FillsSection, ShadowSection } from "./layers-section";
 import { PositionSection } from "./position-section";
+import { StickerColors } from "./sticker-fields";
 import { TextSection } from "./text-section";
 
 /** Whether the text color shows on a card. Pictures and emoji keep their own colors. */
@@ -89,12 +91,22 @@ export function CardPanel({ doc, card }: Props) {
       >
         <FieldGrid>
           <NumberField
-            tag="%"
-            label="Card opacity"
+            tag={<Icon name="opacity" />}
+            label="Card opacity, in %"
             max={100}
             value={style.opacity}
             onChange={(opacity) => set({ opacity }, "opacity")}
           />
+          {card.type === "sticker" && (
+            <NumberField
+              tag={<Icon name="rotate" />}
+              label="Rotate: degrees, clockwise"
+              min={-MAX_ROTATE}
+              max={MAX_ROTATE}
+              value={card.data.rotate}
+              onChange={(rotate) => setData(card.id, { rotate }, "rotate")}
+            />
+          )}
           {box && (
             <NumberField
               tag="Glass"
@@ -114,6 +126,10 @@ export function CardPanel({ doc, card }: Props) {
         )}
       </Section>
       <Separator />
+
+      {card.type === "sticker" && (
+        <StickerColors id={card.id} data={card.data} />
+      )}
 
       {box && (
         <>

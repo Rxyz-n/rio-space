@@ -76,6 +76,9 @@ const PATHS = {
   reset: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5",
   pipette:
     "M12 9l-8.414 8.414A2 2 0 0 0 3 18.828v1.344a2 2 0 0 1-.586 1.414A2 2 0 0 1 3.828 21h1.344a2 2 0 0 0 1.414-.586L15 12M18 9l.4.4a1 1 0 1 1-3 3l-3.8-3.8a1 1 0 1 1 3-3l.4.4 3.4-3.4a1 1 0 1 1 3 3zM2 22l.414-.414",
+  // PulsoIcon's "square-half".
+  opacity:
+    "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM12 4v16M12 13l7.5-7.5M12 18l8-8M15 20l5-5M12 8l4-4",
   // Widget picker.
   clock: "M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0M12 6v6l4 2",
   hourglass:
@@ -107,6 +110,8 @@ const PATHS = {
   // A sticker with its corner peeling off.
   sticker:
     "M5 3h14a2 2 0 0 1 2 2v9l-7 7H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM21 14h-5a2 2 0 0 0-2 2v5",
+  // An angle and its arc, as in Figma's rotation field.
+  rotate: "M20 20H4l10-14M10 20a6 6 0 0 0-2.51-4.88",
   battery:
     "M4 7h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2ZM22 11v2M6 11v2",
   skip: "M21 4v16M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z",
