@@ -177,7 +177,8 @@ export function Panel({ title, children }: Props) {
       {/* Kept while collapsed: the fields keep their state and the scroll stays where it was. Inert, so Tab skips what doesn't show. */}
       <div
         class={clsx(
-          "min-h-0 overflow-x-hidden overflow-y-auto slim-scrollbar",
+          // Relative: hidden file inputs scroll with their field; otherwise focusing one scrolls the whole panel, header and all, out of reach.
+          "relative min-h-0 overflow-x-hidden overflow-y-auto slim-scrollbar",
           !instant.current &&
             "transition-opacity duration-200 ease-out motion-reduce:transition-none",
           collapsed && "opacity-0",
