@@ -6,13 +6,14 @@ import { toDate, toDay } from "@/model/todo";
 import type { CardOf, Style } from "@/model/types";
 import { clsx, two } from "@/utils";
 import { ScrollList } from "./list-parts";
+import { Message } from "./message";
 import {
-  LED_TRIM,
   ONE_LINE,
   SECONDARY,
   TRIM,
   TRIM_END,
   TRIM_START,
+  TRIMMED,
 } from "./styles";
 
 const dateFormat = new Intl.DateTimeFormat("en-GB", {
@@ -22,6 +23,12 @@ const dateFormat = new Intl.DateTimeFormat("en-GB", {
   year: "numeric",
 });
 const dateText = (day: string) => dateFormat.format(toDate(day));
+/** Without the year, for the list. */
+const shortFormat = new Intl.DateTimeFormat("en-GB", {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+});
 
 interface Props {
   card: CardOf<"countdown">;
@@ -29,16 +36,18 @@ interface Props {
 
 export function Countdown({ card }: Props) {
   const { data } = card;
-  const { gapY, text } = card.style;
+  const { gapX, gapY, text } = card.style;
   const now = useNow(data.look === "timer");
   const events = upcoming(data.dates, toDay(now));
   if (!events.length)
     return (
-      <div class="text-[length:calc(15px*var(--ts))] leading-[calc(1.3*var(--lh))]">
-        No date
-      </div>
+      <Message
+        icon="hourglass"
+        title="No dates yet"
+        text="Add one in Content"
+      />
     );
-  if (data.look === "list") return <List events={events} text={text} />;
+  if (data.look === "list") return <List events={events} font={text.font} />;
   const [next] = events;
   return (
     <div
@@ -51,9 +60,9 @@ export function Countdown({ card }: Props) {
     >
       <Event event={next} text={text} />
       {data.look === "timer" && next.days > 0 ? (
-        <Timer left={timeLeft(next.day, now)} text={text} />
+        <Timer left={timeLeft(next.day, now)} gapX={gapX} font={text.font} />
       ) : (
-        <Days days={next.days} text={text} />
+        <Days days={next.days} font={text.font} />
       )}
     </div>
   );
@@ -100,47 +109,78 @@ const Event = ({ event: { title, day }, text }: EventProps) => (
   </div>
 );
 
-interface DaysProps extends TextProps {
+/** Width of a tile with the gap after it, in em. */
+const TILE_EM = 0.95;
+
+interface TilesProps {
+  /** Each character gets a tile. */
+  text: string;
+  /** What screen readers say instead. */
+  label: string;
+  /** Tiles full of the accent color, for today. */
+  solid?: boolean;
+  font: string;
+}
+
+const Tiles = ({ text, label, solid, font }: TilesProps) => (
+  <span
+    class="flex flex-none gap-[0.07em] leading-none font-semibold tabular-nums"
+    role="img"
+    aria-label={label}
+  >
+    {[...text].map((char, i) => (
+      <span
+        key={i}
+        class={clsx(
+          "grid h-[calc(1.36em*var(--lh))] w-[0.88em] place-items-center rounded-[0.14em]",
+          solid
+            ? "bg-(--card-accent) text-(--on-card-accent)"
+            : "card-accent bg-(--card-accent)/17",
+          // Its digits are higher up in their line than those of other fonts.
+          font === LED_FONT && "pt-[0.3em]",
+        )}
+      >
+        {char}
+      </span>
+    ))}
+  </span>
+);
+
+const daysLabel = (days: number) =>
+  days ? `${Math.abs(days)} ${unitOf(days)}` : "Today";
+
+interface DaysProps {
+  font: string;
   days: number;
 }
 
-function Days({ days, text }: DaysProps) {
-  const number = days ? two(Math.abs(days)) : "Today";
+function Days({ days, font }: DaysProps) {
+  const number = days ? two(Math.abs(days)) : "TODAY";
   const unit = days ? unitOf(days) : "";
-  const led = text.font === LED_FONT;
-  // Estimated widths in em, so the text always fits the card.
-  const numberEm = days ? number.length * (led ? 0.82 : 0.64) : 2.9;
+  const tiles = number.length * TILE_EM;
   return (
     <div
-      class="flex flex-none items-baseline text-[length:calc(min(100cqw/var(--w),(100cqw-var(--unit))/var(--n),55cqh)*var(--ts))] leading-[calc(0.95*var(--lh))] whitespace-nowrap tabular-nums @max-[70px]:text-[length:calc(min(100cqw/var(--n),90cqh)*var(--ts))]"
+      class="flex flex-none items-end gap-[0.18em] text-[length:calc(min(100cqw/var(--w),(100cqw-var(--unit))/var(--n),40cqh)*var(--ts))] whitespace-nowrap [@container(height<45px)_and_(width>=70px)]:text-[length:calc(min(100cqw/var(--w),(100cqw-var(--unit))/var(--n),70cqh)*var(--ts))] @max-[70px]:text-[length:calc(min(100cqw/var(--n),70cqh)*var(--ts))]"
+      // Estimated widths, so that it always fits the card.
       style={{
-        "--n": numberEm,
-        "--w": numberEm + unit.length * 0.13 + 0.1,
+        "--n": tiles + 0.18,
+        "--w": tiles + 0.18 + unit.length * 0.16,
         // Room for the unit at its smallest size.
-        "--unit": `${unit.length * 6 + 4}px`,
+        "--unit": `${unit.length * 6}px`,
       }}
     >
-      <div
-        class={clsx(
-          "card-accent medium-stroke",
-          // Taller, for the tail of the "y".
-          !days && "leading-[calc(1.2*var(--lh))]",
-          text.trim && TRIM,
-          text.trim && led && days !== 0 && LED_TRIM,
-        )}
-      >
-        {number}
-      </div>
+      <Tiles text={number} label={daysLabel(days)} solid={!days} font={font} />
       {unit && (
-        <div
+        <span
           class={clsx(
-            "ml-[0.35em] text-[length:max(10px,0.22em)] @max-[70px]:hidden",
+            "text-[length:max(10px,0.26em)] leading-none @max-[70px]:hidden",
             SECONDARY,
-            text.trim && TRIM,
+            TRIMMED,
           )}
+          aria-hidden="true"
         >
           {unit}
-        </div>
+        </span>
       )}
     </div>
   );
@@ -148,130 +188,117 @@ function Days({ days, text }: DaysProps) {
 
 const UNITS = ["days", "hours", "min", "sec"];
 
-interface TimerProps extends TextProps {
+interface TimerProps {
+  font: string;
   /** In the order of UNITS. */
   left: number[];
+  gapX: Style["gapX"];
 }
 
-/** Narrow cards only show the days and hours, the smallest only the days. The gap leaves room for the numbers. */
-function Timer({ left, text }: TimerProps) {
-  const led = text.font === LED_FONT;
+/** Narrow cards only show the days and hours, the smallest only the days. Spread over the card until there is a gap. */
+function Timer({ left, gapX, font }: TimerProps) {
+  const auto = gapX === null;
+  /** Width of the first units in em, with the least room between them while automatic. */
+  const width = (units: number) =>
+    left.slice(0, units).reduce((sum, n) => sum + two(n).length, 0) * TILE_EM +
+    (auto ? (units - 1) * 0.4 : 0);
   return (
     <div
-      class="grid w-full flex-none grid-cols-4 gap-[min(var(--gx,max(6px,2.8cqw)),12cqw)] text-center text-[length:calc(min(12cqw/var(--fit),19cqh)*var(--ts))] @max-[200px]:grid-cols-2 @max-[200px]:text-[length:calc(min(25cqw/var(--fit),28cqh)*var(--ts))] @max-[70px]:grid-cols-1 @max-[70px]:text-[length:calc(min(50cqw/var(--fit),60cqh)*var(--ts))]"
-      // From 3 digits, the days need smaller text to fit their box.
+      class={clsx(
+        "flex w-full flex-none gap-(--gap) text-[length:calc(min((100cqw-3*var(--gap))/var(--four),29cqh)*var(--ts))] @max-[200px]:text-[length:calc(min((100cqw-var(--gap))/var(--two),32cqh)*var(--ts))] @max-[70px]:text-[length:calc(min(100cqw/var(--one),32cqh)*var(--ts))] [@container(height<45px)_and_(width<70px)]:text-[length:calc(min(100cqw/var(--one),70cqh)*var(--ts))] [@container(height<45px)_and_(width>=200px)]:text-[length:calc(min((100cqw-3*var(--gap))/var(--four),70cqh)*var(--ts))]",
+        auto ? "justify-between" : "[justify-content:var(--ax)]",
+      )}
       style={{
-        "--fit": Math.max(1, String(left[0]).length / (led ? 2.2 : 2.75)),
+        "--gap": auto ? "0px" : `min(${gapX}px, 12cqw)`,
+        "--four": width(4),
+        "--two": width(2),
+        "--one": width(1),
       }}
     >
-      {left.map((n, i) => (
-        <div
-          key={UNITS[i]}
-          class={clsx(
-            "min-w-0 rounded-[0.3em] bg-current/10 py-[0.2em]",
-            i === 1 && "@max-[70px]:hidden",
-            i > 1 && "@max-[200px]:hidden",
-          )}
-        >
+      {left.map((n, i) => {
+        const unit = i === 0 && n === 1 ? "day" : UNITS[i];
+        return (
           <div
+            key={UNITS[i]}
             class={clsx(
-              "card-accent leading-[calc(1.15*var(--lh))] tabular-nums medium-stroke",
-              text.trim &&
-                clsx(
-                  TRIM_START,
-                  led && LED_TRIM,
-                  "[@container(height<45px)]:[text-box:trim-both_cap_alphabetic]",
-                ),
+              "flex flex-none flex-col items-center",
+              i === 1 && "@max-[70px]:hidden",
+              i > 1 && "@max-[200px]:hidden",
             )}
           >
-            {two(n)}
+            <Tiles text={two(n)} label={`${n} ${unit}`} font={font} />
+            <span
+              class={clsx(
+                "mt-[0.4em] text-[length:max(10px,0.36em)] leading-none [@container(height<45px)]:hidden",
+                SECONDARY,
+                TRIMMED,
+              )}
+              aria-hidden="true"
+            >
+              {unit}
+            </span>
           </div>
-          <div
-            class={clsx(
-              "text-[length:max(10px,0.37em)] leading-[calc(1.35*var(--lh))] [@container(height<45px)]:hidden",
-              SECONDARY,
-              text.trim && TRIM_END,
-            )}
-          >
-            {i === 0 && n === 1 ? "day" : UNITS[i]}
-          </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
 
-interface ListProps extends TextProps {
+interface ListProps {
+  font: string;
   events: Upcoming[];
 }
 
-/** Every date. The numbers share a column as wide as the widest one. */
-function List({ events, text: { trim, font } }: ListProps) {
-  const ledTrim = trim && font === LED_FONT && LED_TRIM;
+/** Every date. The numbers have as many digits as the longest one, so that they line up. */
+function List({ events, font }: ListProps) {
+  const digits = Math.max(
+    ...events.map(({ days }) => two(Math.abs(days)).length),
+  );
   return (
-    <ScrollList
-      class="grid h-[calc(100%+8px)] self-start grid-cols-[auto_1fr_auto] [align-content:safe_var(--ay)] gap-x-[var(--gx,0.7em)] [--in:4px] [--gap:calc(var(--gy,0.8em)/2)] gap-y-(--gap) text-[length:calc(15px*var(--ts))] leading-[calc(1.35*var(--lh))] @max-[180px]:grid-cols-[auto_1fr] @max-[180px]:gap-x-[var(--gx,0.5em)] @max-[180px]:text-[length:calc(13px*var(--ts))] @max-[70px]:gap-x-0 @max-[70px]:text-[length:calc(11px*var(--ts))]"
-      // --gap: half above the line between two dates, half below.
-    >
-      {events.map(({ id, title, day, days }) => (
-        <li
-          key={id}
-          class={clsx(
-            "col-span-full grid grid-cols-subgrid items-center border-0 border-solid not-first:border-t not-first:pt-(--gap) not-first:@max-[70px]:border-t-0",
-            // The line above a dimmed date looks the same as the others.
-            days < 0 ? "border-current/40 opacity-50" : "border-current/20",
-          )}
-        >
-          <div
+    <div class="flex size-full flex-col [justify-content:safe_var(--ay)] text-[length:calc(15px*var(--ts))] leading-[calc(1.35*var(--lh))] @max-[180px]:text-[length:calc(13px*var(--ts))]">
+      <ScrollList class="flex min-h-0 flex-col [--in:4px] gap-[var(--gy,0.75em)]">
+        {events.map(({ id, title, day, days }) => (
+          <li
+            key={id}
             class={clsx(
-              "card-accent text-start text-[1.9em] leading-[calc(1.2*var(--lh))] tabular-nums medium-stroke @max-[180px]:text-[1.5em]",
-              trim && TRIM,
-              ledTrim,
+              "flex flex-none items-center gap-[var(--gx,0.7em)]",
+              days < 0 && "opacity-50",
             )}
           >
-            {two(Math.abs(days))}
-          </div>
-          <div class="min-w-0 text-start">
-            {title && (
+            <div class={clsx("min-w-0 flex-1 text-start", TRIMMED)}>
+              {title && (
+                <div class={ONE_LINE} title={title}>
+                  {title}
+                </div>
+              )}
               <div
                 class={clsx(
+                  "text-[0.8em]",
                   ONE_LINE,
-                  trim &&
-                    clsx(
-                      TRIM_START,
-                      "@max-[180px]:[text-box:trim-both_cap_alphabetic]",
-                    ),
-                  ledTrim,
+                  days ? SECONDARY : "card-accent",
+                  title && "@max-[180px]:hidden",
                 )}
-                title={title}
+                title={dateText(day)}
               >
-                {title}
+                {days
+                  ? `${unitOf(days)} · ${shortFormat.format(toDate(day))}`
+                  : "Today"}
               </div>
-            )}
-            <div
-              class={clsx(
-                "text-[0.83em] @max-[180px]:hidden",
-                SECONDARY,
-                ONE_LINE,
-                trim && (title ? TRIM_END : TRIM),
-                !title && ledTrim,
-              )}
-            >
-              {dateText(day)}
             </div>
-          </div>
-          <div
-            class={clsx(
-              "text-end text-[0.83em] @max-[180px]:hidden",
-              days ? SECONDARY : "card-accent",
-              trim && TRIM,
-              ledTrim,
-            )}
-          >
-            {days ? unitOf(days) : "Today"}
-          </div>
-        </li>
-      ))}
-    </ScrollList>
+            <div
+              class="text-[length:min(1.45em,70cqw/var(--n))]"
+              style={{ "--n": digits * TILE_EM }}
+            >
+              <Tiles
+                text={String(Math.abs(days)).padStart(digits, "0")}
+                label={daysLabel(days)}
+                solid={!days}
+                font={font}
+              />
+            </div>
+          </li>
+        ))}
+      </ScrollList>
+    </div>
   );
 }
