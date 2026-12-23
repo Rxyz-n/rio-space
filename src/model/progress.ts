@@ -39,5 +39,5 @@ export const unfinishedFirst = (items: ProgressItem[]) =>
 export const currentItem = ({
   items,
   current,
-}: CardData["progress"]): ProgressItem | undefined =>
+}: Pick<CardData["progress"], "items" | "current">): ProgressItem | undefined =>
   items.find((item) => item.id === current) ?? unfinishedFirst(items)[0];

@@ -508,6 +508,7 @@ describe("parseDoc", () => {
               null,
             ],
             current: "p1",
+            showTitle: false,
           },
         },
         {
@@ -525,11 +526,13 @@ describe("parseDoc", () => {
         { id: "p4", title: "Persona 5", done: 0, total: 0 },
       ],
       current: "p1",
+      showTitle: false,
     });
     expect(doc.cards[1].data).toEqual({
       look: "episodes",
       items: [],
       current: "",
+      showTitle: true,
     });
   });
 

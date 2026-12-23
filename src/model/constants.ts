@@ -413,7 +413,7 @@ export const DEFAULT_DATA: CardData = {
   },
   note: { html: "" },
   todo: { tasks: [], filter: "all", showTitle: true },
-  progress: { look: "episodes", items: [], current: "" },
+  progress: { look: "episodes", items: [], current: "", showTitle: true },
   games: { look: "list" },
   airing: {
     look: "covers",

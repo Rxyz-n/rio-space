@@ -371,8 +371,13 @@ export interface CardData {
   note: { html: string };
   /** tasks: in the order they were added. showTitle: the line "To-do" at the top, with how many are done. */
   todo: { tasks: Task[]; filter: TodoFilter; showTitle: boolean };
-  /** items: in the order they were added. current: id of the item the "next" look shows large, "" until one is chosen. */
-  progress: { look: ProgressLook; items: ProgressItem[]; current: string };
+  /** items: in the order they were added. current: id of the item the "next" look shows large, "" until one is chosen. showTitle: the line "Progress" at the top, with how many are finished. */
+  progress: {
+    look: ProgressLook;
+    items: ProgressItem[];
+    current: string;
+    showTitle: boolean;
+  };
   /** The games themselves are not part of the layout: see services/games.ts. */
   games: { look: GamesLook };
   /** The episodes are not part of the layout: see services/airing.ts. showTitle: the line "Airing" at the top. countries and formats: those shown, in the order of AIRING_COUNTRIES and AIRING_FORMATS; none shows nothing. */

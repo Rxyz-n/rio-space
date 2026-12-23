@@ -117,12 +117,19 @@ export function ContentSection({ card, text }: Props) {
         />
       )}
       {card.type === "progress" && (
-        <Select
-          label="Look"
-          value={card.data.look}
-          options={PROGRESS_LOOKS}
-          onChange={(look) => setData(card.id, { look })}
-        />
+        <div class="grid gap-2">
+          <Select
+            label="Look"
+            value={card.data.look}
+            options={PROGRESS_LOOKS}
+            onChange={(look) => setData(card.id, { look })}
+          />
+          <Checkbox
+            label="Show title"
+            checked={card.data.showTitle}
+            onChange={(showTitle) => setData(card.id, { showTitle })}
+          />
+        </div>
       )}
       {card.type === "games" && (
         <div class="grid gap-2">
