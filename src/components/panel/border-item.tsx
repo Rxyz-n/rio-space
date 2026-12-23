@@ -15,11 +15,14 @@ const FRAME_WIDTH = 24;
 
 interface Props extends LayerProps<Border> {
   border: Border;
+  /** Only solid borders, all around: a sticker's. One of another look can still be turned solid. */
+  solidOnly?: boolean;
 }
 
 /** One border in the panel: pick its look, reorder, hide, delete, plus the fields for that look. */
 export function BorderItem({
   border,
+  solidOnly,
   isTop,
   isBottom,
   onChange,
@@ -39,12 +42,16 @@ export function BorderItem({
         onRemove={onRemove}
       >
         <div class="mr-auto w-24">
-          <Select
-            label="Border look"
-            value={border.look}
-            options={BORDER_LOOKS}
-            onChange={(look) => onChange({ ...border, look })}
-          />
+          {solidOnly && border.look === "solid" ? (
+            <span class="px-2">{BORDER_LOOKS.solid}</span>
+          ) : (
+            <Select
+              label="Border look"
+              value={border.look}
+              options={BORDER_LOOKS}
+              onChange={(look) => onChange({ ...border, look })}
+            />
+          )}
         </div>
       </ItemHeader>
       <div class="field-cells">
@@ -118,13 +125,15 @@ export function BorderItem({
             />
           </>
         ) : (
-          <Select
-            class="col-span-2"
-            label="Side of the card"
-            value={border.side}
-            options={BORDER_PLACES}
-            onChange={(side) => onChange({ ...border, side })}
-          />
+          !solidOnly && (
+            <Select
+              class="col-span-2"
+              label="Side of the card"
+              value={border.side}
+              options={BORDER_PLACES}
+              onChange={(side) => onChange({ ...border, side })}
+            />
+          )
         )}
         {border.look === "rgb" && (
           <StopsField

@@ -35,6 +35,7 @@ const ABOUT: Record<
   battery: { icon: "battery", text: "Battery level, and if it's charging" },
   search: { icon: "search", text: "Search the web" },
   marquee: { icon: "marquee", text: "Words running across, or slanted" },
+  sticker: { icon: "sticker", text: "A cute picture, outlined like a cutout" },
 };
 
 interface Props {

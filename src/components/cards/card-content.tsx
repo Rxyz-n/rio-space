@@ -56,5 +56,8 @@ export function CardContent({ card }: Props) {
       return <Search card={card} />;
     case "marquee":
       return <Marquee card={card} />;
+    case "sticker":
+      // Over the whole card, without its box: see CardSlot.
+      return null;
   }
 }

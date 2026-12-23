@@ -79,6 +79,7 @@ export const WIDGET_NAMES: Record<Exclude<CardType, "empty">, string> = {
   battery: "Battery",
   search: "Search",
   marquee: "Marquee",
+  sticker: "Sticker",
 };
 export const CARD_NAMES: Record<CardType, string> = {
   empty: "Card",
@@ -236,6 +237,8 @@ export const MARQUEE_LINE = 1.2;
 export const MAX_MARQUEE_SPEED = 600;
 /** Thickest outline of letters, in px. */
 export const MAX_OUTLINE = 20;
+/** Farthest a sticker turns either way, in degrees. */
+export const MAX_ROTATE = 180;
 
 export const PICTURES_LOOKS: Record<PicturesLook, string> = {
   full: "Full",
@@ -331,6 +334,7 @@ export const DEFAULT_DATA: CardData = {
     direction: "left",
     slant: "flat",
   },
+  sticker: { file: "ribbon-bow", image: "", rotate: 0, colors: {} },
 };
 
 /** Size of a new card, in px. Two cards and the default gap are as wide as the widest ones. */
@@ -352,6 +356,8 @@ export const DEFAULT_SIZE: Record<CardType, Pick<Rect, "w" | "h">> = {
   battery: { w: 240, h: 156 },
   search: { w: 492, h: 54 },
   marquee: { w: 492, h: 54 },
+  // As wide for its height as the ribbon bow.
+  sticker: { w: 160, h: 120 },
 };
 
 /** Near black and near white: the defaults never use the pure ones. */

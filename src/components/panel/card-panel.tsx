@@ -53,6 +53,8 @@ export function CardPanel({ doc, card }: Props) {
   const own = component ? ownParts(card.style, component.style) : [];
   const { fills, text, borders, radius, cuts, padding, shadows, ...style } =
     card.style;
+  /** A sticker is drawn without the card's box: nothing that goes on the box or inside it shows. */
+  const box = card.type !== "sticker";
   /** The text style as the card shows it, with its Auto colors taken from the page. */
   const shown = withPalette(card.style, doc.palette).text;
   const set = (patch: Partial<Style>, key?: string) =>
@@ -93,77 +95,90 @@ export function CardPanel({ doc, card }: Props) {
             value={style.opacity}
             onChange={(opacity) => set({ opacity }, "opacity")}
           />
-          <NumberField
-            tag="Glass"
-            label="Glass: blurs what is behind the card, visible when the fill is see-through"
-            max={100}
-            value={style.blur}
-            onChange={(blur) => set({ blur }, "blur")}
-          />
+          {box && (
+            <NumberField
+              tag="Glass"
+              label="Glass: blurs what is behind the card, visible when the fill is see-through"
+              max={100}
+              value={style.blur}
+              onChange={(blur) => set({ blur }, "blur")}
+            />
+          )}
         </FieldGrid>
-        <Checkbox
-          label="Clip content"
-          checked={style.overflow === "clip"}
-          onChange={(clip) => set({ overflow: clip ? "clip" : "auto" })}
-        />
+        {box && (
+          <Checkbox
+            label="Clip content"
+            checked={style.overflow === "clip"}
+            onChange={(clip) => set({ overflow: clip ? "clip" : "auto" })}
+          />
+        )}
       </Section>
       <Separator />
 
-      {/* Keyed so the color selected on a gradient doesn't carry over to another card. */}
-      <FillsSection
-        key={`fills-${card.id}`}
-        fills={fills}
-        auto={doc.palette.card}
-        onReset={reset("fills")}
-        onChange={(next, key) => set({ fills: next }, key && `fills.${key}`)}
-      />
-      <Separator />
+      {box && (
+        <>
+          {/* Keyed so the color selected on a gradient doesn't carry over to another card. */}
+          <FillsSection
+            key={`fills-${card.id}`}
+            fills={fills}
+            auto={doc.palette.card}
+            onReset={reset("fills")}
+            onChange={(next, key) =>
+              set({ fills: next }, key && `fills.${key}`)
+            }
+          />
+          <Separator />
 
-      <TextSection
-        text={text}
-        shown={shown}
-        showsColor={showsTextColor(card)}
-        onReset={reset(...TEXT_PARTS)}
-        onChange={(patch, key) => setText(card.id, patch, key && `text.${key}`)}
-      />
-      <Separator />
+          <TextSection
+            text={text}
+            shown={shown}
+            showsColor={showsTextColor(card)}
+            onReset={reset(...TEXT_PARTS)}
+            onChange={(patch, key) =>
+              setText(card.id, patch, key && `text.${key}`)
+            }
+          />
+          <Separator />
 
-      <Section>
-        <FourRow
-          title="Padding"
-          of="sides"
-          lockKey="cardPaddingLocked"
-          value={padding}
-          onReset={reset("padding")}
-          onChange={(next, key) => set({ padding: next }, `padding.${key}`)}
-        />
-        <GapRow
-          gapX={style.gapX}
-          gapY={style.gapY}
-          onReset={reset("gapX", "gapY")}
-          onChange={set}
-        />
-        <FourRow
-          title="Radius"
-          of="corners"
-          lockKey="radiusLocked"
-          value={radius}
-          onReset={reset("radius")}
-          onChange={(next, key) => set({ radius: next }, `radius.${key}`)}
-        />
-      </Section>
-      <Separator />
+          <Section>
+            <FourRow
+              title="Padding"
+              of="sides"
+              lockKey="cardPaddingLocked"
+              value={padding}
+              onReset={reset("padding")}
+              onChange={(next, key) => set({ padding: next }, `padding.${key}`)}
+            />
+            <GapRow
+              gapX={style.gapX}
+              gapY={style.gapY}
+              onReset={reset("gapX", "gapY")}
+              onChange={set}
+            />
+            <FourRow
+              title="Radius"
+              of="corners"
+              lockKey="radiusLocked"
+              value={radius}
+              onReset={reset("radius")}
+              onChange={(next, key) => set({ radius: next }, `radius.${key}`)}
+            />
+          </Section>
+          <Separator />
 
-      <CutsSection
-        cuts={cuts}
-        onReset={reset("cuts")}
-        onChange={(next, key) => set({ cuts: next }, key && `cuts.${key}`)}
-      />
-      <Separator />
+          <CutsSection
+            cuts={cuts}
+            onReset={reset("cuts")}
+            onChange={(next, key) => set({ cuts: next }, key && `cuts.${key}`)}
+          />
+          <Separator />
+        </>
+      )}
 
       <BorderSection
         key={`border-${card.id}`}
         borders={borders}
+        solidOnly={!box}
         onReset={reset("borders")}
         onChange={(next, key) =>
           set({ borders: next }, key && `borders.${key}`)
@@ -173,6 +188,7 @@ export function CardPanel({ doc, card }: Props) {
 
       <ShadowSection
         shadows={shadows}
+        dropOnly={!box}
         onReset={reset("shadows")}
         onChange={(next, key) =>
           set({ shadows: next }, key && `shadows.${key}`)

@@ -27,6 +27,7 @@ import { MarqueeFields } from "./marquee-fields";
 import { PicturesFields } from "./pictures-fields";
 import { SearchIconField } from "./search-icon-field";
 import { ShortcutFields } from "./shortcut-fields";
+import { StickerFields } from "./sticker-fields";
 
 interface Props {
   card: Card;
@@ -172,6 +173,9 @@ export function ContentSection({ card, text }: Props) {
           data={card.data}
           text={text}
         />
+      )}
+      {card.type === "sticker" && (
+        <StickerFields id={card.id} data={card.data} />
       )}
     </Section>
   );

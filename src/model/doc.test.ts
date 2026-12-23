@@ -252,6 +252,38 @@ describe("parseDoc", () => {
     ]);
   });
 
+  it("sticker: keeps a known file, an image and colors of a file, repairs the rest", () => {
+    const doc = parseDoc({
+      version: 5,
+      cards: [
+        {
+          file: "cat-ears",
+          image: "i-1",
+          rotate: -30,
+          colors: { "#fff7f9": "#112233", "#e4b1c5": "#11223380" },
+        },
+        {
+          file: "../cat-ears",
+          image: "../x",
+          rotate: 999,
+          colors: { "#FFF7F9": "#112233", red: "#112233", "#e4b1c5": "red" },
+        },
+        { colors: [] },
+      ].map((data) => ({ type: "sticker", data })),
+    })!;
+    expect(doc.cards.map((c) => c.data)).toEqual([
+      {
+        file: "cat-ears",
+        image: "i-1",
+        rotate: -30,
+        colors: { "#fff7f9": "#112233", "#e4b1c5": "#11223380" },
+      },
+      { ...DEFAULT_DATA.sticker, rotate: 180 },
+      DEFAULT_DATA.sticker,
+    ]);
+    expect(imageIds(doc)).toEqual(["i-1"]);
+  });
+
   it("text colors: keeps Auto and valid ones, repairs broken ones", () => {
     const read = (text: object) =>
       parseDoc({ version: 5, cards: [{ type: "clock", style: { text } }] })!

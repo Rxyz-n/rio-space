@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Sparkles</title>
+<g stroke="#4a2b45" stroke-width="2.5" stroke-linejoin="round">
+<path d="M46 14Q50 40 74 46Q50 52 46 80Q42 52 18 46Q42 40 46 14Z" fill="#fff7f9"/>
+<path d="M90 64Q92 80 106 84Q92 88 90 104Q88 88 74 84Q88 80 90 64Z" fill="#f7b5ca"/>
+<path d="M26 88Q27 96 34 98Q27 100 26 108Q25 100 18 98Q25 96 26 88Z" fill="#e2457e"/>
+</g>
+</svg>

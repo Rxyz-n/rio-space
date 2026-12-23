@@ -39,6 +39,7 @@ import {
   MAX_MARQUEE_SPEED,
   MAX_NAME,
   MAX_OUTLINE,
+  MAX_ROTATE,
   MAX_SCALE,
   MAX_SHADOWS,
   MAX_STOPS,
@@ -55,6 +56,7 @@ import {
 } from "./constants";
 import { MAX_MINUTES, MAX_ROUNDS } from "./focus";
 import { MAX_COUNT } from "./progress";
+import { STICKER_NAMES } from "./stickers";
 import { isDay } from "./todo";
 import type {
   Align,
@@ -415,6 +417,16 @@ function cleanPictures(raw: unknown): ImageFill[] {
   return [...pictures.values()];
 }
 
+/** Only colors of a file, "#rrggbb" in lowercase as model/stickers.ts reads them, each to a color. */
+const cleanColors = (raw: unknown): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries(obj(raw)).flatMap(([from, to]) =>
+      /^#[\da-f]{6}$/.test(from) && color(to, "")
+        ? [[from, color(to, "")]]
+        : [],
+    ),
+  );
+
 /** The options of each widget's fields that hold a choice. */
 const CHOICES: {
   [T in CardType]?: {
@@ -434,6 +446,7 @@ const CHOICES: {
   "cpu-ram": { look: CPU_RAM_LOOKS },
   battery: { look: BATTERY_LOOKS },
   marquee: { direction: MARQUEE_DIRECTIONS, slant: MARQUEE_SLANTS },
+  sticker: { file: STICKER_NAMES },
 };
 
 /** Picks from `raw` the keys a widget has, when they have the right type. */
@@ -469,6 +482,13 @@ function cleanData(raw: unknown, type: CardType): object {
       ...data,
       phrases: cleanPhrases(src.phrases),
       speed: int(src.speed, DEFAULT_DATA.marquee.speed, 1, MAX_MARQUEE_SPEED),
+    };
+  if (type === "sticker")
+    return {
+      ...data,
+      image: isId(src.image) ? src.image : "",
+      rotate: int(src.rotate, 0, -MAX_ROTATE, MAX_ROTATE),
+      colors: cleanColors(src.colors),
     };
   return data;
 }
@@ -539,7 +559,7 @@ export const lookImageIds = (doc: Doc): string[] => {
     ...doc.cards.flatMap((c) =>
       c.type === "shortcut"
         ? c.data.sites.map((s) => s.image)
-        : c.type === "search"
+        : c.type === "search" || c.type === "sticker"
           ? [c.data.image]
           : [],
     ),

@@ -1,4 +1,5 @@
 import { CardContent } from "@/components/cards/card-content";
+import { Sticker } from "@/components/cards/sticker";
 import { CARD_NAMES } from "@/model/constants";
 import type { Border, Bordered, BorderSide, Card, Rect } from "@/model/types";
 import { clsx } from "@/utils";
@@ -89,60 +90,70 @@ export function CardSlot({
       }
       onPointerDown={editing ? onDragStart : undefined}
     >
-      {borders.map(
-        (b, i) =>
-          b.look === "rgb" &&
-          b.glow > 0 && (
-            <BorderGlow key={i} card={layer(b)} outline={outline} />
-          ),
-      )}
-      {path &&
-        shadows.map(
-          (s, i) =>
-            s.type === "drop" && (
-              <DropShadow key={i} shadow={s} {...size} opacity={opacity} />
-            ),
-        )}
-      <div
-        class="pointer-events-auto absolute inset-0 overflow-clip has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
-        style={{ ...cardCss(card.style, !!path), ...clip }}
-      >
-        <Fills fills={card.style.fills} />
-        {shadows.map((s, i) =>
-          s.type === "inner" ? (
-            <InnerShadow key={i} shadow={s} {...size} />
-          ) : (
-            s.type === "bevel" && <BevelRim key={i} shadow={s} {...size} />
-          ),
-        )}
-        {card.style.blur > 0 && (
-          <div class="pointer-events-none absolute inset-0 rounded-[inherit] border border-solid border-ink/16" />
-        )}
-        <div
-          class={clsx(
-            "absolute inset-0",
-            card.style.overflow === "auto"
-              ? "overflow-auto [scrollbar-width:thin]"
-              : "overflow-clip",
+      {card.type === "sticker" ? (
+        // Only its box catches the pointer, as for other cards.
+        <>
+          <div class="pointer-events-auto absolute inset-0" />
+          <Sticker card={card} w={rect.w} h={rect.h} />
+        </>
+      ) : (
+        <>
+          {borders.map(
+            (b, i) =>
+              b.look === "rgb" &&
+              b.glow > 0 && (
+                <BorderGlow key={i} card={layer(b)} outline={outline} />
+              ),
           )}
-          // Inside the borders, while the fills also go under them.
-          style={{
-            inset: borderRoom(borders)
-              .map((n) => `${n}px`)
-              .join(" "),
-          }}
-          inert={editing}
-        >
-          <div class="absolute inset-[var(--pt)_var(--pr)_var(--pb)_var(--pl)] flex flex-col [align-items:var(--ax)] [justify-content:var(--ay)] [container-type:size]">
-            <CardContent card={card} />
+          {path &&
+            shadows.map(
+              (s, i) =>
+                s.type === "drop" && (
+                  <DropShadow key={i} shadow={s} {...size} opacity={opacity} />
+                ),
+            )}
+          <div
+            class="pointer-events-auto absolute inset-0 overflow-clip has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
+            style={{ ...cardCss(card.style, !!path), ...clip }}
+          >
+            <Fills fills={card.style.fills} />
+            {shadows.map((s, i) =>
+              s.type === "inner" ? (
+                <InnerShadow key={i} shadow={s} {...size} />
+              ) : (
+                s.type === "bevel" && <BevelRim key={i} shadow={s} {...size} />
+              ),
+            )}
+            {card.style.blur > 0 && (
+              <div class="pointer-events-none absolute inset-0 rounded-[inherit] border border-solid border-ink/16" />
+            )}
+            <div
+              class={clsx(
+                "absolute inset-0",
+                card.style.overflow === "auto"
+                  ? "overflow-auto [scrollbar-width:thin]"
+                  : "overflow-clip",
+              )}
+              // Inside the borders, while the fills also go under them.
+              style={{
+                inset: borderRoom(borders)
+                  .map((n) => `${n}px`)
+                  .join(" "),
+              }}
+              inert={editing}
+            >
+              <div class="absolute inset-[var(--pt)_var(--pr)_var(--pb)_var(--pl)] flex flex-col [align-items:var(--ax)] [justify-content:var(--ay)] [container-type:size]">
+                <CardContent card={card} />
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
-      <div class="pointer-events-none absolute inset-0" style={clip}>
-        {borders.map((b, i) => (
-          <BorderLayer key={i} card={layer(b)} outline={outline} />
-        ))}
-      </div>
+          <div class="pointer-events-none absolute inset-0" style={clip}>
+            {borders.map((b, i) => (
+              <BorderLayer key={i} card={layer(b)} outline={outline} />
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }

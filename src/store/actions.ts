@@ -13,9 +13,11 @@ import {
   DEFAULT_DATA,
   DEFAULT_SIZE,
   KEEP_PX,
+  MIN_PX,
   newPicture,
 } from "@/model/constants";
 import { withPalette } from "@/model/palette";
+import { stickerById } from "@/model/stickers";
 import { createCard } from "@/model/templates";
 import type {
   Align,
@@ -311,8 +313,47 @@ export const addPictures = (id: string, images: string[]) =>
   );
 
 /** Puts another widget in a card, with its default content; the card itself stays as it is. */
+/** The card's box in the shape of a sticker, width divided by height: as large and with the same center, so the selection goes around the sticker. */
+function shapeFor(c: Rect, ratio: number): Rect {
+  const area = c.w * c.h;
+  const w = Math.max(MIN_PX, Math.round(Math.sqrt(area * ratio)));
+  const h = Math.max(MIN_PX, Math.round(Math.sqrt(area / ratio)));
+  return reachable({
+    x: Math.round(c.x + (c.w - w) / 2),
+    y: Math.round(c.y + (c.h - h) / 2),
+    w,
+    h,
+  });
+}
+
+/** Puts another sticker on a card, one of the app's or an image: it takes the sticker's shape, width divided by height, and the colors are the file's again. */
+export const setSticker = (
+  id: string,
+  choice: Pick<CardData["sticker"], "file" | "image">,
+  ratio: number,
+) =>
+  editCard(id, (c) =>
+    c.type === "sticker"
+      ? {
+          ...c,
+          ...shapeFor(c, ratio),
+          data: { ...c.data, ...choice, colors: {} },
+        }
+      : c,
+  );
+
 export function setWidget(id: string, type: CardType) {
-  editCard(id, (c) => ({ ...c, type, data: DEFAULT_DATA[type] }) as Card);
+  editCard(
+    id,
+    (c) =>
+      ({
+        ...c,
+        type,
+        data: DEFAULT_DATA[type],
+        ...(type === "sticker" &&
+          shapeFor(c, stickerById(DEFAULT_DATA.sticker.file)!.ratio)),
+      }) as Card,
+  );
   // The card may have had a timer before.
   if (type === "focus") resetRun(id);
 }

@@ -10,6 +10,8 @@ const MAX_SIDE = 3840;
 export const CARD_SIDE = 1920;
 /** The same for an icon. */
 export const ICON_SIDE = 512;
+/** Heaviest sticker. */
+export const STICKER_BYTES = 500_000;
 /** Images lighter than this and not too large are kept as is. */
 const KEEP_BYTES = 2_000_000;
 /** Heaviest animated image: these can't be made smaller without losing their motion. */
@@ -80,11 +82,23 @@ const urls = new Map(
 /** Address of an image; '' until it has loaded. */
 export const imageUrl = (id: string) => urls.get(id) ?? "";
 
+/** The text of the SVG images loaded so far, whose colors a sticker can change. */
+const texts = new Map<string, string>();
+
+/** Text of an SVG image, once it has loaded; '' for other images. */
+export const svgText = (id: string) => texts.get(id) ?? "";
+
+/** Keeps the address of an image, and the text of an SVG before it, so the text is there as soon as the image is. */
+async function keep(id: string, blob: Blob) {
+  if (blob.type === "image/svg+xml") texts.set(id, await blob.text());
+  urls.set(id, URL.createObjectURL(await toShow(blob)));
+}
+
 export async function loadImage(id: string) {
   if (urls.has(id)) return;
   try {
     const blob = await run<Blob | undefined>("readonly", (s) => s.get(id));
-    if (blob) urls.set(id, URL.createObjectURL(await toShow(blob)));
+    if (blob) await keep(id, blob);
   } catch (err) {
     console.error("Couldn't read the image", err);
   }
@@ -159,8 +173,12 @@ function draw(image: CanvasImageSource, w: number, h: number): Promise<Blob> {
   );
 }
 
-/** null for an animated image that is too heavy to keep. */
-async function shrink(file: File, maxSide: number): Promise<Blob | null> {
+/** null for an animated image that is too heavy to keep. `keepBytes`: lighter images that aren't too large are kept as is. */
+async function shrink(
+  file: File,
+  maxSide: number,
+  keepBytes = KEEP_BYTES,
+): Promise<Blob | null> {
   const url = URL.createObjectURL(file);
   try {
     const img = new Image();
@@ -171,7 +189,7 @@ async function shrink(file: File, maxSide: number): Promise<Blob | null> {
       maxSide / Math.max(img.naturalWidth, img.naturalHeight),
     );
     const asIs = () => new Blob([file], { type: file.type });
-    if (k === 1 && file.size <= KEEP_BYTES) return asIs();
+    if (k === 1 && file.size <= keepBytes) return asIs();
     if (await isAnimated(file))
       return file.size <= MAX_ANIMATED ? asIs() : null;
     return await draw(
@@ -184,12 +202,20 @@ async function shrink(file: File, maxSide: number): Promise<Blob | null> {
   }
 }
 
-/** Stores an image and returns its id. Thrown errors carry a message to show the user. */
+/** Stores an image and returns its id. Thrown errors carry a message to show the user. `maxBytes`: for a sticker, heavier files are refused, the others kept as they are. */
 export async function addImage(
   file: File,
   maxSide = MAX_SIDE,
+  maxBytes?: number,
 ): Promise<string> {
-  const blob = await shrink(file, maxSide).catch(() => {
+  if (maxBytes !== undefined && file.size > maxBytes)
+    throw new Error(`Stickers can be up to ${maxBytes / 1000} KB.`);
+  // Still read, so a broken file isn't kept.
+  const blob = await shrink(
+    file,
+    maxBytes === undefined ? maxSide : Number.POSITIVE_INFINITY,
+    maxBytes,
+  ).catch(() => {
     throw new Error("Couldn't read this image file.");
   });
   if (!blob) throw new Error("Moving images can be up to 20 MB.");
@@ -199,7 +225,7 @@ export async function addImage(
     console.error(err);
     throw new Error("Couldn't save the image. The disk may be full.");
   });
-  urls.set(id, URL.createObjectURL(await toShow(blob)));
+  await keep(id, blob);
   return id;
 }
 

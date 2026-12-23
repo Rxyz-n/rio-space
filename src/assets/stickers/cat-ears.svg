@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="64" viewBox="0 0 400 64">
+<title>Cat ears</title>
+<g id="e">
+<path d="M36 70C38 44 44 18 54 8C60 2 68 3 75 9C96 28 116 46 132 70Z" fill="#fff7f9" stroke="#e4b1c5" stroke-width="3" stroke-linejoin="round"/>
+<path d="M52 66C54 46 58 30 63 22C66 18 69 18 73 21C88 34 101 48 112 66Z" fill="#f7b5ca"/>
+</g>
+<use href="#e" transform="translate(400 0) scale(-1 1)"/>
+</svg>

@@ -361,6 +361,13 @@ export interface CardData {
     direction: MarqueeDirection;
     slant: MarqueeSlant;
   };
+  /** file: a sticker of model/stickers.ts. image: id of an image from the computer, shown instead of `file`; "" for none. rotate: degrees, clockwise, around its center; the card's box stays upright. colors: a color of the SVG file → the one shown instead, for those changed. */
+  sticker: {
+    file: string;
+    image: string;
+    rotate: number;
+    colors: Record<string, string>;
+  };
 }
 export type CardType = keyof CardData;
 

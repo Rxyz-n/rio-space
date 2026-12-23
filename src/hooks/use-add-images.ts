@@ -2,8 +2,8 @@ import { useState } from "preact/hooks";
 
 import { addImage } from "@/services/images";
 
-/** Stores images picked from the computer. `status`: what to tell the user, "" when there is nothing to say. */
-export function useAddImages(maxSide?: number) {
+/** Stores images picked from the computer. `status`: what to tell the user, "" when there is nothing to say. See addImage for `maxSide` and `maxBytes`. */
+export function useAddImages(maxSide?: number, maxBytes?: number) {
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -20,7 +20,7 @@ export function useAddImages(maxSide?: number) {
           : "Processing image…",
       );
       try {
-        ids.push(await addImage(file, maxSide));
+        ids.push(await addImage(file, maxSide, maxBytes));
       } catch (err) {
         errors.push((err as Error).message);
       }

@@ -107,11 +107,17 @@ export const FillsSection = ({ fills, auto, ...rest }: FillsProps) => (
 
 interface BordersProps {
   borders: Border[];
+  /** See BorderItem. */
+  solidOnly?: boolean;
   onChange: (borders: Border[], key?: string) => void;
   onReset?: () => void;
 }
 
-export const BorderSection = ({ borders, ...rest }: BordersProps) => (
+export const BorderSection = ({
+  borders,
+  solidOnly,
+  ...rest
+}: BordersProps) => (
   <LayersSection
     title="Border"
     layers={borders}
@@ -119,17 +125,21 @@ export const BorderSection = ({ borders, ...rest }: BordersProps) => (
     add={() => DEFAULT_BORDER}
     {...rest}
   >
-    {(border, props) => <BorderItem border={border} {...props} />}
+    {(border, props) => (
+      <BorderItem border={border} solidOnly={solidOnly} {...props} />
+    )}
   </LayersSection>
 );
 
 interface ShadowsProps {
   shadows: Shadow[];
+  /** See ShadowItem. */
+  dropOnly?: boolean;
   onChange: (shadows: Shadow[], key?: string) => void;
   onReset?: () => void;
 }
 
-export const ShadowSection = ({ shadows, ...rest }: ShadowsProps) => (
+export const ShadowSection = ({ shadows, dropOnly, ...rest }: ShadowsProps) => (
   <LayersSection
     title="Shadow"
     layers={shadows}
@@ -137,6 +147,8 @@ export const ShadowSection = ({ shadows, ...rest }: ShadowsProps) => (
     add={() => DEFAULT_SHADOW}
     {...rest}
   >
-    {(shadow, props) => <ShadowItem shadow={shadow} {...props} />}
+    {(shadow, props) => (
+      <ShadowItem shadow={shadow} dropOnly={dropOnly} {...props} />
+    )}
   </LayersSection>
 );
