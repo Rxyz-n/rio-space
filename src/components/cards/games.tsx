@@ -13,10 +13,14 @@ import { loadGames, savedGames } from "@/services/games";
 import { clsx } from "@/utils";
 import { ScrollList } from "./list-parts";
 import { ACTION, BUTTON, CardIconButton, Message } from "./message";
-import { ONE_LINE, SECONDARY, TRIMMED, WARNING } from "./styles";
+import { ONE_LINE, SECONDARY, TRIMMED } from "./styles";
 
 /** Days left from which a game stands out. */
 const SOON = 2;
+const TEXT =
+  "text-[length:calc(15px*var(--ts))] leading-[calc(1.35*var(--lh))]";
+/** For text over a picture: the page's colors, on its card color, as a card's own text color may not be readable there. */
+const ON_PICTURE = "text-(--page-text) [--secondary:var(--page-secondary)]";
 const FOCUS =
   "rounded-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-current";
 
@@ -25,7 +29,7 @@ interface Props {
 }
 
 export function Games({ card }: Props) {
-  const { look } = card.data;
+  const { look, showTitle } = card.data;
   const now = useNow(false);
   const {
     data: games,
@@ -65,14 +69,39 @@ export function Games({ card }: Props) {
       </Message>
     );
   }
-  return (
-    // A container of its own, so that sizes in em follow the card's text size.
-    <div class="size-full text-[length:calc(15px*var(--ts))] leading-[calc(1.35*var(--lh))] [container-type:size]">
-      {look === "list" && <List games={current} />}
-      {look === "covers" && <Covers games={current} />}
-      {look === "spotlight" && (
+  if (look === "spotlight")
+    return (
+      <div class={clsx("size-full [container-type:size]", TEXT)}>
         <Spotlight games={current} together={card.style.gapY !== null} />
+      </div>
+    );
+  return (
+    <div class={clsx("flex size-full flex-col", TEXT)}>
+      {showTitle && (
+        // Short cards leave the room to the games.
+        <div class="mb-[0.92em] flex flex-none items-center gap-[0.6em] text-[0.87em] font-bold [@container(height<150px)]:hidden">
+          <span class="card-accent [&>svg]:size-[1.23em]">
+            <Icon name="gamepad" />
+          </span>
+          <span class={clsx("min-w-0 flex-1", ONE_LINE, TRIMMED)}>
+            Free games
+          </span>
+          <span
+            class={clsx("font-semibold tabular-nums", SECONDARY, TRIMMED)}
+            title={`${current.length} to get`}
+          >
+            {current.length}
+          </span>
+        </div>
       )}
+      {/* A container of its own, so that sizes in em follow the card's text size, and the room left under the title. */}
+      <div class="min-h-0 flex-1 [container-type:size]">
+        {look === "list" ? (
+          <List games={current} />
+        ) : (
+          <Covers games={current} />
+        )}
+      </div>
     </div>
   );
 }
@@ -81,47 +110,59 @@ interface LookProps {
   games: Offer[];
 }
 
-/** The smallest cards have no room for the pictures, nor narrow ones for the shop and the price. */
+/** Each game on a strip of its picture. Narrow cards leave out the price; the narrowest have the days left under the title, instead of the shop. */
 const List = ({ games }: LookProps) => (
-  <ScrollList class="flex h-[calc(100%+2*var(--in))] flex-col [--in:4px] [justify-content:safe_var(--ay)] gap-[var(--gy,1.2em)] [@container(width<17em)]:gap-[var(--gy,0.85em)]">
+  <ScrollList class="flex h-[calc(100%+2*var(--in))] flex-col [--in:4px] [justify-content:safe_var(--ay)] gap-[var(--gy,0.47em)]">
     {games.map((game) => (
       <li key={game.id} class="flex-none">
         <GameLink
           game={game}
-          class="grid grid-cols-[6.4em_minmax(0,1fr)_auto] items-center gap-[var(--gx,0.7em)] [@container(width<17em)]:grid-cols-[4.3em_minmax(0,1fr)] [@container(width<7.4em)]:grid-cols-1"
+          class={clsx(
+            "relative flex min-h-[3.6em] items-center gap-[var(--gx,0.53em)] overflow-hidden rounded-[8px] px-[0.67em] py-[0.4em] [@container(width<12em)]:flex-col [@container(width<12em)]:items-start [@container(width<12em)]:justify-center [@container(width<12em)]:gap-[0.2em]",
+            ON_PICTURE,
+          )}
         >
-          <Art image={game.image} class="[@container(width<7.4em)]:hidden" />
-          <span class={clsx("min-w-0 text-start", TRIMMED)}>
-            <Title game={game} class="[@container(width<17em)]:text-[0.9em]" />
-            <About game={game} shop="[@container(width<17em)]:hidden" />
+          <Picture image={game.image} loading="lazy" />
+          <span class="absolute inset-0 bg-linear-to-r from-(--page-card)/90 from-45% to-(--page-card)/25 [@container(width<12em)]:to-(--page-card)/80" />
+          <span class="relative min-w-0 flex-1 text-start [@container(width<12em)]:w-full [@container(width<12em)]:flex-none">
+            <Title
+              game={game}
+              class={clsx(
+                "font-semibold [@container(width<17em)]:text-[0.93em]",
+                TRIMMED,
+              )}
+            />
+            <About
+              game={game}
+              class="[@container(width<12em)]:hidden"
+              price="[@container(width<17em)]:hidden"
+            />
           </span>
-          <Price
-            game={game}
-            class={clsx(
-              "text-[0.83em] [@container(width<17em)]:hidden",
-              TRIMMED,
-            )}
-          />
+          <Days game={game} class="relative" />
         </GameLink>
       </li>
     ))}
   </ScrollList>
 );
 
+/** Pictures with the title on them. */
 const Covers = ({ games }: LookProps) => (
-  <ScrollList class="grid h-[calc(100%+2*var(--in))] [--in:4px] grid-cols-[repeat(auto-fill,minmax(min(7.4em,100%),1fr))] [align-content:safe_var(--ay)] gap-x-[var(--gx,0.8em)] gap-y-[var(--gy,0.85em)]">
+  <ScrollList class="grid h-[calc(100%+2*var(--in))] [--in:4px] grid-cols-[repeat(auto-fill,minmax(min(6.2em,100%),1fr))] [align-content:safe_var(--ay)] gap-x-[var(--gx,0.47em)] gap-y-[var(--gy,0.47em)] [@container(width>=17em)]:grid-cols-[repeat(auto-fill,minmax(9.5em,1fr))]">
     {games.map((game) => (
       <li key={game.id} class="min-w-0">
-        <GameLink game={game} class="block">
-          {/* Never so tall that the text below is out of the card. */}
-          <Art
-            image={game.image}
-            class="mb-[0.35em] max-h-[calc(100cqh-2.8em*var(--lh))] [@container(height<5.4em)]:hidden"
-          />
-          <span class={clsx("block", TRIMMED)}>
-            <Title game={game} class="text-[0.93em]" />
-            <About game={game} shop="hidden" />
-          </span>
+        <GameLink game={game} class={clsx("block", ON_PICTURE)}>
+          {/* Never taller than the card, so that the title is always in it. */}
+          <Frame class="min-h-[3.2em] max-h-[max(3.2em,100cqh)] rounded-[6px]">
+            <Picture image={game.image} loading="lazy" />
+            <Days
+              game={game}
+              short
+              class="absolute top-[0.4em] left-[0.4em] [@container(height<3.2em)]:hidden"
+            />
+            <span class="absolute inset-x-0 bottom-0 bg-linear-to-t from-(--page-card)/92 from-45% to-transparent px-[0.5em] pt-[0.9em] pb-[0.25em] text-start">
+              <Title game={game} class="text-[0.87em] font-semibold" />
+            </span>
+          </Frame>
         </GameLink>
       </li>
     ))}
@@ -133,7 +174,7 @@ interface SpotlightProps extends LookProps {
   together: boolean;
 }
 
-/** One game at a time. Short cards have the picture beside the text, the smallest only the text. */
+/** One game at a time, its picture up to the edges of the card and fading into it. Short cards have the picture beside the text, the smallest only the text. */
 function Spotlight({ games, together }: SpotlightProps) {
   /** `turn` counts the arrow presses, forward minus back; `step`: the last one, 0 before any. */
   const [{ id, turn, step }, setShown] = useState({
@@ -151,12 +192,12 @@ function Spotlight({ games, together }: SpotlightProps) {
   const go = (by: number) =>
     setShown({ id: beside(by).id, turn: turn + by, step: by });
   return (
-    <div class="flex size-full flex-col [justify-content:safe_var(--ay)] gap-[var(--gy,0.75em)]">
+    <div class="flex size-full flex-col gap-[var(--gy,0.75em)]">
       <GameLink
         game={game}
-        class="flex min-h-0 flex-col gap-[var(--gy,0.5em)] [@container(height<10em)_and_(width>=17em)]:flex-1 [@container(height<10em)_and_(width>=17em)]:flex-row [@container(height<10em)_and_(width>=17em)]:gap-[var(--gx,0.8em)] [@container(height<10em)_and_(width>=17em)]:[align-items:var(--ay)]"
+        class="flex min-h-0 flex-col gap-[var(--gy,0.2em)] text-inherit [@container(height<10em)_and_(width>=17em)]:flex-1 [@container(height<10em)_and_(width>=17em)]:flex-row [@container(height<10em)_and_(width>=17em)]:gap-[var(--gx,0.5em)] [@container(height<10em)_and_(width>=17em)]:[align-items:var(--ay)]"
       >
-        <Frame class="min-h-0 [@container(height<5.4em)]:hidden [@container(height<10em)_and_(width>=17em)]:max-h-full [@container(height<10em)_and_(width>=17em)]:w-[45%] [@container(height<10em)_and_(width>=17em)]:flex-none">
+        <Frame class="-mt-(--pt) -mr-(--pr) -ml-(--pl) min-h-0 [mask:linear-gradient(#000_70%,#0000)] [@container(height<5.4em)]:hidden [@container(height<10em)_and_(width>=17em)]:mr-0 [@container(height<10em)_and_(width>=17em)]:-mb-(--pb) [@container(height<10em)_and_(width>=17em)]:aspect-auto [@container(height<10em)_and_(width>=17em)]:w-[45%] [@container(height<10em)_and_(width>=17em)]:flex-none [@container(height<10em)_and_(width>=17em)]:self-stretch [@container(height<10em)_and_(width>=17em)]:[mask:linear-gradient(90deg,#000_70%,#0000)]">
           {/* The games before and after wait on each side, already loaded; 1px further, or their edge can show. Keyed by turn, so that each picture slides on from where it is. */}
           {(games.length > 1 ? [-1, 0, 1] : [0]).map((by) => (
             <Picture
@@ -170,6 +211,7 @@ function Spotlight({ games, together }: SpotlightProps) {
               )}
             />
           ))}
+          <Days game={game} class="absolute top-[0.9em] left-[0.9em]" />
         </Frame>
         <span
           key={turn}
@@ -187,14 +229,11 @@ function Spotlight({ games, together }: SpotlightProps) {
             game={game}
             class="text-[1.35em] leading-[calc(1.25*var(--lh))] font-semibold [@container(width<13.4em)]:text-[1em]"
           />
-          <About game={game} shop="[@container(width<7.4em)]:hidden">
-            {game.worth && (
-              <span class="[@container(width<13.4em)]:hidden">
-                <span class={SECONDARY}> · </span>
-                <Price game={game} />
-              </span>
-            )}
-          </About>
+          <About game={game} />
+          <Days
+            game={game}
+            class="mt-[0.3em] hidden! [@container(height<5.4em)]:inline-flex!"
+          />
         </span>
       </GameLink>
       <div
@@ -205,7 +244,7 @@ function Spotlight({ games, together }: SpotlightProps) {
       >
         <div class="flex items-center gap-[var(--gx,0.4em)]">
           <a
-            class={clsx(ACTION, "mr-auto min-w-0")}
+            class="mr-auto flex h-[max(24px,2.3em)] min-w-0 items-center rounded-[0.5em] bg-(--card-accent) px-[0.9em] text-[0.93em] font-semibold text-(--page-text) no-underline hover:opacity-85 active:opacity-70 focus-visible:outline-2 focus-visible:outline-current"
             href={game.url}
             target="_blank"
             rel="noreferrer"
@@ -257,7 +296,7 @@ interface GameLinkProps {
 /** Opens the page to get a game from, in a new tab. */
 const GameLink = ({ game, class: layout, children }: GameLinkProps) => (
   <a
-    class={clsx("group text-inherit no-underline", FOCUS, layout)}
+    class={clsx("group no-underline", FOCUS, layout)}
     href={game.url}
     target="_blank"
     rel="noreferrer"
@@ -278,39 +317,42 @@ const Title = ({ game, class: size }: PartProps) => (
   </span>
 );
 
-const Price = ({ game, class: size }: PartProps) => (
-  <s class={clsx("tabular-nums", SECONDARY, size)}>{game.worth}</s>
-);
-
-interface AboutProps {
-  game: Offer;
-  /** Class that hides the shop where there is no room for it. */
-  shop: string;
-  children?: ComponentChildren;
+interface AboutProps extends PartProps {
+  /** Class that hides the price where there is no room for it. */
+  price?: string;
 }
 
-/** The days left come first, so a narrow card doesn't cut them off. */
-const About = ({ game, shop, children }: AboutProps) => (
-  <span class={clsx("block text-[0.83em]", ONE_LINE)}>
-    <span
-      class={game.days <= SOON ? clsx(WARNING, "font-semibold") : SECONDARY}
-    >
-      {leftText(game.days)}
-    </span>
-    {game.shop && <span class={clsx(SECONDARY, shop)}> · {game.shop}</span>}
-    {children}
+/** The shop and the usual price. */
+const About = ({ game, class: extra, price }: AboutProps) => (
+  <span class={clsx("block text-[0.83em]", ONE_LINE, SECONDARY, extra)}>
+    {game.shop}
+    {game.worth && (
+      <span class={price}>
+        {game.shop && " · "}
+        <s class="tabular-nums">{game.worth}</s>
+      </span>
+    )}
   </span>
 );
 
-interface ArtProps {
-  image: string;
-  class: string;
+interface DaysProps extends PartProps {
+  /** Without the icon, where there is little room. */
+  short?: boolean;
 }
 
-const Art = ({ image, class: size }: ArtProps) => (
-  <Frame class={size}>
-    <Picture image={image} loading="lazy" />
-  </Frame>
+/** The days left, on a badge that can be over a picture. */
+const Days = ({ game: { days }, short, class: place }: DaysProps) => (
+  <span
+    class={clsx(
+      "inline-flex flex-none items-center gap-[0.27em] rounded-full px-[0.55em] text-[0.73em] leading-[1.64em] font-bold whitespace-nowrap text-(--page-text) tabular-nums [&>svg]:size-[1em] [&>svg]:stroke-[2.6]",
+      days <= SOON ? "bg-(--warning)" : "bg-(--page-card)/88",
+      place,
+    )}
+    title={leftText(days)}
+  >
+    {!short && <Icon name="clock" />}
+    {days ? `${days} ${days === 1 ? "day" : "days"}` : "Today"}
+  </span>
 );
 
 interface FrameProps {
@@ -321,7 +363,7 @@ interface FrameProps {
 const Frame = ({ class: size, children }: FrameProps) => (
   <span
     class={clsx(
-      "relative block aspect-[460/215] w-full overflow-hidden rounded-[6px] bg-current/10",
+      "relative block aspect-[460/215] overflow-hidden bg-current/10",
       size,
     )}
   >

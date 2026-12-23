@@ -536,17 +536,17 @@ describe("parseDoc", () => {
     });
   });
 
-  it("games: keeps a known look only", () => {
+  it("games: keeps a known look and the title", () => {
     const doc = parseDoc({
       version: 5,
       cards: [
-        { type: "games", data: { look: "covers" } },
+        { type: "games", data: { look: "covers", showTitle: false } },
         { type: "games", data: { look: "days" } },
       ],
     })!;
     expect(doc.cards.map((c) => c.data)).toEqual([
-      { look: "covers" },
-      { look: "list" },
+      { look: "covers", showTitle: false },
+      { look: "list", showTitle: true },
     ]);
   });
 

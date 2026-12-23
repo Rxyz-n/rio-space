@@ -378,8 +378,8 @@ export interface CardData {
     current: string;
     showTitle: boolean;
   };
-  /** The games themselves are not part of the layout: see services/games.ts. */
-  games: { look: GamesLook };
+  /** The games themselves are not part of the layout: see services/games.ts. showTitle: the line "Free games" at the top, not used by the "spotlight" look. */
+  games: { look: GamesLook; showTitle: boolean };
   /** The episodes are not part of the layout: see services/airing.ts. showTitle: the line "Airing" at the top. countries and formats: those shown, in the order of AIRING_COUNTRIES and AIRING_FORMATS; none shows nothing. */
   airing: {
     look: AiringLook;

@@ -139,6 +139,13 @@ export function ContentSection({ card, text }: Props) {
             options={GAMES_LOOKS}
             onChange={(look) => setData(card.id, { look })}
           />
+          {card.data.look !== "spotlight" && (
+            <Checkbox
+              label="Show title"
+              checked={card.data.showTitle}
+              onChange={(showTitle) => setData(card.id, { showTitle })}
+            />
+          )}
           {/* Required by GamerPower to use its data. */}
           <Credit href="https://www.gamerpower.com/">
             Giveaways by GamerPower.com
