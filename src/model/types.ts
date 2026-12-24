@@ -179,6 +179,8 @@ export interface Border {
   edges: BorderEdges;
   /** How far the frame pushes the content in: percent of its width. Below 100, large corners can reach over the content. */
   inset: number;
+  /** How far out of the card the frame starts, px. The card's cuts cut it off. */
+  outset: number;
   /** Hidden, it is drawn nowhere and takes no room. */
   visible: boolean;
 }
@@ -498,11 +500,18 @@ export interface Lock {
 }
 
 /** x, y, w, h: px from the frame's top left corner. */
+/** Words along the top of a card, "" for none: a title on a tab, and smaller ones at the other end. They are the card's own, not its component's. Stickers and slanted marquees have no top edge to show them on. */
+export interface Label {
+  title: string;
+  tag: string;
+}
+
 interface CardBase extends Rect {
   id: string;
   /** Id of the component this card follows. `style` is still the whole look: the component's, except for the parts changed on this card. */
   component: string | null;
   style: Style;
+  label: Label;
 }
 export type CardOf<T extends CardType> = CardBase & {
   type: T;

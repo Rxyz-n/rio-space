@@ -106,6 +106,15 @@ describe("petMap", () => {
     expect(bed.y).toBe(820 - 12);
   });
 
+  it("stands the bed lower when it is at the top and the card has a label", () => {
+    const style = createCard("pet", { x: 0, y: 0, w: 0, h: 0 }).style;
+    const text = { ...style.text, valign: "start" as const };
+    const plain = card("pet", [100, 500, 240, 300], { text }, "pet");
+    const labeled = { ...plain, label: { title: "RIO", tag: "" } };
+    const y = (c: Card) => mapOf([c]).bed.y;
+    expect(y(labeled) - y(plain)).toBe(32);
+  });
+
   it("has room only where no card is behind", () => {
     const map = mapOf([
       bedAt([0, 700, 240, 120]),

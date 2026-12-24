@@ -1,7 +1,7 @@
 import { clamp, without } from "@/utils";
 import { topPieces } from "@/utils/cut";
 import { slantedBand } from "@/utils/slant";
-import { borderRoom } from "@/utils/style";
+import { borderRoom, labelRoom } from "@/utils/style";
 import { BED_FRONT } from "./pet-frames";
 import type { Align, Card, Size } from "./types";
 
@@ -81,7 +81,10 @@ export function petMap(
 
   const { padding, borders, text } = pet.style;
   const room = borderRoom(borders).map((b, i) => b + padding[i]);
-  const [top, right] = [pet.y + room[0], pet.x + pet.w - room[1]];
+  const [top, right] = [
+    pet.y + room[0] + labelRoom(pet),
+    pet.x + pet.w - room[1],
+  ];
   const [bottom, left] = [pet.y + pet.h - room[2], pet.x + room[3]];
   const wide = BED_FRONT[0].length * cell;
   const high = (BED_FRONT.length + 4) * cell;

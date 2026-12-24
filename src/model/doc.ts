@@ -237,6 +237,7 @@ function cleanBorder(raw: unknown): Border {
     corner: num(border.corner, def.corner, 1, 50),
     edges: oneOf(border.edges, BORDER_EDGES, def.edges),
     inset: percent(border.inset, def.inset),
+    outset: num(border.outset, def.outset, 0, 100),
     visible: border.visible !== false,
   };
 }
@@ -673,6 +674,7 @@ function cleanCard(raw: unknown, components: Component[]): Card | null {
     return null;
   const component = components.find((c) => c.id === r.component);
   const style = cleanStyle(r.style);
+  const label = obj(r.label);
   // Written by toSaved.
   const own = list(r.own);
   return {
@@ -687,6 +689,7 @@ function cleanCard(raw: unknown, components: Component[]): Card | null {
           PARTS.filter((p) => own.includes(p)),
         )
       : style,
+    label: { title: str(label.title), tag: str(label.tag) },
     data: cleanData(r.data, type),
   } as Card;
 }

@@ -16,6 +16,7 @@ import {
   fillsCss,
   frameCss,
   insideBorder,
+  labelRoom,
   patternCss,
   tintCss,
 } from "./style";
@@ -32,6 +33,16 @@ const image: Fill = {
   scale: 100,
   contrast: 100,
 };
+
+describe("labelRoom", () => {
+  it("grows with the text, and is nothing without words", () => {
+    const text = { ...DEFAULT_STYLE.text, size: 150 };
+    const style = { ...DEFAULT_STYLE, text };
+    expect(labelRoom({ style, label: { title: "A", tag: "" } })).toBe(48);
+    expect(labelRoom({ style, label: { title: "", tag: "A" } })).toBe(48);
+    expect(labelRoom({ style, label: { title: "", tag: "" } })).toBe(0);
+  });
+});
 
 describe("fillsCss", () => {
   it("puts the top fill first, with its opacity in its colors", () => {

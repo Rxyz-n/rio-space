@@ -29,6 +29,7 @@ import type {
   Component,
   Doc,
   Frame,
+  Label,
   Palette,
   Rect,
   Site,
@@ -285,6 +286,9 @@ export const linkCard = (id: string, { id: component, style }: Component) =>
 
 /** The card stops following its component, see `detached`. */
 export const unlinkCard = (id: string) => editCard(id, detached);
+
+export const setLabel = (id: string, patch: Partial<Label>) =>
+  editCard(id, (c) => ({ ...c, label: { ...c.label, ...patch } }));
 
 export const setData = <T extends CardType>(
   id: string,

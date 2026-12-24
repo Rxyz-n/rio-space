@@ -109,13 +109,22 @@ export function BorderItem({
               value={border.inset}
               onChange={(inset) => onChange({ ...border, inset }, "inset")}
             />
-            <ColorField
-              label="Tint: a color for the image, which keeps its whites; clear it for Auto"
-              value={border.tint || border.color}
-              auto={!border.tint}
-              onAuto={() => onChange({ ...border, tint: "" })}
-              onChange={(tint) => onChange({ ...border, tint }, "tint")}
+            <NumberField
+              tag="Outset"
+              label="Outset: how far out of the card the image starts, in px"
+              max={100}
+              value={border.outset}
+              onChange={(outset) => onChange({ ...border, outset }, "outset")}
             />
+            <div class="col-span-2 flex">
+              <ColorField
+                label="Tint: a color for the image, which keeps its whites; clear it for Auto"
+                value={border.tint || border.color}
+                auto={!border.tint}
+                onAuto={() => onChange({ ...border, tint: "" })}
+                onChange={(tint) => onChange({ ...border, tint }, "tint")}
+              />
+            </div>
           </>
         ) : (
           <Select

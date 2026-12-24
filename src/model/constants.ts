@@ -33,6 +33,7 @@ import type {
   IconChoice,
   ImageFill,
   ImageFit,
+  Label,
   LedEffect,
   LogoColor,
   MarqueeDirection,
@@ -568,6 +569,10 @@ export const SHADOW_TYPES: Record<Shadow["type"], string> = {
   bevel: "Bevel",
 };
 
+/** What a label starts with when it is added; cards have none until then. */
+export const DEFAULT_LABEL: Label = { title: "✿ QUEST LOG", tag: "DAILY" };
+export const NO_LABEL: Label = { title: "", tag: "" };
+
 /** A new shadow. */
 export const DEFAULT_SHADOW: CastShadow = {
   type: "drop",
@@ -608,6 +613,7 @@ export const DEFAULT_BORDER: Border = {
   corner: 30,
   edges: "stretch",
   inset: 100,
+  outset: 0,
   visible: true,
 };
 
@@ -791,6 +797,87 @@ export const BUILT_IN: Component[] = [
       padding: [24, 24, 24, 24],
       // Blue is too light on it.
       text: { ...DEFAULT_STYLE.text, color: DARK, accent: DARK },
+    },
+  },
+  {
+    id: "hud-panel",
+    name: "HUD panel",
+    // A panel of a game's screen: two cut corners, lines across like an old screen, and light brackets in the other two corners.
+    style: {
+      ...DEFAULT_STYLE,
+      fills: [
+        solid("#26112f", 92),
+        {
+          type: "pattern",
+          pattern: "scan",
+          color: LIGHT,
+          scale: 100,
+          opacity: 5,
+          visible: true,
+        },
+      ],
+      borders: [
+        { ...DEFAULT_BORDER, width: 2, color: "#ff7faf" },
+        // At this width a unit of the picture is 1 px, so its brackets fit the cuts below.
+        {
+          ...DEFAULT_BORDER,
+          look: "image",
+          width: 45,
+          image: "hud",
+          corner: 15,
+          inset: 0,
+        },
+      ],
+      cuts: [
+        { type: "corner", corner: "topLeft", size: 22 },
+        { type: "corner", corner: "bottomRight", size: 22 },
+      ],
+      shadows: [
+        { ...DEFAULT_SHADOW, y: 6, blur: 14, color: "#3a1030", opacity: 50 },
+      ],
+      padding: [20, 20, 20, 20],
+      text: {
+        ...DEFAULT_STYLE.text,
+        font: "Chakra Petch",
+        weight: 600,
+        color: "#ffe9f3",
+        accent: "#ff7faf",
+      },
+    },
+  },
+  {
+    id: "led-sign",
+    name: "LED sign",
+    // A dark screen in a thick frame, with a thin bright line around it, hanging from two straps.
+    style: {
+      ...DEFAULT_STYLE,
+      fills: [solid("#1c0a24")],
+      borders: [
+        // At this width a unit of the picture is 1 px. The straps end behind the frame.
+        {
+          ...DEFAULT_BORDER,
+          look: "image",
+          width: 60,
+          image: "straps",
+          corner: 20,
+          inset: 0,
+          outset: 22,
+        },
+        { ...DEFAULT_BORDER, width: 10, color: "#4a2340" },
+        { ...DEFAULT_BORDER, width: 2, color: "#ff7faf" },
+      ],
+      radius: [10, 10, 10, 10],
+      shadows: [
+        { ...DEFAULT_SHADOW, y: 6, blur: 14, color: "#3a1030", opacity: 50 },
+      ],
+      padding: [6, 6, 6, 6],
+      text: {
+        ...DEFAULT_STYLE.text,
+        font: "Chakra Petch",
+        weight: 600,
+        color: "#ffe9f3",
+        accent: "#ff7faf",
+      },
     },
   },
 ];

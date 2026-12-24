@@ -1,4 +1,5 @@
 import { CardContent } from "@/components/cards/card-content";
+import { CardLabel } from "@/components/cards/card-label";
 import { Sticker } from "@/components/cards/sticker";
 import { CARD_NAMES } from "@/model/constants";
 import type {
@@ -12,7 +13,7 @@ import type {
 import { clsx } from "@/utils";
 import { cutPath, sidePath } from "@/utils/cut";
 import { clipToBand, slantedBand } from "@/utils/slant";
-import { borderRoom, cardCss, px } from "@/utils/style";
+import { borderRoom, cardCss, labelRoom, px } from "@/utils/style";
 import { BorderGlow, BorderLayer } from "./border-layer";
 import { EffectLayer } from "./effect-layer";
 import { Fills } from "./fills";
@@ -80,6 +81,9 @@ export function CardSlot({
         h: rect.h,
       }
     : undefined;
+  const room = borderRoom(borders);
+  // A slanted band has no edge for it to follow.
+  const label = band ? 0 : labelRoom(card);
   const layer = (border: Border): Bordered => ({ border, radius, opacity });
   // Shadows inside the card follow its outline, cut or not.
   const shape = path || cutPath(cuts, radius, rect.w, rect.h);
@@ -166,6 +170,9 @@ export function CardSlot({
             {card.style.blur > 0 && (
               <div class="pointer-events-none absolute inset-0 rounded-[inherit] border border-solid border-current/(--soft)" />
             )}
+            {label > 0 && (
+              <CardLabel card={card} rect={rect} room={room} height={label} />
+            )}
             <div
               class={clsx(
                 "absolute inset-0",
@@ -175,9 +182,7 @@ export function CardSlot({
               )}
               // Inside the borders, while the fills also go under them.
               style={{
-                inset: borderRoom(borders)
-                  .map((n) => `${n}px`)
-                  .join(" "),
+                inset: room.map((n, i) => `${i ? n : n + label}px`).join(" "),
               }}
               inert={editing}
             >

@@ -3,6 +3,7 @@ import { sortStops } from "@/model/gradient";
 import type {
   Border,
   Bordered,
+  Card,
   Fill,
   Four,
   Rect,
@@ -178,6 +179,10 @@ export function borderRoom(borders: Border[]): Four {
   }
   return room;
 }
+
+/** How tall a card's label is, px. What the card shows starts below it. */
+export const labelRoom = ({ label, style }: Pick<Card, "label" | "style">) =>
+  label.title || label.tag ? Math.round((32 * style.text.size) / 100) : 0;
 
 /** The room left inside borders. */
 export function insideBorder({ W, H }: Size, borders: Border[]): Size {

@@ -14,7 +14,10 @@ export function ImageBorder({ card, asDrawn }: Props) {
   const shown = { ...card, border };
   const tint = tintCss(shown, url);
   return (
-    <>
+    <div
+      class="pointer-events-none absolute"
+      style={{ inset: `${-border.outset}px` }}
+    >
       <div
         class="pointer-events-none absolute inset-0"
         style={frameCss(shown, url)}
@@ -22,6 +25,6 @@ export function ImageBorder({ card, asDrawn }: Props) {
       {tint && (
         <div class="pointer-events-none absolute inset-0" style={tint} />
       )}
-    </>
+    </div>
   );
 }

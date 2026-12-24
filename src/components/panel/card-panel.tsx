@@ -5,13 +5,26 @@ import { Icon } from "@/components/ui/icon";
 import { NumberField } from "@/components/ui/number-field";
 import { Section } from "@/components/ui/section";
 import { Separator } from "@/components/ui/separator";
+import { TextField } from "@/components/ui/text-field";
 import type { Part } from "@/model/component";
 import { ownParts, TEXT_PARTS } from "@/model/component";
-import { CARD_NAMES, MAX_ROTATE } from "@/model/constants";
+import {
+  CARD_NAMES,
+  DEFAULT_LABEL,
+  MAX_ROTATE,
+  NO_LABEL,
+} from "@/model/constants";
 import { lockOf } from "@/model/lock";
 import { withPalette } from "@/model/palette";
 import type { Card, Doc, Style } from "@/model/types";
-import { resetCard, setData, setStyle, setText } from "@/store/actions";
+import {
+  resetCard,
+  setData,
+  setLabel,
+  setStyle,
+  setText,
+} from "@/store/actions";
+import { AddDelete } from "./add-delete";
 import { ComponentSection } from "./component-section";
 import { ContentSection } from "./content-section";
 import { CutsSection } from "./cuts-section";
@@ -62,6 +75,7 @@ export function CardPanel({ doc, card, locking, onLock, onMark }: Props) {
   const own = component ? ownParts(card.style, component.style) : [];
   const { fills, text, borders, radius, cuts, padding, shadows, ...style } =
     card.style;
+  const hasLabel = !!(card.label.title || card.label.tag);
   /** A sticker is drawn without the card's box: nothing that goes on the box or inside it shows. */
   const box = card.type !== "sticker";
   /** The text style as the card shows it, with its Auto colors taken from the page. */
@@ -88,6 +102,42 @@ export function CardPanel({ doc, card, locking, onLock, onMark }: Props) {
 
       <ContentSection card={card} text={shown} />
       <Separator />
+
+      {box && (
+        <>
+          <Section
+            title="Card label"
+            action={
+              <AddDelete
+                name="card label"
+                present={hasLabel}
+                onAdd={() => setLabel(card.id, DEFAULT_LABEL)}
+                onDelete={() => setLabel(card.id, NO_LABEL)}
+              />
+            }
+          >
+            {hasLabel && (
+              <div class="grid gap-2">
+                <TextField
+                  tag="Title"
+                  label="Title, on a tab along the top of the card"
+                  value={card.label.title}
+                  placeholder={DEFAULT_LABEL.title}
+                  onChange={(title) => setLabel(card.id, { title })}
+                />
+                <TextField
+                  tag="Tag"
+                  label="Tag: a few words at the other end, hidden when the card is too narrow"
+                  value={card.label.tag}
+                  placeholder={DEFAULT_LABEL.tag}
+                  onChange={(tag) => setLabel(card.id, { tag })}
+                />
+              </div>
+            )}
+          </Section>
+          <Separator />
+        </>
+      )}
 
       <PositionSection
         card={card}
