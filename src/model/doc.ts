@@ -35,6 +35,7 @@ import {
   GAMES_LOOKS,
   GRADIENT_SHAPES,
   GREETING_LOOKS,
+  HABITS_LOOKS,
   IMAGE_FITS,
   isBuiltIn,
   LED_EFFECTS,
@@ -84,6 +85,7 @@ import type {
   Fill,
   Four,
   Frame,
+  Habit,
   IconChoice,
   ImageFill,
   Lock,
@@ -401,6 +403,19 @@ const cleanItems = (raw: unknown): ProgressItem[] =>
     };
   });
 
+const cleanHabits = (raw: unknown): Habit[] =>
+  (Array.isArray(raw) ? raw : []).flatMap((item) => {
+    const { id, title, days } = obj(item);
+    if (typeof title !== "string" || !title.trim()) return [];
+    return {
+      id: isId(id) ? id : newId(),
+      title,
+      days: [
+        ...new Set((Array.isArray(days) ? days : []).filter(isDay)),
+      ].sort(),
+    };
+  });
+
 function cleanPhrases(
   raw: unknown,
   fallback: MarqueePhrase[],
@@ -486,6 +501,7 @@ const CHOICES: {
   shortcut: { look: SHORTCUT_LOOKS, color: LOGO_COLORS },
   todo: { filter: TODO_FILTERS },
   progress: { look: PROGRESS_LOOKS },
+  habits: { look: HABITS_LOOKS },
   games: { look: GAMES_LOOKS },
   airing: { look: AIRING_LOOKS, fans: AIRING_FANS },
   focus: { look: FOCUS_LOOKS },
@@ -530,6 +546,7 @@ function cleanData(raw: unknown, type: CardType): object {
   if (type === "shortcut") return { ...data, sites: cleanSites(src.sites) };
   if (type === "todo") return { ...data, tasks: cleanTasks(src.tasks) };
   if (type === "progress") return { ...data, items: cleanItems(src.items) };
+  if (type === "habits") return { ...data, habits: cleanHabits(src.habits) };
   if (type === "focus") {
     const { work, rest, longRest, rounds } = DEFAULT_DATA.focus;
     return {

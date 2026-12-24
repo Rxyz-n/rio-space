@@ -51,7 +51,14 @@ export const ScrollList = ({
   </ul>
 );
 
-// The rest is shared by the widgets whose list is edited right on the card: To-do and Progress.
+// The rest is shared by the widgets whose list is edited right on the card: To-do, Progress and Habits.
+
+/** A title that is edited when pressed. */
+export const TITLE_BUTTON =
+  "rounded-sm border-0 bg-transparent p-0 [text-align:inherit] [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-current";
+/** A DeleteButton that takes no room until shown, so that the title can be longer. It cancels the gap of 0.3em beside it. */
+export const NO_ROOM =
+  "-ml-[0.3em] w-0 overflow-hidden group-hover:ml-0 group-hover:w-[1.35em] focus-visible:ml-0 focus-visible:w-[1.35em]";
 
 interface AddBoxProps {
   label: string;

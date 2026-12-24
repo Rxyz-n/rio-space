@@ -28,6 +28,7 @@ const ABOUT: Record<
   note: { icon: "note", text: "Quick thoughts, saved as you type" },
   todo: { icon: "todo", text: "A checklist of tasks" },
   progress: { icon: "progress", text: "What you watch, read or play" },
+  habits: { icon: "sprout", text: "What you do every day" },
   games: { icon: "gamepad", text: "Giveaways ending soon" },
   airing: { icon: "tv", text: "New anime episodes this week" },
   focus: { icon: "timer", text: "Rounds of work and breaks" },

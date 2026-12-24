@@ -8,6 +8,7 @@ import { CpuRam } from "./cpu-ram";
 import { Focus } from "./focus";
 import { Games } from "./games";
 import { Greeting } from "./greeting";
+import { Habits } from "./habits";
 import { LedBoard } from "./led-board";
 import { Marquee } from "./marquee";
 import { Note } from "./note";
@@ -46,6 +47,8 @@ export function CardContent({ card, onEdit }: Props) {
       return <Todo card={card} />;
     case "progress":
       return <Progress card={card} />;
+    case "habits":
+      return <Habits card={card} />;
     case "games":
       return <Games card={card} />;
     case "airing":

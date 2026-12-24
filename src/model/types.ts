@@ -294,6 +294,16 @@ export interface ProgressItem {
   total: number;
 }
 
+/** The last days of every habit in a row, a plant for each, or one habit's weeks. */
+export type HabitsLook = "chain" | "garden" | "grid";
+/** Something to do every day. */
+export interface Habit {
+  id: string;
+  title: string;
+  /** The days it was done, YYYY-MM-DD, earliest first and none twice. */
+  days: string[];
+}
+
 /** A small picture beside each game, bigger pictures in a grid, or one game at a time. */
 export type GamesLook = "list" | "covers" | "spotlight";
 
@@ -375,6 +385,13 @@ export interface CardData {
   progress: {
     look: ProgressLook;
     items: ProgressItem[];
+    current: string;
+    showTitle: boolean;
+  };
+  /** habits: in the order they were added. current: id of the one the "grid" look shows, "" until one is chosen. showTitle: the line "Habits" at the top. */
+  habits: {
+    look: HabitsLook;
+    habits: Habit[];
     current: string;
     showTitle: boolean;
   };

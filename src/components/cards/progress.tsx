@@ -17,7 +17,9 @@ import {
   AddBox,
   DeleteButton,
   ItemEditor,
+  NO_ROOM,
   ScrollList,
+  TITLE_BUTTON,
   TitleRow,
 } from "./list-parts";
 import { Message } from "./message";
@@ -25,13 +27,8 @@ import { ONE_LINE, POSITIVE, SECONDARY, TRIMMED } from "./styles";
 
 /** With more episodes than this, blocks would be too thin to count: a bar is shown instead. */
 const MAX_BLOCKS = 30;
-const TITLE_BUTTON =
-  "rounded-sm border-0 bg-transparent p-0 [text-align:inherit] [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-current";
 /** Title of a finished item, as in the To-do widget. */
 const DONE = "line-through opacity-50";
-/** A DeleteButton that takes no room until shown, so that the title can be longer. It cancels the gap of 0.3em beside it. */
-const NO_ROOM =
-  "-ml-[0.3em] w-0 overflow-hidden group-hover:ml-0 group-hover:w-[1.35em] focus-visible:ml-0 focus-visible:w-[1.35em]";
 
 /** What can be done to an item. */
 interface Actions {

@@ -13,6 +13,7 @@ import {
   FOCUS_LOOKS,
   GAMES_LOOKS,
   GREETING_LOOKS,
+  HABITS_LOOKS,
   PROGRESS_LOOKS,
   SEARCH_PLACEHOLDER,
   WEATHER_LOOKS,
@@ -122,6 +123,21 @@ export function ContentSection({ card, text }: Props) {
             label="Look"
             value={card.data.look}
             options={PROGRESS_LOOKS}
+            onChange={(look) => setData(card.id, { look })}
+          />
+          <Checkbox
+            label="Show title"
+            checked={card.data.showTitle}
+            onChange={(showTitle) => setData(card.id, { showTitle })}
+          />
+        </div>
+      )}
+      {card.type === "habits" && (
+        <div class="grid gap-2">
+          <Select
+            label="Look"
+            value={card.data.look}
+            options={HABITS_LOOKS}
             onChange={(look) => setData(card.id, { look })}
           />
           <Checkbox

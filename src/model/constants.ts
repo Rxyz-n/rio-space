@@ -29,6 +29,7 @@ import type {
   GamesLook,
   Gradient,
   GreetingLook,
+  HabitsLook,
   IconChoice,
   ImageFill,
   ImageFit,
@@ -80,6 +81,7 @@ export const WIDGET_NAMES: Record<Exclude<CardType, "empty">, string> = {
   note: "Note",
   todo: "To-do",
   progress: "Progress",
+  habits: "Habits",
   games: "Free games",
   airing: "Airing",
   focus: "Focus timer",
@@ -248,6 +250,12 @@ export const PROGRESS_LOOKS: Record<ProgressLook, string> = {
   next: "Up next",
 };
 
+export const HABITS_LOOKS: Record<HabitsLook, string> = {
+  chain: "Chain",
+  garden: "Garden",
+  grid: "Grid",
+};
+
 export const AIRING_LOOKS: Record<AiringLook, string> = {
   covers: "Covers",
   week: "Week",
@@ -413,6 +421,7 @@ export const DEFAULT_DATA: CardData = {
   note: { html: "" },
   todo: { tasks: [], filter: "all", showTitle: true },
   progress: { look: "episodes", items: [], current: "", showTitle: true },
+  habits: { look: "chain", habits: [], current: "", showTitle: true },
   games: { look: "list", showTitle: true },
   airing: {
     look: "covers",
@@ -476,6 +485,7 @@ export const DEFAULT_SIZE: Record<CardType, Pick<Rect, "w" | "h">> = {
   note: { w: 366, h: 252 },
   todo: { w: 240, h: 252 },
   progress: { w: 240, h: 252 },
+  habits: { w: 240, h: 252 },
   games: { w: 240, h: 252 },
   airing: { w: 366, h: 252 },
   focus: { w: 240, h: 252 },
@@ -769,6 +779,7 @@ export const WIDGET_STYLE: Partial<Record<CardType, Partial<Style>>> = {
   note: { text: placed("start") },
   todo: { text: placed("start"), gapX: 6, gapY: 8 },
   progress: { text: placed("start") },
+  habits: { text: placed("start") },
   games: { text: placed("start") },
   airing: { text: placed("start") },
   weather: { text: placed("start") },

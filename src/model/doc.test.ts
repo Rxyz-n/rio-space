@@ -536,6 +536,54 @@ describe("parseDoc", () => {
     });
   });
 
+  it("habits: repairs habits and their days, and drops the ones without a title", () => {
+    const doc = parseDoc({
+      version: 5,
+      cards: [
+        {
+          type: "habits",
+          data: {
+            look: "garden",
+            habits: [
+              {
+                id: "h1",
+                title: "Run",
+                days: [
+                  "2026-12-24",
+                  "2026-12-23",
+                  "2026-12-24",
+                  "2026-02-30",
+                  5,
+                ],
+              },
+              { id: "h2", title: "Read", days: "x" },
+              { title: " " },
+              null,
+            ],
+            current: "h2",
+            showTitle: false,
+          },
+        },
+        { type: "habits", data: { look: "rows", habits: "x", current: 5 } },
+      ],
+    })!;
+    expect(doc.cards[0].data).toEqual({
+      look: "garden",
+      habits: [
+        { id: "h1", title: "Run", days: ["2026-12-23", "2026-12-24"] },
+        { id: "h2", title: "Read", days: [] },
+      ],
+      current: "h2",
+      showTitle: false,
+    });
+    expect(doc.cards[1].data).toEqual({
+      look: "chain",
+      habits: [],
+      current: "",
+      showTitle: true,
+    });
+  });
+
   it("games: keeps a known look and the title", () => {
     const doc = parseDoc({
       version: 5,
