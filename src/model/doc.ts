@@ -647,12 +647,18 @@ export const lookImageIds = (doc: Doc): string[] => {
   ].filter(Boolean);
 };
 
-/** Ids of the frames around cards and the window, which have to be drawn together with what they go around. */
-export const frameIds = (doc: Doc): string[] =>
-  [doc.frame, ...doc.cards.map((c) => c.style)]
-    .flatMap((s) => s.borders)
-    .filter((b) => b.look === "image" && b.visible && b.image)
-    .map((b) => b.image);
+/** The pictures of frames around cards and the window, which have to be drawn together with what they go around. `radius`: null for the window, which has none. */
+export const shownFrames = (
+  doc: Doc,
+): { border: Border; radius: Four | null }[] =>
+  [
+    { borders: doc.frame.borders, radius: null },
+    ...doc.cards.map((c) => c.style),
+  ].flatMap(({ borders, radius }) =>
+    borders
+      .filter((b) => b.look === "image" && b.visible && b.image)
+      .map((border) => ({ border, radius })),
+  );
 
 /** Ids of the images that show in these fills. */
 export const shownImageIds = (fills: Fill[]): string[] =>

@@ -1,7 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300">
 <title>Waves</title>
-<path d="M18 300V18H282V300" fill="none" stroke="#1f3f66" stroke-width="3"/>
-<path d="M25 300V25H275V300" fill="none" stroke="#1f3f66" stroke-width="1"/>
+<clipPath id="r">
+<rect x="0" y="0" width="300" height="300"/>
+</clipPath>
+<g clip-path="url(#r)">
+<rect x="18" y="18" width="264" height="264" fill="none" stroke="#1f3f66" stroke-width="3"/>
+<rect x="25" y="25" width="250" height="250" fill="none" stroke="#1f3f66" stroke-width="1"/>
 <circle cx="262" cy="38" r="27" fill="#cf3a2b"/>
 <g transform="translate(246 58) rotate(0) scale(0.9)">
 <path d="M-34 12H30A10 10 0 0 0 30-8A13 13 0 0 0 10-17A17 17 0 0 0-20-12A12 12 0 0 0-34 12Z" fill="#f6efe0" stroke="#1f3f66" stroke-width="2.6"/>
@@ -175,5 +179,6 @@
 <circle cx="268" cy="214" r="3"/>
 <circle cx="254" cy="216" r="2.4"/>
 <circle cx="284" cy="212" r="2.2"/>
+</g>
 </g>
 </svg>

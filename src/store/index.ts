@@ -1,8 +1,8 @@
 import {
-  frameIds,
   imageIds,
   lookImageIds,
   parseDoc,
+  shownFrames,
   shownImageIds,
   toSaved,
 } from "@/model/doc";
@@ -11,7 +11,9 @@ import { cleanName, FIRST_PAGE, parsePages } from "@/model/pages";
 import { blankPage } from "@/model/templates";
 import type { Doc, Page } from "@/model/types";
 import {
+  decodeFrame,
   decodeImages,
+  framePicture,
   preload,
   removeUnused,
   shareImages,
@@ -107,7 +109,11 @@ const rememberBackground = () =>
 /** Gets a page's images ready. Frames are also decoded, or they would appear just after their cards. */
 async function loadImages(layout: Doc) {
   await preload(lookImageIds(layout));
-  await decodeImages(frameIds(layout));
+  await Promise.allSettled(
+    shownFrames(layout).map(({ border, radius }) =>
+      decodeFrame(framePicture(border, radius).url),
+    ),
+  );
 }
 
 /** Deletes images no page uses. If a page or the list of pages can't be read, keeps every image. */

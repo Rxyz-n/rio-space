@@ -1,5 +1,7 @@
 import type { Size } from "@/model/pictures";
+import type { Border, Four } from "@/model/types";
 import { newId } from "@/utils";
+import { roundFrame } from "@/utils/frame";
 
 // Images live in IndexedDB and the layout only keeps their ids, so typing one character in a note doesn't rewrite the images.
 
@@ -71,18 +73,13 @@ const FRAMES = import.meta.glob<string>("../assets/border-images/*.svg", {
   import: "default",
 });
 
-/** Addresses of the images loaded so far: blob: URLs, and the files that come with the app. */
-const urls = new Map(
-  Object.entries(FRAMES).map(([path, url]) => [
-    path.slice(path.lastIndexOf("/") + 1, -".svg".length),
-    url,
-  ]),
-);
+/** Addresses of the images loaded so far, as blob: URLs. */
+const urls = new Map<string, string>();
 
 /** Address of an image; '' until it has loaded. */
 export const imageUrl = (id: string) => urls.get(id) ?? "";
 
-/** The text of the SVG images loaded so far, whose colors a sticker can change. */
+/** The text of the SVG images loaded so far, whose colors a sticker can change and whose corners a border rounds. */
 const texts = new Map<string, string>();
 
 /** Text of an SVG image, once it has loaded; '' for other images. */
@@ -97,7 +94,10 @@ async function keep(id: string, blob: Blob) {
 export async function loadImage(id: string) {
   if (urls.has(id)) return;
   try {
-    const blob = await run<Blob | undefined>("readonly", (s) => s.get(id));
+    const frame = FRAMES[`../assets/border-images/${id}.svg`];
+    const blob = frame
+      ? await (await fetch(frame)).blob()
+      : await run<Blob | undefined>("readonly", (s) => s.get(id));
     if (blob) await keep(id, blob);
   } catch (err) {
     console.error("Couldn't read the image", err);
@@ -106,6 +106,24 @@ export async function loadImage(id: string) {
 
 /** Loads images before the page renders, so the background doesn't appear late. */
 export const preload = (ids: string[]) => Promise.all(ids.map(loadImage));
+
+/** The picture of a frame to show for a border, and the border to draw it with. `radius`: rounds the frame's lines like the card; null leaves them as they are in the file. `url`: '' until the image has loaded. */
+export function framePicture(border: Border, radius: Four | null) {
+  const round = radius && roundFrame(svgText(border.image), border, radius);
+  return round
+    ? {
+        url: `data:image/svg+xml,${encodeURIComponent(round.svg)}`,
+        border: round.border,
+      }
+    : { url: imageUrl(border.image), border };
+}
+
+/** Resolves once the picture of a frame can be drawn at once. */
+export async function decodeFrame(url: string) {
+  const img = new Image();
+  img.src = url;
+  await img.decode();
+}
 
 const decoded = new Set<string>();
 

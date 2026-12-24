@@ -4,7 +4,9 @@ import { blankPage, createCard } from "@/model/templates";
 
 vi.mock("@/services/images", () => ({
   preload: async () => {},
+  decodeFrame: async () => {},
   decodeImages: async () => {},
+  framePicture: () => ({ url: "" }),
   removeUnused: async () => {},
   shareImages: () => {},
 }));

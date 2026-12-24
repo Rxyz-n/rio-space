@@ -23,7 +23,7 @@ import {
   newPicture,
   solid,
 } from "./constants";
-import { frameIds, imageIds, lookImageIds, parseDoc, toSaved } from "./doc";
+import { imageIds, lookImageIds, parseDoc, shownFrames, toSaved } from "./doc";
 import { blankPage, createCard } from "./templates";
 import type { CardOf, CardType, Doc } from "./types";
 
@@ -944,7 +944,7 @@ describe("parseDoc", () => {
     })!;
     expect(imageIds(doc).sort()).toEqual(["b1", "b2"]);
     // Neither shows around a card.
-    expect(frameIds(doc)).toEqual([]);
+    expect(shownFrames(doc)).toEqual([]);
   });
 
   it("reads the frame's borders like a card's, and waits for their images", () => {
@@ -961,7 +961,10 @@ describe("parseDoc", () => {
       image: "w1",
     });
     expect(imageIds(doc)).toEqual(["w1", "w2"]);
-    expect(frameIds(doc)).toEqual(["w1", "w2"]);
+    expect(shownFrames(doc).map((f) => [f.border.image, f.radius])).toEqual([
+      ["w1", null],
+      ["w2", null],
+    ]);
   });
 
   it("fill image: bad id, fit or position falls back to a valid value", () => {

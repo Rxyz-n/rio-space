@@ -9,7 +9,9 @@ import type { Doc } from "@/model/types";
 const removeUnused = vi.hoisted(() => vi.fn(async (_used: string[]) => {}));
 vi.mock("@/services/images", () => ({
   preload: async () => {},
+  decodeFrame: async () => {},
   decodeImages: async () => {},
+  framePicture: () => ({ url: "" }),
   removeUnused,
   shareImages: (clean: () => Promise<void>) => clean(),
 }));

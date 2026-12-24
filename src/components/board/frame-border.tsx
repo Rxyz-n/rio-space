@@ -1,5 +1,6 @@
 import type { Border, Bordered } from "@/model/types";
 import { BorderGlow, BorderLayer } from "./border-layer";
+import { ImageBorder } from "./image-border";
 
 interface Props {
   borders: Border[];
@@ -22,9 +23,14 @@ export function FrameBorder(props: Props) {
           b.look === "rgb" &&
           b.glow > 0 && <BorderGlow key={`glow-${i}`} card={layer(b)} />,
       )}
-      {borders.map((b, i) => (
-        <BorderLayer key={i} card={layer(b)} />
-      ))}
+      {borders.map((b, i) =>
+        b.look === "image" ? (
+          // The window has no Radius to follow.
+          <ImageBorder key={i} card={layer(b)} asDrawn />
+        ) : (
+          <BorderLayer key={i} card={layer(b)} />
+        ),
+      )}
     </div>
   );
 }
