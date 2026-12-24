@@ -471,7 +471,7 @@ export const DEFAULT_SIZE: Record<CardType, Pick<Rect, "w" | "h">> = {
   clock: { w: 492, h: 252 },
   calendar: { w: 240, h: 252 },
   countdown: { w: 240, h: 156 },
-  weather: { w: 240, h: 156 },
+  weather: { w: 240, h: 252 },
   greeting: { w: 492, h: 120 },
   shortcut: { w: 240, h: 252 },
   note: { w: 366, h: 252 },

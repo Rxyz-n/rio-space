@@ -1,15 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import type { Hour } from "./weather";
+import type { Day, Hour } from "./weather";
 import {
-  compass,
   describeSky,
-  describeWind,
   HOUR,
   parseForecast,
   pickPlace,
   sceneryAt,
   splitCity,
+  sunArc,
   upcoming,
 } from "./weather";
 
@@ -60,8 +59,6 @@ describe("parseForecast", () => {
         temperature_2m: [19.7, null, 18],
         weather_code: [3, 3, 61],
         is_day: [1, 1, 0],
-        wind_speed_10m: [6.3, 7, 8],
-        wind_direction_10m: [75, 80, 90],
       },
       daily: {
         time: [0, 86400],
@@ -79,10 +76,8 @@ describe("parseForecast", () => {
           temp: 19.7,
           code: 3,
           day: true,
-          wind: 6.3,
-          from: 75,
         },
-        { time: 10_800_000, temp: 18, code: 61, day: false, wind: 8, from: 90 },
+        { time: 10_800_000, temp: 18, code: 61, day: false },
       ],
       days: [{ time: 0, high: 21, low: 15, sunrise: 100_000, sunset: 300_000 }],
     });
@@ -101,8 +96,6 @@ describe("upcoming", () => {
       temp: 20 + h,
       code: 0,
       day: h < 2,
-      wind: 0,
-      from: 0,
     }),
   );
   const day = { time: 0, high: 0, low: 0, sunrise: -5 * HOUR };
@@ -146,14 +139,29 @@ it("a landscape has the colors of a low sun, unless clouds hide it", () => {
   expect(sceneryAt("clear", polar, 0)).toBe("clear");
 });
 
-it("names the wind and its direction", () => {
-  expect([0, 5, 14.4, 150].map(describeWind)).toEqual([
-    "Calm",
-    "Light breeze",
-    "Gentle breeze",
-    "Hurricane",
-  ]);
-  expect([0, 45, 200, 350].map(compass)).toEqual(["N", "NE", "S", "N"]);
+describe("sunArc", () => {
+  const day = (n: number, sunrise: number, sunset: number) => ({
+    time: n * 24 * HOUR,
+    high: 0,
+    low: 0,
+    sunrise: (n * 24 + sunrise) * HOUR,
+    sunset: (n * 24 + sunset) * HOUR,
+  });
+  const at = (days: Day[], hour: number) =>
+    sunArc(days, hour * HOUR).map((t) => t / HOUR);
+
+  it("goes from sunrise to sunset, and by night from sunset to sunrise", () => {
+    const days = [day(0, 6, 18), day(1, 6, 18)];
+    expect(at(days, 12)).toEqual([6, 18]);
+    expect(at(days, 20)).toEqual([18, 30]);
+    // The sunset before the first day, the sunrise after the last one.
+    expect(at(days, 2)).toEqual([-6, 6]);
+    expect(at(days, 45)).toEqual([42, 54]);
+  });
+
+  it("is the whole day where the sun doesn't rise or set", () => {
+    expect(at([day(0, 0, 0), day(1, 0, 0)], 30)).toEqual([24, 48]);
+  });
 });
 
 it("names every kind of sky", () => {

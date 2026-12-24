@@ -20,10 +20,6 @@ export interface Hour {
   code: number;
   /** False between sunset and sunrise. */
   day: boolean;
-  /** Wind speed, km/h. */
-  wind: number;
-  /** Where the wind comes from, in degrees clockwise from north. */
-  from: number;
 }
 
 /** Times in ms, temperatures in °C. */
@@ -37,6 +33,7 @@ export interface Day {
 }
 
 export const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
 
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
@@ -88,8 +85,6 @@ export function parseForecast(raw: unknown): {
   const temps = numbers(hourly.temperature_2m);
   const codes = numbers(hourly.weather_code);
   const light = numbers(hourly.is_day);
-  const winds = numbers(hourly.wind_speed_10m);
-  const directions = numbers(hourly.wind_direction_10m);
   const highs = numbers(daily.temperature_2m_max);
   const lows = numbers(daily.temperature_2m_min);
   const sunrises = numbers(daily.sunrise);
@@ -108,8 +103,6 @@ export function parseForecast(raw: unknown): {
         temp: temps[i],
         code: codes[i],
         day: light[i] !== 0,
-        wind: winds[i],
-        from: directions[i],
       }))
       .filter(complete),
     days: numbers(daily.time)
@@ -173,23 +166,22 @@ export function sceneryAt(sky: Sky, days: Day[], now: number): Moment["sky"] {
   return sky;
 }
 
-/** Name of a wind on the Beaufort scale, from its speed in km/h. */
-export function describeWind(speed: number): string {
-  if (speed < 1) return "Calm";
-  if (speed < 12) return "Light breeze";
-  if (speed < 20) return "Gentle breeze";
-  if (speed < 29) return "Moderate breeze";
-  if (speed < 39) return "Fresh breeze";
-  if (speed < 50) return "Strong breeze";
-  if (speed < 89) return "Gale";
-  if (speed < 118) return "Storm";
-  return "Hurricane";
+/** The arc the sun is on: from sunrise to sunset, or by night from sunset to sunrise. From midnight to midnight where it doesn't rise or set. */
+export function sunArc(days: Day[], now: number): [start: number, end: number] {
+  const suns = days
+    .filter((d) => d.sunrise !== d.sunset)
+    .flatMap((d) => [d.sunrise, d.sunset]);
+  // The days before and after these have the sun at about the same hours.
+  const events = [
+    ...suns.slice(0, 2).map((t) => t - DAY),
+    ...suns,
+    ...suns.slice(-2).map((t) => t + DAY),
+  ];
+  const next = events.findIndex((t) => t > now);
+  if (next > 0) return [events[next - 1], events[next]];
+  const midnight = days.findLast((d) => d.time <= now)?.time ?? now;
+  return [midnight, midnight + DAY];
 }
-
-const COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
-/** Where the wind comes from, from its angle in degrees. */
-export const compass = (degrees: number) =>
-  COMPASS[Math.round(degrees / 45) % 8];
 
 /** The sky to draw for a WMO weather code, and its name. */
 export function describeSky(code: number): [sky: Sky, name: string] {
