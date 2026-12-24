@@ -40,7 +40,7 @@ interface Props {
   text: Style["text"];
 }
 
-/** The widget in a card, plus its settings. Calendars have none; nor do notes, which are filled in right on the card. */
+/** The widget in a card, plus its settings. Calendars and pets have none; nor do notes, which are filled in right on the card. */
 export function ContentSection({ card, text }: Props) {
   return (
     <Section

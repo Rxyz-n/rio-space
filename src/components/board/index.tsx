@@ -20,6 +20,7 @@ import { FrameBorder } from "./frame-border";
 import { GapHandle } from "./gap-handle";
 import { Guides } from "./guides";
 import { PaddingHandle } from "./padding-handle";
+import { Pet } from "./pet";
 import { GroupSelection, Selection } from "./selection";
 
 interface Props {
@@ -184,6 +185,25 @@ export function Board({
               }}
             />
           ))}
+          {cards
+            .filter((c) => c.type === "pet")
+            .map((c, i) => (
+              <Pet
+                key={c.id}
+                id={c.id}
+                cards={cards.map((other) => ({
+                  ...other,
+                  ...rect(other),
+                  style: withPalette(other.style, palette),
+                }))}
+                // What can be seen of the page, also by scrolling.
+                size={frame.overflow === "clip" ? { W, H } : area}
+                z={cards.length + 1}
+                editing={editing}
+                // One a page: other beds are empty.
+                hasCat={i === 0}
+              />
+            ))}
           {active && (
             <Selection
               key={`selection-${active.id}`}

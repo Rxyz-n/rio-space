@@ -96,6 +96,7 @@ export const WIDGET_NAMES: Record<Exclude<CardType, "empty">, string> = {
   marquee: "Marquee",
   "led-board": "LED board",
   sticker: "Sticker",
+  pet: "Pixel pet",
 };
 export const CARD_NAMES: Record<CardType, string> = {
   empty: "Card",
@@ -504,6 +505,7 @@ export const DEFAULT_DATA: CardData = {
     colors: {},
     lock: null,
   },
+  pet: {},
 };
 
 /** Size of a new card, in px. Two cards and the default gap are as wide as the widest ones. */
@@ -532,6 +534,7 @@ export const DEFAULT_SIZE: Record<CardType, Pick<Rect, "w" | "h">> = {
   "led-board": { w: 492, h: 120 },
   // As wide for its height as the ribbon bow.
   sticker: { w: 160, h: 120 },
+  pet: { w: 240, h: 120 },
 };
 
 /** Near black and near white: the defaults never use the pure ones. */
@@ -825,6 +828,11 @@ export const WIDGET_STYLE: Partial<Record<CardType, Partial<Style>>> = {
   battery: { text: placed("center") },
   // Up to the edges of the card.
   pictures: { padding: [0, 0, 0, 0] },
+  // The bed stands on the bottom of the card.
+  pet: {
+    padding: [12, 12, 0, 12],
+    text: { ...placed("end"), align: "center" },
+  },
   "led-board": { padding: [10, 10, 10, 10] },
   // A pill, like the browser's own search bar.
   search: {

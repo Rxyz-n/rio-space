@@ -1,6 +1,22 @@
 export const clamp = (n: number, min: number, max: number) =>
   Math.min(max, Math.max(min, n));
 
+/** What is left of the spans, each from-to, once `gaps` are taken out of them. */
+export const without = (
+  spans: [number, number][],
+  gaps: [number, number][],
+): [number, number][] =>
+  gaps.reduce(
+    (left, [from, to]) =>
+      left
+        .flatMap(([a, z]): [number, number][] => [
+          [a, Math.min(z, from)],
+          [Math.max(a, to), z],
+        ])
+        .filter(([a, z]) => z > a),
+    spans,
+  );
+
 /** To 2 decimals, for paths. */
 export const round = (n: number) => Math.round(n * 100) / 100;
 

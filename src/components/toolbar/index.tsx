@@ -44,6 +44,7 @@ const ABOUT: Record<
     text: "Words in dots of light, like a sign",
   },
   sticker: { icon: "sticker", text: "A cute picture, outlined like a cutout" },
+  pet: { icon: "paw", text: "A cat that walks along your cards" },
 };
 
 interface Props {

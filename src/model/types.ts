@@ -483,6 +483,8 @@ export interface CardData {
     colors: Record<string, string>;
     lock: Lock | null;
   };
+  /** The card has the bed of a cat, which walks all over the page. Where the cat is, is not part of the layout: see components/board/pet-life.ts. */
+  pet: Record<string, never>;
 }
 export type CardType = keyof CardData;
 

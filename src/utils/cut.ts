@@ -1,6 +1,6 @@
 import { CORNERS } from "@/model/constants";
 import type { BorderSide, Corner, Cut, Four, Point } from "@/model/types";
-import { round } from "@/utils";
+import { round, without } from "@/utils";
 
 const SIDES: Record<BorderSide, number> = {
   top: 0,
@@ -71,6 +71,12 @@ function outline(cuts: Cut[], radius: Four, w: number, h: number) {
       }
       return `${d}L${at(i, lengths[i] - corners[(i + 1) % 4].size, 0)}`;
     },
+    /** What is left of side i without its corners and dents, as from-to px along it. */
+    straight: (i: number) =>
+      without(
+        [[corners[i].size, lengths[i] - corners[(i + 1) % 4].size]],
+        dents(i).map(({ from, to }) => [from, to]),
+      ),
   };
 }
 
@@ -93,3 +99,7 @@ export function sidePath(
   const i = SIDES[side];
   return `M${o.start(i)}${o.corner(i)}${o.side(i)}${o.corner((i + 1) % 4)}`;
 }
+
+/** The straight pieces of its top edge, as from-to px from the left. */
+export const topPieces = (cuts: Cut[], radius: Four, w: number, h: number) =>
+  outline(cuts, radius, w, h).straight(SIDES.top);

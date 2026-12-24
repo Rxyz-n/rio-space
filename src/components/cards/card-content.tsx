@@ -76,5 +76,8 @@ export function CardContent({ card, onEdit }: Props) {
     case "sticker":
       // Over the whole card, without its box: see CardSlot.
       return null;
+    case "pet":
+      // Over every card, as the cat leaves this one: see Pet in board.
+      return null;
   }
 }
