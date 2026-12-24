@@ -10,7 +10,6 @@ import {
   memoryText,
   ramUsage,
   SPAN,
-  tileColumns,
 } from "./cpu-ram";
 
 const GB = 1024 ** 3;
@@ -86,11 +85,6 @@ it("lastSamples: one place for each period, empty where nothing was measured", (
 it("lastSamples: no gap before a sample that came a little late", () => {
   const samples = [sample(0, 10), sample(5600, 20), sample(7600, 30)];
   expect(lastSamples(samples, "cpu", 5)).toEqual([10, 20, 20, 20, 30]);
-});
-
-it("tileColumns: full rows for common processors", () => {
-  const columns = [4, 8, 12, 16, 24, 32, 64].map(tileColumns);
-  expect(columns).toEqual([4, 4, 6, 8, 12, 11, 16]);
 });
 
 it("memoryBlocks: one for each GB built in, fewer when there is a lot", () => {

@@ -81,10 +81,6 @@ export function lastSamples(
   return values;
 }
 
-/** Columns for tiles in rows of the same length: one row for a few, two for most processors. */
-export const tileColumns = (count: number) =>
-  Math.ceil(count / (count > 48 ? 4 : count > 24 ? 3 : count > 6 ? 2 : 1));
-
 const GB = 1024 ** 3;
 
 /** Blocks for the memory: one for each GB, or for every 2, 4... when there would be too many. The computer reports a little less than what is built in. */

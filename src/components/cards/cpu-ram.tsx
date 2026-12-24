@@ -11,7 +11,6 @@ import {
   memoryBlocks,
   memoryText,
   ramUsage,
-  tileColumns,
 } from "@/model/cpu-ram";
 import type { CardOf, CpuRamLook, CpuRamRow } from "@/model/types";
 import { clamp, clsx } from "@/utils";
@@ -19,410 +18,428 @@ import { ALERT, LED_TRIM, ONE_LINE, SECONDARY, TRIM } from "./styles";
 
 /** Percent from which numbers and drawings take the page's Alert color. */
 const HIGH = 90;
-/** From top to bottom. */
-const ROWS = ["cpu", "ram"] as const;
 
-/** How processor and memory share the card. Side by side in low cards with tiles. */
-const LAYOUTS: Record<CpuRamLook, string> = {
-  graph: "flex-col gap-[6cqh]",
-  cores:
-    "flex-col gap-[max(6px,5cqh)] [@container(height<90px)_and_(width>=150px)]:flex-row [@container(height<90px)_and_(width>=150px)]:gap-[16px]",
-  led: "flex-col gap-[max(6px,5cqh)]",
+/** What the drawing of the processor shows, beside its number. */
+const NOTES: Record<CpuRamLook, (threads: number) => string> = {
+  graph: () => "last minute",
+  cores: (n) => (n ? `${n} thread${n > 1 ? "s" : ""}` : ""),
+  led: () => "last minute",
 };
-/** Size of the numbers. The text and the drawing of their row go by it. */
-const SIZES: Record<CpuRamLook, string> = {
-  graph: "text-[length:calc(clamp(14px,min(9.5cqw,18cqh),48px)*var(--ts))]",
-  cores: "text-[length:calc(clamp(14px,min(8.5cqw,15cqh),30px)*var(--ts))]",
-  led: "text-[length:calc(var(--em)*var(--ts))]",
-};
-/** Memory next to the processor: only as high as its number and one or two rows of blocks, or one line of lights. Never so low that the blocks go beside the number. */
-const LOW: Partial<Record<CpuRamLook, string>> = {
-  cores:
-    "flex-[0_1_max(2.05em,var(--line)+max(18px,14cqh))] [@container(height<90px)_and_(width>=150px)]:flex-1",
-  led: "flex-[0_1_calc(var(--line)+var(--below))]",
-};
-/** Where the drawing goes. */
-const DRAWINGS: Record<CpuRamLook, string> = {
-  graph: "h-full min-w-0 flex-1",
-  cores:
-    "min-h-0 flex-1 [@container(height<2em)]:self-stretch [@container(height<2em)_and_(width<6em)]:hidden",
-  led: "min-h-0 min-w-0",
-};
-/** Line height of the text. */
-const LINE = 1.15;
-/** Size of the names and what is beside the numbers. */
-const SMALL_TEXT = "text-[length:max(11px,0.6em)]";
 
-/** Where the lights go: next to their number, or under it. */
-type Place = "beside" | "below";
+/** `tall`: the processor's number, its drawing, then memory. `wide`: the number beside the drawing. `low`: one line for each. */
+type Shape = "tall" | "wide" | "low";
+
+/** Sizes in px for a card with room for `w` × `h`. `scale`: the card's Text size, 1 for 100%. */
+function measure(
+  w: number,
+  h: number,
+  scale: number,
+  gapY: number | null,
+  led: boolean,
+) {
+  /** Width of "100%" for a size of 1. */
+  const digits = led ? 3.1 : 2.4;
+  const gap = gapY ?? clamp(h * 0.08, 6, 14);
+  const wide = w > 3 * h;
+  const big =
+    scale *
+    (wide
+      ? clamp(Math.min(w * 0.12, h * 0.43), 20, 64)
+      : clamp(Math.min(w * 0.185, h * 0.31), 22, 72));
+  const ram = Math.max(14, big * 0.42);
+  // With less than this left for the drawing, one line for each reads better.
+  const room = h - big - ram - gap * (wide ? 1 : 2) - (wide ? 18 : 12);
+  if (room < 0 || w < 100) {
+    // Never so large that the two lines cover each other, or a number its name.
+    const between = gapY ?? Math.min(gap, h * 0.1);
+    const line = Math.min(
+      scale * clamp(Math.min(h * 0.42, w * 0.085), 15, 24),
+      Math.max(11, Math.min((h - between) / 2, (w - 32) / digits)),
+    );
+    return {
+      shape: "low" as Shape,
+      gap: between,
+      digits,
+      big: line,
+      ram: line,
+    };
+  }
+  return { shape: (wide ? "wide" : "tall") as Shape, gap, digits, big, ram };
+}
 
 interface Props {
   card: CardOf<"cpu-ram">;
 }
 
-/** Processor and memory usage. */
+/** Processor usage, large with a drawing, and memory usage on a line below. */
 export function CpuRam({ card }: Props) {
   const { look } = card.data;
-  const { gapX, gapY, text } = card.style;
+  const { gapY, text } = card.style;
   const { reading, samples, threads } = useCpuRam();
   const { ref, size } = useSize();
-  const line = (LINE * text.lineHeight) / 100;
 
-  // Distance between the lights: the same on both rows. Closer than this, they would run together.
-  const pitch = size && clamp(Math.min(size.w / 30, size.h / 16), 4.6, 12);
-  const em = size && clamp(Math.min(size.w / 10, size.h / 5), 15, 40);
-  /** Height of the card from which the lights go below the numbers: with three rows or more for the processor. */
-  const tall = () => {
-    if (!pitch || !em) return Infinity;
-    const px = (em * text.size) / 100;
-    const words = line * Math.max(11, px) + 0.35 * px;
-    const gap = pitch + (gapY ?? Math.max(6, size.h / 20));
-    return 2 * words + 3 * pitch + gap;
-  };
-  // The same on both rows.
-  const place: Place = size && size.h >= tall() ? "below" : "beside";
-
-  const usage = {
-    cpu: samples.at(-1)?.cpu,
-    ram: reading ? ramUsage(reading) : undefined,
-  };
-  /** Digits of the longest number, to give both the same room. */
-  const digits = Math.max(
-    2,
-    ...ROWS.map((id) => `${Math.round(usage[id] ?? 0)}`.length),
-  );
-  const titles = {
-    cpu:
-      look === "graph" || look === "led"
-        ? "Processor, last minute"
-        : "Processor",
-    ram: reading ? `Memory: ${memoryText(reading)}` : "Memory",
-  };
-  const notes = {
-    cpu:
-      threads.length > 0 &&
-      `${threads.length} thread${threads.length > 1 ? "s" : ""}`,
-    ram: reading && memoryText(reading),
-  };
-  /** `low`: one line of lights instead of a panel. */
-  const drawing = (id: CpuRamRow, low: boolean) => {
-    const value = usage[id];
-    switch (look) {
-      case "graph":
-        return <Graph lines={graphLines(samples, id)} />;
-      case "cores":
-        return id === "cpu" ? (
-          <Tiles values={threads} />
-        ) : (
-          reading && (
-            <Blocks used={usage.ram!} count={memoryBlocks(reading.capacity)} />
-          )
-        );
-      case "led":
-        return (
-          pitch && (
-            <Lights
-              id={id}
-              samples={samples}
-              value={value}
-              pitch={pitch}
-              line={low}
-            />
-          )
-        );
-    }
-  };
-
-  return (
-    <div
-      ref={ref}
-      class={clsx("flex size-full", LAYOUTS[look])}
-      style={{
-        "--text": text.color,
-        "--em": em ? `${em}px` : undefined,
-        "--below":
-          pitch && place === "below" ? `calc(0.35em + ${pitch}px)` : "0px",
-        // Height of the words of a row.
-        "--line": `calc(${line} * max(11px, 1em))`,
-        columnGap: gapX === null ? undefined : `${gapX}px`,
-        rowGap: gapY === null ? undefined : `${gapY}px`,
-      }}
-    >
-      {ROWS.map((id) => {
-        const value = usage[id];
-        const percent = value === undefined ? undefined : Math.round(value);
-        const low = id === "ram" && LOW[look];
-        const usual = "card-accent";
-        const color = percent !== undefined && percent >= HIGH ? ALERT : usual;
-        // These have a color for each tile or moment.
-        const varied =
-          (look === "cores" && id === "cpu") || (look === "led" && !low);
-        const oneLine = look === "led" && !!low;
-        return (
-          <div
-            key={id}
-            class={clsx(
-              "min-w-0 [container-type:size]",
-              // At least the words, so the rows never cover each other.
-              LOW[look] ? "min-h-(--line)" : "min-h-0",
-              SIZES[look],
-              low || "flex-1",
-            )}
-          >
-            <Meter
-              look={look}
-              place={place}
-              title={titles[id]}
-              words={
-                <Words
-                  name={ROW_NAMES[id]}
-                  percent={percent}
-                  color={color}
-                  look={look}
-                  trim={text.trim}
-                  digits={place === "beside" ? digits : undefined}
-                />
-              }
-              note={
-                look === "cores" &&
-                notes[id] && (
-                  <div
-                    class={clsx(
-                      // Cut short with "…" when larger text leaves it too little room.
-                      "min-w-0 tabular-nums [@container(width<10.5em)]:hidden [@container(height<2em)]:hidden",
-                      SECONDARY,
-                      ONE_LINE,
-                      SMALL_TEXT,
-                    )}
-                  >
-                    {notes[id]}
-                  </div>
-                )
-              }
-            >
-              <div
-                class={clsx(
-                  DRAWINGS[look],
-                  varied ? usual : color,
-                  look === "led" &&
-                    (place === "beside"
-                      ? "flex-1 self-stretch"
-                      : oneLine
-                        ? "w-full flex-none"
-                        : "w-full flex-1"),
-                )}
-                style={
-                  oneLine && place === "below"
-                    ? { height: `${pitch}px` }
-                    : undefined
-                }
-              >
-                {drawing(id, oneLine)}
-              </div>
-            </Meter>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-interface MeterProps {
-  look: CpuRamLook;
-  /** Only for the LED look. */
-  place: Place;
-  title: string;
-  /** The name and the number. */
-  words: ComponentChildren;
-  /** Beside the number, when there is room. */
-  note: ComponentChildren;
-  /** The drawing. */
-  children: ComponentChildren;
-}
-
-/** A number with its drawing: beside it or below it. */
-function Meter({ look, place, title, words, note, children }: MeterProps) {
-  if (look === "graph")
-    return (
-      <div
-        class="flex size-full items-center gap-[var(--gx,4cqw)]"
-        title={title}
-      >
-        {words}
-        {children}
-      </div>
+  let content: ComponentChildren = null;
+  if (size) {
+    const { w, h } = size;
+    const { shape, gap, digits, big, ram } = measure(
+      w,
+      h,
+      text.size / 100,
+      gapY,
+      look === "led",
     );
-  return (
-    <div
-      class={clsx(
-        "flex size-full gap-[0.35em]",
-        look === "led"
-          ? place === "beside"
-            ? "items-center gap-[var(--gx,0.6em)]"
-            : "flex-col"
-          : "flex-col [@container(height<2em)]:flex-row [@container(height<2em)]:items-center [@container(height<2em)]:gap-[0.6em]",
-      )}
-      title={title}
-    >
-      <div
-        class={clsx(
-          "flex items-baseline gap-[0.5em]",
-          look === "led"
-            ? "flex-none"
-            : "w-full [@container(height<2em)]:w-auto",
-        )}
-      >
-        <div class="flex-[1_0_auto]">{words}</div>
-        {note}
-      </div>
-      {children}
-    </div>
-  );
-}
-
-interface WordsProps {
-  name: string;
-  /** undefined until it is known. */
-  percent: number | undefined;
-  color: string | false;
-  look: CpuRamLook;
-  trim: boolean;
-  /** With lights beside it: takes the room of this many digits, so the lights of both rows start at the same place. */
-  digits: number | undefined;
-}
-
-/** The name and the number, on one line; in graphs one above the other. */
-function Words({ name, percent, color, look, trim, digits }: WordsProps) {
-  const led = look === "led";
-  const graph = look === "graph";
-  return (
-    <div
-      class={clsx(
-        "flex-none leading-[calc(1.15*var(--lh))] tabular-nums",
-        trim && TRIM,
-        graph
-          ? // Wide enough for "100%", so the graph doesn't move. In low cards everything is on one line.
-            "w-[2.7em] [@container(height<2.05em)]:w-auto [@container(height<2.05em)]:whitespace-nowrap"
-          : "whitespace-nowrap",
-        // These digits stand on the line and fill it to the top: this puts them in its middle.
-        led && (trim ? LED_TRIM : "relative top-[0.085em]"),
-      )}
-      style={{
-        paddingRight:
-          led && digits !== undefined && percent !== undefined
-            ? `${(digits - `${percent}`.length) * 0.82}em`
-            : undefined,
-      }}
-    >
-      <div
-        class={
-          graph
-            ? "text-[length:max(11px,0.58em)] [@container(height<2.05em)]:inline-block [@container(height<2.05em)]:w-[2.6em]"
-            : clsx(
-                "mr-[0.4em] inline-block",
-                SECONDARY,
-                SMALL_TEXT,
-                // "RAM" is a little wider than "CPU".
-                led && digits !== undefined && "min-w-[2.3em]",
-              )
-        }
-      >
-        {name}
-      </div>
-      <div
+    const usage = {
+      cpu: samples.at(-1)?.cpu,
+      ram: reading ? ramUsage(reading) : undefined,
+    };
+    const colorOf = (id: CpuRamRow) =>
+      Math.round(usage[id] ?? 0) >= HIGH ? ALERT : "card-accent";
+    const number = (id: CpuRamRow, px: number) => (
+      <Percent
+        value={usage[id]}
+        size={px}
+        color={colorOf(id)}
+        led={look === "led"}
+        trim={text.trim}
+      />
+    );
+    const name = (id: CpuRamRow) => (
+      <span
         class={clsx(
           "inline-block whitespace-nowrap",
-          graph && "[@container(height<2.05em)]:w-[2.6em]",
+          colorOf(id) === ALERT ? ALERT : SECONDARY,
+          text.trim && TRIM,
         )}
       >
-        <span
-          class={clsx(
-            color,
-            led && "inline-block font-led leading-none font-normal",
-          )}
-        >
-          {percent === undefined ? "–" : led ? percent : `${percent}%`}
-        </span>
-        {led && percent !== undefined && (
-          <span
-            class={clsx(
-              "ml-[0.2em] text-[length:max(11px,0.6em)] [@container(width<4.6em)]:hidden",
-              SECONDARY,
-            )}
-          >
-            %
-          </span>
+        {colorOf(id) === ALERT && shape !== "low" && <Warning />}
+        {ROW_NAMES[id]}
+      </span>
+    );
+    // Distance between the lights. Closer than this, they would run together.
+    const pitch = clamp(Math.min(w / 30, h / 16), 4.6, 12);
+    /** Too narrow for anything between a name and its number. */
+    const bars = w >= 110;
+    const cpuDrawing = (
+      // Tiles and lights color their busy parts on their own.
+      <div
+        class={clsx(
+          "min-h-0 min-w-0 flex-1",
+          look === "graph" ? colorOf("cpu") : "card-accent",
+        )}
+      >
+        {look === "graph" && <Graph samples={samples} />}
+        {look === "cores" && <Bars values={threads} />}
+        {look === "led" && (
+          <Lights
+            id="cpu"
+            samples={samples}
+            value={usage.cpu}
+            pitch={pitch}
+            line={false}
+          />
         )}
       </div>
+    );
+    const ramDrawing = (
+      <div
+        class={clsx("min-w-0 flex-1", colorOf("ram"))}
+        style={{ height: `${look === "led" ? pitch : Math.max(6, ram / 2)}px` }}
+      >
+        {look === "led" ? (
+          <Lights
+            id="ram"
+            samples={samples}
+            value={usage.ram}
+            pitch={pitch}
+            line
+          />
+        ) : (
+          <Blocks
+            used={usage.ram ?? 0}
+            count={
+              look === "cores" && reading ? memoryBlocks(reading.capacity) : 1
+            }
+          />
+        )}
+      </div>
+    );
+    const titles = {
+      cpu: look === "cores" ? "Processor" : "Processor, last minute",
+      ram: reading ? `Memory: ${memoryText(reading)}` : "Memory",
+    };
+    const small = Math.max(shape === "low" ? 11 : 12, big * 0.3, ram * 0.7);
+    const gx = "gap-x-[var(--gx,10px)]";
+    /** Whether about this many letters fit in `room` px. */
+    const fits = (letters: number, room: number) =>
+      letters * 0.58 * small < room;
+
+    if (!bars && h > 2.1 * (big + ram))
+      // A narrow card with room below the numbers.
+      content = (
+        <div
+          class="flex size-full flex-col"
+          style={{ rowGap: `${gap}px`, fontSize: `${small}px` }}
+        >
+          <div
+            class="flex min-h-0 flex-1 flex-col gap-[4px]"
+            title={titles.cpu}
+          >
+            <div class="flex items-center justify-between">
+              {name("cpu")}
+              {number("cpu", big)}
+            </div>
+            {cpuDrawing}
+          </div>
+          <div title={titles.ram}>
+            <div class="flex items-center justify-between">
+              {name("ram")}
+              {number("ram", ram)}
+            </div>
+            <div class="mt-[4px] flex">{ramDrawing}</div>
+          </div>
+        </div>
+      );
+    else if (shape === "low")
+      content = (
+        <div
+          class={clsx(
+            "grid size-full grid-cols-[auto_minmax(0,1fr)_auto] grid-rows-2 items-center",
+            gx,
+          )}
+          style={{ rowGap: `${gap}px`, fontSize: `${small}px` }}
+        >
+          <div class="contents" title={titles.cpu}>
+            {name("cpu")}
+            <div class="flex h-full max-h-[1.6em] min-w-0">
+              {bars && cpuDrawing}
+            </div>
+            {number("cpu", big)}
+          </div>
+          <div class="contents" title={titles.ram}>
+            {name("ram")}
+            <div class="flex min-w-0">{bars && ramDrawing}</div>
+            {number("ram", ram)}
+          </div>
+        </div>
+      );
+    else {
+      const wide = shape === "wide";
+      /** Memory in GB, with the drawing on a line of its own. */
+      const roomy =
+        !wide &&
+        h > 140 &&
+        // "10.2 / 15.7 GB" between the name and the number.
+        fits(14, w - 3.6 * small - digits * ram - 20);
+      const note = NOTES[look](threads.length);
+      content = (
+        <div
+          class="flex size-full flex-col"
+          style={{ rowGap: `${gap}px`, fontSize: `${small}px` }}
+        >
+          {wide ? (
+            <div
+              class="flex min-h-0 flex-1 gap-[var(--gx,16px)]"
+              title={titles.cpu}
+            >
+              {/* As wide as "100%", so the drawing doesn't move. */}
+              <div
+                class="flex flex-none flex-col items-start justify-between leading-[calc(1.15*var(--lh))]"
+                style={{ width: `${big * digits}px` }}
+              >
+                <div>{name("cpu")}</div>
+                {number("cpu", big)}
+              </div>
+              {cpuDrawing}
+            </div>
+          ) : (
+            <div
+              class="flex min-h-0 flex-1 flex-col"
+              style={{ rowGap: `${gap}px` }}
+              title={titles.cpu}
+            >
+              <div class={clsx("flex items-end justify-between", gx)}>
+                {number("cpu", big)}
+                <div class="min-w-0 text-right leading-[calc(1.35*var(--lh))]">
+                  {name("cpu")}
+                  {fits(note.length, w - digits * big - 10) && (
+                    <div class={clsx(SECONDARY, ONE_LINE)}>{note}</div>
+                  )}
+                </div>
+              </div>
+              {cpuDrawing}
+            </div>
+          )}
+          <div class="flex-none" title={titles.ram}>
+            <div class={clsx("flex items-center justify-between", gx)}>
+              {name("ram")}
+              {roomy ? (
+                <span
+                  class={clsx("min-w-0 flex-1 text-left", SECONDARY, ONE_LINE)}
+                >
+                  {reading && memoryText(reading)}
+                </span>
+              ) : (
+                bars && ramDrawing
+              )}
+              {number("ram", ram)}
+            </div>
+            {roomy && <div class="mt-[0.5em] flex">{ramDrawing}</div>}
+          </div>
+        </div>
+      );
+    }
+  }
+  return (
+    <div ref={ref} class="size-full" style={{ "--text": text.color }}>
+      {content}
     </div>
   );
 }
 
-interface GraphProps {
-  lines: ReturnType<typeof graphLines>;
+interface PercentProps {
+  /** undefined until it is known. */
+  value: number | undefined;
+  /** Px. */
+  size: number;
+  color: string;
+  led: boolean;
+  trim: boolean;
 }
 
-/** The last minute as a line, with gaps where nothing was measured. */
-const Graph = ({ lines }: GraphProps) => (
+const Percent = ({ value, size, color, led, trim }: PercentProps) => (
+  <div
+    class={clsx(
+      "flex-none text-right leading-[var(--lh)] whitespace-nowrap tabular-nums",
+      color,
+      trim && TRIM,
+      // These digits stand on the line and fill it to the top.
+      led && (trim ? LED_TRIM : "relative top-[0.12em]"),
+    )}
+    style={{ fontSize: `${size}px` }}
+  >
+    {value === undefined ? (
+      "–"
+    ) : (
+      <>
+        <span
+          class={clsx(
+            led && "relative inline-block font-led leading-none font-normal",
+            led && !trim && "top-[0.085em]",
+          )}
+        >
+          {Math.round(value)}
+        </span>
+        <span
+          class={clsx(
+            "ml-[0.08em] text-[length:max(9px,0.55em)]",
+            led && SECONDARY,
+          )}
+        >
+          %
+        </span>
+      </>
+    )}
+  </div>
+);
+
+/** Beside a name, so that a high number doesn't show by its color only. */
+const Warning = () => (
   <svg
-    class="block size-full"
-    viewBox="0 -3 60 106"
-    preserveAspectRatio="none"
+    class="mr-[0.3em] inline-block size-[1em] align-[-0.12em]"
+    viewBox="0 0 16 16"
     fill="none"
     stroke="currentColor"
+    stroke-width="1.8"
+    stroke-linecap="round"
     stroke-linejoin="round"
     aria-hidden="true"
   >
-    <path
-      class="opacity-(--soft) [stroke:var(--text)]"
-      d="M0 0H60M0 50H60M0 100H60"
-      vector-effect="non-scaling-stroke"
-    />
-    {lines.map((line, i) => (
-      <Fragment key={i}>
-        <polygon
-          class="opacity-(--soft)"
-          points={`${line[0][0]},100 ${line.join(" ")} ${line.at(-1)![0]},100`}
-          fill="currentColor"
-          stroke="none"
-        />
-        <polyline
-          points={line.join(" ")}
-          stroke-width="2"
-          vector-effect="non-scaling-stroke"
-        />
-      </Fragment>
-    ))}
+    <path d="M8 2l7 12H1ZM8 6.5v3.4M8 12h0" />
   </svg>
 );
 
-const GRID =
-  "grid size-full auto-rows-fr gap-[clamp(2px,1.6cqw,5px)] *:rounded-[min(4px,1.6cqw)]";
+interface GraphProps {
+  samples: Sample[];
+}
 
-interface TilesProps {
+/** The last minute as a line, with gaps where nothing was measured, and a dot for now. */
+function Graph({ samples }: GraphProps) {
+  const now = samples.at(-1);
+  return (
+    // Room for half of the dot.
+    <div class="relative h-full pr-[4px]">
+      <div class="relative size-full">
+        {/* Out of the flow, so it never keeps its box from shrinking. */}
+        <svg
+          aria-hidden="true"
+          // Only cut at the left, where the oldest samples leave.
+          class="absolute inset-0 size-full overflow-visible [clip-path:inset(-4px_-4px_-4px_0)]"
+          viewBox="0 0 60 100"
+          preserveAspectRatio="none"
+          fill="none"
+          stroke="currentColor"
+          stroke-linejoin="round"
+        >
+          <g class="opacity-(--soft) [stroke:var(--text)]">
+            <path
+              d="M0 50H60"
+              stroke-dasharray="2 4"
+              vector-effect="non-scaling-stroke"
+            />
+            <path d="M0 100H60" vector-effect="non-scaling-stroke" />
+          </g>
+          {graphLines(samples, "cpu").map((line, i) => (
+            <Fragment key={i}>
+              <polygon
+                class="opacity-(--soft)"
+                points={`${line[0][0]},100 ${line.join(" ")} ${line.at(-1)![0]},100`}
+                fill="currentColor"
+                stroke="none"
+              />
+              <polyline
+                points={line.join(" ")}
+                stroke-width="2"
+                vector-effect="non-scaling-stroke"
+              />
+            </Fragment>
+          ))}
+        </svg>
+        {now && (
+          <span
+            class="absolute left-full size-[7px] -translate-1/2 rounded-full bg-current shadow-[0_0_0_3.5px_color-mix(in_srgb,currentcolor_var(--hover),transparent)]"
+            style={{ top: `${100 - now.cpu}%` }}
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+interface BarsProps {
+  /** Percent of each thread. */
   values: number[];
 }
 
-/** A tile for each thread of the processor, brighter when it is busier. */
-const Tiles = ({ values }: TilesProps) => (
+/** A bar for each thread of the processor, fuller when it is busier. */
+const Bars = ({ values }: BarsProps) => (
   <div
-    class={GRID}
-    style={{
-      gridTemplateColumns: `repeat(${tileColumns(values.length)}, 1fr)`,
-    }}
+    class="flex size-full"
+    style={{ gap: `min(5px, ${25 / values.length}%)` }}
     aria-hidden="true"
   >
     {values.map((value, i) => (
       <span
         key={i}
         class={clsx(
-          "transition-[background-color] duration-500 motion-reduce:transition-none",
+          "min-w-0 flex-1 overflow-hidden rounded-[5px] bg-current/(--soft)",
           value >= HIGH && ALERT,
         )}
-        style={{
-          backgroundColor: `color-mix(in srgb, currentcolor calc(var(--soft) + (100% - var(--soft)) * ${value / 100}), transparent)`,
-        }}
-      />
+      >
+        <span
+          class="block size-full rounded-[inherit] bg-current transition-transform duration-500 motion-reduce:transition-none"
+          style={{ transform: `translateY(${100 - value}%)` }}
+        />
+      </span>
     ))}
   </div>
 );
@@ -433,19 +450,23 @@ interface BlocksProps {
   count: number;
 }
 
-/** Memory as blocks that fill up one after the other. */
+/** Memory as blocks that fill up one after the other, or as one bar. */
 const Blocks = ({ used, count }: BlocksProps) => (
   <div
-    class={GRID}
-    style={{
-      gridTemplateColumns: `repeat(${Math.ceil(count / Math.ceil(count / 16))}, 1fr)`,
-    }}
+    class="flex size-full"
+    style={{ gap: `min(3px, ${25 / count}%)` }}
     aria-hidden="true"
   >
     {Array.from({ length: count }, (_, i) => (
-      <span key={i} class="overflow-hidden bg-current/(--soft)">
+      <span
+        key={i}
+        class={clsx(
+          "min-w-0 flex-1 overflow-hidden bg-current/(--soft)",
+          count > 1 ? "rounded-[2px]" : "rounded-full",
+        )}
+      >
         <span
-          class="block h-full bg-current"
+          class="block h-full rounded-[inherit] bg-current"
           style={{
             width: `${clamp((used * count) / 100 - i, 0, 1) * 100}%`,
           }}
