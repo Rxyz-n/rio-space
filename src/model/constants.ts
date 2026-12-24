@@ -52,6 +52,7 @@ import type {
   Style,
   TodoFilter,
   WeatherLook,
+  WorldClockLook,
 } from "./types";
 
 /** Smallest side of a card, in px. */
@@ -74,6 +75,7 @@ export const MAX_NAME = 30;
 
 export const WIDGET_NAMES: Record<Exclude<CardType, "empty">, string> = {
   clock: "Clock",
+  "world-clock": "World clock",
   calendar: "Calendar",
   countdown: "Countdown",
   weather: "Weather",
@@ -252,6 +254,12 @@ export const PROGRESS_LOOKS: Record<ProgressLook, string> = {
   next: "Up next",
 };
 
+export const WORLD_CLOCK_LOOKS: Record<WorldClockLook, string> = {
+  daylight: "Daylight",
+  map: "Map",
+  dials: "Dials",
+};
+
 export const HABITS_LOOKS: Record<HabitsLook, string> = {
   chain: "Chain",
   garden: "Garden",
@@ -402,6 +410,23 @@ export const DEFAULT_DATA: CardData = {
     seconds: false,
     hour12: false,
   },
+  // Examples to start from.
+  "world-clock": {
+    look: "daylight",
+    cities: [
+      ["Hanoi", "Asia/Ho_Chi_Minh", 21.02, 105.84] as const,
+      ["Tokyo", "Asia/Tokyo", 35.69, 139.69] as const,
+      ["London", "Europe/London", 51.51, -0.13] as const,
+      ["New York", "America/New_York", 40.71, -74.01] as const,
+    ].map(([name, zone, lat, lon]) => ({
+      id: zone.replace("/", "-"),
+      name,
+      zone,
+      lat,
+      lon,
+    })),
+    showTitle: true,
+  },
   calendar: {},
   // An example to start from: the next New Year.
   countdown: {
@@ -485,6 +510,7 @@ export const DEFAULT_DATA: CardData = {
 export const DEFAULT_SIZE: Record<CardType, Pick<Rect, "w" | "h">> = {
   empty: { w: 240, h: 252 },
   clock: { w: 492, h: 252 },
+  "world-clock": { w: 366, h: 252 },
   calendar: { w: 240, h: 252 },
   countdown: { w: 240, h: 156 },
   weather: { w: 240, h: 252 },
@@ -782,6 +808,7 @@ const placed = (valign: Align) => ({ ...CARD_STYLE.text, valign });
 
 /** What a widget changes in CARD_STYLE for its shape. */
 export const WIDGET_STYLE: Partial<Record<CardType, Partial<Style>>> = {
+  "world-clock": { text: placed("center") },
   shortcut: { text: placed("center") },
   // Read from the top.
   calendar: { text: placed("start") },

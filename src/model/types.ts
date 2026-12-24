@@ -296,6 +296,17 @@ export interface ProgressItem {
   total: number;
 }
 
+/** A day around now for each city, the world with its lit half, or a dial for each city. */
+export type WorldClockLook = "daylight" | "map" | "dials";
+export interface City {
+  id: string;
+  name: string;
+  /** Time zone, e.g. "Asia/Tokyo". */
+  zone: string;
+  lat: number;
+  lon: number;
+}
+
 /** The last days of every habit in a row, a plant for each, or one habit's weeks. */
 export type HabitsLook = "chain" | "garden" | "grid";
 /** Something to do every day. */
@@ -382,6 +393,8 @@ export interface CardData {
     seconds: boolean;
     hour12: boolean;
   };
+  /** cities: in the order they show, but for the "map" look, which goes from west to east. showTitle: the line "World clock" at the top. */
+  "world-clock": { look: WorldClockLook; cities: City[]; showTitle: boolean };
   calendar: Record<string, never>;
   /** dates: in the order they were added. */
   countdown: { look: CountdownLook; dates: CountdownDate[] };

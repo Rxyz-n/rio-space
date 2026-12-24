@@ -32,6 +32,7 @@ import { PicturesFields } from "./pictures-fields";
 import { SearchIconField } from "./search-icon-field";
 import { ShortcutFields } from "./shortcut-fields";
 import { StickerFields } from "./sticker-fields";
+import { WorldClockFields } from "./world-clock-fields";
 
 interface Props {
   card: Card;
@@ -62,6 +63,13 @@ export function ContentSection({ card, text }: Props) {
         />
       )}
       {card.type === "clock" && <ClockFields id={card.id} data={card.data} />}
+      {card.type === "world-clock" && (
+        // Keyed so a message about one card's search doesn't carry over to another card.
+        <div key={card.id} class="grid gap-2">
+          <WorldClockFields id={card.id} data={card.data} />
+          <Credit href="https://open-meteo.com/">Cities by Open-Meteo</Credit>
+        </div>
+      )}
       {card.type === "countdown" && (
         <CountdownFields id={card.id} data={card.data} />
       )}

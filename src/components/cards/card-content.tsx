@@ -19,6 +19,7 @@ import { Search } from "./search";
 import { Shortcut } from "./shortcut";
 import { Todo } from "./todo";
 import { Weather } from "./weather";
+import { WorldClock } from "./world-clock";
 
 interface Props {
   card: Card;
@@ -32,6 +33,8 @@ export function CardContent({ card, onEdit }: Props) {
       return null;
     case "clock":
       return <Clock card={card} />;
+    case "world-clock":
+      return <WorldClock card={card} onEdit={onEdit} />;
     case "calendar":
       return <Calendar trim={card.style.text.trim} />;
     case "countdown":

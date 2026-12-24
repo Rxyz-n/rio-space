@@ -66,6 +66,7 @@ import {
   SHORTCUT_LOOKS,
   TODO_FILTERS,
   WEATHER_LOOKS,
+  WORLD_CLOCK_LOOKS,
 } from "./constants";
 import { MAX_MINUTES, MAX_ROUNDS } from "./focus";
 import { settle } from "./lock";
@@ -79,6 +80,7 @@ import type {
   Card,
   CardData,
   CardType,
+  City,
   Component,
   CountdownDate,
   Cut,
@@ -102,6 +104,7 @@ import type {
   Style,
   Task,
 } from "./types";
+import { isZone } from "./world-clock";
 
 // ---- Reading untrusted data (imported files, saved layouts) ----
 
@@ -409,6 +412,22 @@ const cleanItems = (raw: unknown): ProgressItem[] =>
     };
   });
 
+const cleanCities = (raw: unknown): City[] =>
+  Array.isArray(raw)
+    ? raw.flatMap((item) => {
+        const { id, name, zone, lat, lon } = obj(item);
+        if (typeof name !== "string" || !name.trim() || !isZone(zone))
+          return [];
+        return {
+          id: idOf(id),
+          name,
+          zone,
+          lat: num(lat, 0, -90, 90),
+          lon: num(lon, 0, -180, 180),
+        };
+      })
+    : DEFAULT_DATA["world-clock"].cities;
+
 const cleanHabits = (raw: unknown): Habit[] =>
   list(raw).flatMap((item) => {
     const { id, title, days } = obj(item);
@@ -520,6 +539,7 @@ const CHOICES: {
   };
 } = {
   clock: { face: CLOCK_FACES },
+  "world-clock": { look: WORLD_CLOCK_LOOKS },
   countdown: { look: COUNTDOWN_LOOKS },
   weather: { look: WEATHER_LOOKS },
   greeting: { look: GREETING_LOOKS },
@@ -551,6 +571,7 @@ const cleanKeys = <T extends string>(
 
 /** The fields of each widget that need more than the right type or a known choice. */
 const CLEANERS: { [T in CardType]?: (src: Obj) => Partial<CardData[T]> } = {
+  "world-clock": (src) => ({ cities: cleanCities(src.cities) }),
   countdown: (src) => ({ dates: cleanDates(src.dates) }),
   shortcut: (src) => ({ sites: cleanSites(src.sites) }),
   todo: (src) => ({ tasks: cleanTasks(src.tasks) }),

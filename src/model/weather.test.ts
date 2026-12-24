@@ -43,6 +43,14 @@ describe("city search", () => {
     );
   });
 
+  it("keeps the time zone, if there is one", () => {
+    const [france] = results;
+    const timezone = "Europe/Paris";
+    const zone = (item: object) => pickPlace({ results: [item] }, "")?.zone;
+    expect(zone({ ...france, timezone })).toBe(timezone);
+    expect(zone(france)).toBe("");
+  });
+
   it("returns null when nothing fits or the data is broken", () => {
     expect(pickPlace({ results }, "Japan")).toBeNull();
     expect(pickPlace({}, "")).toBeNull();

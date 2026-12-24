@@ -584,6 +584,43 @@ describe("parseDoc", () => {
     });
   });
 
+  it("world clock: drops cities without a name or a known time zone", () => {
+    const tokyo = {
+      id: "c1",
+      name: "Tokyo",
+      zone: "Asia/Tokyo",
+      lat: 35.7,
+      lon: 139.7,
+    };
+    const doc = parseDoc({
+      version: 5,
+      cards: [
+        {
+          look: "map",
+          showTitle: false,
+          cities: [
+            tokyo,
+            { ...tokyo, id: "c2", lat: 999, lon: "x" },
+            { ...tokyo, zone: "Asia/Nowhere" },
+            { ...tokyo, name: " " },
+            null,
+          ],
+        },
+        { look: "globe", cities: [] },
+        {},
+      ].map((data) => ({ type: "world-clock", data })),
+    })!;
+    expect(doc.cards.map((c) => c.data)).toEqual([
+      {
+        look: "map",
+        showTitle: false,
+        cities: [tokyo, { ...tokyo, id: "c2", lat: 90, lon: 0 }],
+      },
+      { ...DEFAULT_DATA["world-clock"], cities: [] },
+      DEFAULT_DATA["world-clock"],
+    ]);
+  });
+
   it("music: repairs songs, drops those without a file, and keeps their files", () => {
     const wave = Array(60).fill(20);
     const song = {

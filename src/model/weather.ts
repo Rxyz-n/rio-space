@@ -9,6 +9,8 @@ export interface Place {
   fullName: string;
   lat: number;
   lon: number;
+  /** Time zone, e.g. "Asia/Tokyo"; "" if unknown. */
+  zone: string;
 }
 
 export interface Hour {
@@ -45,8 +47,15 @@ export function splitCity(city: string): [name: string, area: string] {
 export function pickPlace(raw: unknown, area: string): Place | null {
   const wanted = area.toLowerCase();
   for (const item of list(obj(raw).results)) {
-    const { name, latitude, longitude, admin1, country, country_code } =
-      obj(item);
+    const {
+      name,
+      latitude,
+      longitude,
+      admin1,
+      country,
+      country_code,
+      timezone,
+    } = obj(item);
     if (
       typeof name !== "string" ||
       typeof latitude !== "number" ||
@@ -64,6 +73,7 @@ export function pickPlace(raw: unknown, area: string): Place | null {
         .join(", "),
       lat: latitude,
       lon: longitude,
+      zone: typeof timezone === "string" ? timezone : "",
     };
   }
   return null;

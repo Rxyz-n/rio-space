@@ -28,7 +28,8 @@ async function getJson(
   return response.json();
 }
 
-async function findPlace(city: string): Promise<Place | null> {
+/** Null if there is no such city. */
+export async function findPlace(city: string): Promise<Place | null> {
   const [name, area] = splitCity(city);
   const raw = await getJson("https://geocoding-api.open-meteo.com/v1/search", {
     name,

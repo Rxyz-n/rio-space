@@ -25,6 +25,7 @@ import type {
   Card,
   CardData,
   CardType,
+  City,
   Component,
   Doc,
   Frame,
@@ -347,6 +348,14 @@ export const addPictures = (id: string, images: string[]) =>
             images: [...c.data.images, ...images.map(newPicture)],
           },
         }
+      : c,
+  );
+
+/** Adds a city to a world clock, after those it has by now: finding it takes a while. */
+export const addCity = (id: string, city: City) =>
+  editCard(id, (c) =>
+    c.type === "world-clock"
+      ? { ...c, data: { ...c.data, cities: [...c.data.cities, city] } }
       : c,
   );
 
