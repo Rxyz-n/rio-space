@@ -1,7 +1,14 @@
 import { CardContent } from "@/components/cards/card-content";
 import { Sticker } from "@/components/cards/sticker";
 import { CARD_NAMES } from "@/model/constants";
-import type { Border, Bordered, BorderSide, Card, Rect } from "@/model/types";
+import type {
+  Border,
+  Bordered,
+  BorderSide,
+  Card,
+  Cut,
+  Rect,
+} from "@/model/types";
 import { clsx } from "@/utils";
 import { cutPath, sidePath } from "@/utils/cut";
 import { clipToBand, slantedBand } from "@/utils/slant";
@@ -13,6 +20,10 @@ import { BevelRim, DropShadow, InnerShadow } from "./shadow-layer";
 
 const EDITABLE =
   "touch-none outline-none after:pointer-events-none after:absolute after:inset-0 after:outline-accent";
+
+/** Size of a note's folded corner, px. */
+const FOLD = 30;
+const FOLD_CUT: Cut = { type: "corner", corner: "bottomRight", size: FOLD };
 
 interface Props {
   card: Card;
@@ -41,8 +52,15 @@ export function CardSlot({
   onDragStart,
   onEdit,
 }: Props) {
-  const { cuts, radius, opacity, effect } = card.style;
+  const { radius, opacity, effect } = card.style;
   const borders = card.style.borders.filter((b) => b.visible);
+  // Borders and cuts are the user's own edges, which a fold would spoil.
+  const folded =
+    card.type === "note" &&
+    !borders.length &&
+    !card.style.cuts.length &&
+    Math.min(rect.w, rect.h) >= 100;
+  const cuts = folded ? [FOLD_CUT] : card.style.cuts;
   const shadows = card.style.shadows.filter((s) => s.visible);
   // A slanted marquee's band, cut where the card would be.
   const band =
@@ -167,6 +185,12 @@ export function CardSlot({
                 <CardContent card={card} onEdit={onEdit} />
               </div>
             </div>
+            {folded && (
+              <div
+                class="pointer-events-none absolute right-0 bottom-0 rounded-tl-lg bg-[color-mix(in_srgb,var(--card-accent)_var(--edge),var(--page-card))]"
+                style={{ width: `${FOLD}px`, height: `${FOLD}px` }}
+              />
+            )}
             {effect.over && (
               <EffectLayer effect={effect} w={rect.w} h={rect.h} />
             )}

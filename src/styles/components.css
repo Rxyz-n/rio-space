@@ -42,12 +42,55 @@ body:has(.panel.editing) .selection {
   visibility: hidden;
 }
 
+/* Lines to write on, over the whole box and scrolling with its text. They start from a box without height above the first line, so that they stay under the text wherever it is placed. An image of its border can reach any distance outside it without making the note scroll. */
+.ruled {
+  /* Whole pixels, or the lines would blur. */
+  --line: round(26px * var(--ts) * var(--lh), 1px);
+  /* From a line of the page to the bottom of the line of text on it. */
+  --drop: max(0px, var(--line) / 2 - 0.65em);
+  --above: 100;
+  &::before {
+    content: "";
+    display: block;
+    height: 0;
+    color: var(--secondary);
+    pointer-events: none;
+    border-image:
+      repeating-linear-gradient(
+        transparent 0 calc(var(--line) - 1px),
+        color-mix(in srgb, var(--card-accent) var(--soft), transparent) 0
+          var(--line)
+      )
+      0 fill / 0 / calc(var(--above) * var(--line) + var(--drop)) 100vw
+      calc(1000 * var(--line));
+  }
+  /* No line right under the strip. */
+  &.from-top {
+    --above: 0;
+  }
+  /* Without height, so it doesn't push what is typed. */
+  &.blank:focus::before {
+    content: attr(aria-placeholder);
+  }
+}
+
 /* Formatted text of a note. The browser creates these elements while the user types, so they can't have classes. */
 .rich-text {
+  /* Everything is as tall as whole lines, to stay on them. */
   h2 {
-    margin: 0 0 0.2em;
-    font-size: 1.2em;
-    font-weight: 600;
+    margin: 0;
+    font-size: 1.45em;
+    font-weight: 700;
+    @container (width < 170px) {
+      font-size: 1.2em;
+    }
+  }
+  a,
+  b,
+  i,
+  u,
+  font {
+    line-height: 0;
   }
   b {
     font-weight: 700;
@@ -58,23 +101,39 @@ body:has(.panel.editing) .selection {
     padding-left: 1.2em;
   }
   li::marker {
-    color: var(--secondary);
+    color: var(--card-accent);
   }
   a {
     color: inherit;
+    text-decoration: underline 2px var(--card-accent);
+    text-underline-offset: 0.15em;
     cursor: pointer;
   }
   table {
     width: 100%;
-    margin: 0.3em 0;
-    border-collapse: collapse;
+    border-spacing: 0;
     table-layout: fixed;
   }
   td {
-    padding: 0.15em 0.4em;
-    border: 1px solid color-mix(in srgb, currentcolor var(--edge), transparent);
+    position: relative;
+    padding: 0 0.4em;
     vertical-align: top;
     overflow-wrap: anywhere;
+    /* The borders are on the lines of the page. */
+    &::after {
+      content: "";
+      position: absolute;
+      inset: calc(-1 * var(--drop) - 1px) 0 var(--drop);
+      border: 0 solid color-mix(in srgb, currentcolor var(--edge), transparent);
+      border-width: 0 1px 1px 0;
+      pointer-events: none;
+    }
+    &:first-child::after {
+      border-left-width: 1px;
+    }
+    tr:first-child > &::after {
+      border-top-width: 1px;
+    }
   }
   font[size="2"] {
     font-size: 0.8em;

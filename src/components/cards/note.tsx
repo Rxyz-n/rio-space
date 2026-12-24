@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 
+import { Icon } from "@/components/ui/icon";
 import { useDoc } from "@/hooks/use-doc";
 import type { CardOf } from "@/model/types";
 import { writeData } from "@/store/actions";
@@ -8,7 +9,7 @@ import { splitAlpha } from "@/utils/color";
 import { cleanHtml, toColors, toNames } from "@/utils/rich-text";
 import type { Marks } from "./note-toolbar";
 import { NoteToolbar } from "./note-toolbar";
-import { TRIM } from "./styles";
+import { SECONDARY, TRIM_END } from "./styles";
 
 const NO_MARKS: Marks = {
   heading: false,
@@ -20,13 +21,17 @@ const NO_MARKS: Marks = {
   cell: null,
 };
 
+/** Reaches the card's edges, so that the lines do too; the text stays inside the padding. --bottom: see Note. */
+const PAGE =
+  "ruled absolute inset-0 pt-2 pr-(--pr) pb-(--bottom) pl-(--pl) [align-content:safe_var(--ay)] text-[length:calc(15px*var(--ts))] leading-(--line)";
+
 interface Props {
   card: CardOf<"note">;
 }
 
 export function Note({ card }: Props) {
   const { html } = card.data;
-  const { color, trim } = card.style.text;
+  const { color, trim, valign } = card.style.text;
   const { palette } = useDoc().doc;
   // The editing commands only know colors without opacity.
   const colors = {
@@ -57,7 +62,7 @@ export function Note({ card }: Props) {
     const selection = getSelection()!;
     if (!selection.rangeCount || !box.contains(selection.anchorNode)) {
       // Keep the marks while a field of the toolbar has the focus.
-      if (!box.parentElement!.contains(document.activeElement))
+      if (!box.closest(".slot")!.contains(document.activeElement))
         setMarks(NO_MARKS);
       return;
     }
@@ -121,46 +126,87 @@ export function Note({ card }: Props) {
   return (
     <>
       <NoteToolbar marks={marks} textColor={color} colors={colors} run={run} />
-      {/* biome-ignore lint/a11y/useSemanticElements: a textarea can't hold formatted text */}
-      {/* biome-ignore lint/a11y/useKeyWithClickEvents: with the keyboard, links open from the toolbar */}
       <div
-        ref={editor}
         class={clsx(
-          "rich-text min-h-0 flex-1 [align-content:safe_var(--ay)] cursor-text self-stretch overflow-y-auto text-[length:calc(15px*var(--ts))] leading-[calc(1.45*var(--lh))] outline-none select-text [overflow-wrap:anywhere] [scrollbar-width:thin]",
-          // The padding keeps the accents of the first line and the tails of the last from being cut off. Below, it holds the whole rest of the line, or a note placed at the bottom would scroll.
-          trim &&
-            clsx(
-              TRIM,
-              "-mt-[0.4em] mb-[calc(-1*var(--rest))] pt-[0.4em] pb-(--rest) [--rest:max(0.5em,0.75em*var(--lh)-0.25em)]",
-            ),
-          !html &&
-            "before:pointer-events-none before:absolute before:inset-x-0 before:italic before:content-[attr(aria-placeholder)]",
-          !html && trim && "before:[text-box:inherit]",
+          "relative mr-[calc(-1*var(--pr))] mb-[calc(-1*var(--bottom))] ml-[calc(-1*var(--pl))] min-h-0 flex-1 self-stretch",
+          // Holds the whole rest of the last line, or a note placed at the bottom would scroll.
+          trim
+            ? "[--bottom:max(var(--pb),13px*var(--ts)*var(--lh))]"
+            : "[--bottom:var(--pb)]",
         )}
-        contentEditable
-        role="textbox"
-        tabIndex={0}
-        aria-multiline="true"
-        aria-label="Note"
-        aria-placeholder="Write something…"
-        spellcheck={false}
-        onInput={onInput}
-        onFocus={restoreCaret}
-        onClick={(e) => {
-          const link = (e.target as Element).closest("a");
-          if (link && (e.ctrlKey || e.metaKey))
-            open(link.href, "_blank", "noopener");
-        }}
-        onPaste={(e) => {
-          const data = e.clipboardData!;
-          const pasted = data.getData("text/html");
-          // The browser handles plain text well by itself. Anything else, like an image, can't be in a note.
-          if (!pasted && data.getData("text/plain")) return;
-          e.preventDefault();
-          if (pasted)
-            document.execCommand("insertHTML", false, cleanHtml(pasted));
-        }}
-      />
+      >
+        {/* biome-ignore lint/a11y/useSemanticElements: a textarea can't hold formatted text */}
+        {/* biome-ignore lint/a11y/useKeyWithClickEvents: with the keyboard, links open from the toolbar */}
+        <div
+          ref={editor}
+          class={clsx(
+            PAGE,
+            "rich-text peer cursor-text overflow-x-hidden overflow-y-auto outline-none select-text [overflow-wrap:anywhere] [scrollbar-width:thin]",
+            valign === "start" && "from-top",
+            // The first line keeps its room, to stay on the lines of the page.
+            trim && TRIM_END,
+            // Until it is clicked, Empty is shown instead.
+            !html && "blank not-focus:opacity-0",
+          )}
+          contentEditable
+          role="textbox"
+          tabIndex={0}
+          aria-multiline="true"
+          aria-label="Note"
+          aria-placeholder="Write something…"
+          spellcheck={false}
+          onInput={onInput}
+          onFocus={restoreCaret}
+          onClick={(e) => {
+            const link = (e.target as Element).closest("a");
+            if (link && (e.ctrlKey || e.metaKey))
+              open(link.href, "_blank", "noopener");
+          }}
+          onPaste={(e) => {
+            const data = e.clipboardData!;
+            const pasted = data.getData("text/html");
+            // The browser handles plain text well by itself. Anything else, like an image, can't be in a note.
+            if (!pasted && data.getData("text/plain")) return;
+            e.preventDefault();
+            if (pasted)
+              document.execCommand("insertHTML", false, cleanHtml(pasted));
+          }}
+        />
+        {!html && <Empty fromTop={valign === "start"} />}
+      </div>
     </>
   );
 }
+
+interface EmptyProps {
+  fromTop: boolean;
+}
+
+/** Over the editor, which takes the clicks. Each part is as tall as whole lines, to stand on them. */
+const Empty = ({ fromTop }: EmptyProps) => (
+  <div
+    class={clsx(
+      PAGE,
+      "pointer-events-none grid overflow-clip [justify-items:var(--ax)] peer-focus:hidden",
+      fromTop && "from-top",
+    )}
+    aria-hidden="true"
+  >
+    <span class="flex h-[calc(2*var(--line))] items-center text-(--card-accent) [@container(height<130px)]:hidden">
+      <span class="grid size-[min(2.9em,1.8*var(--line))] place-items-center rounded-[0.8em] bg-(--card-accent)/(--soft) [&>svg]:size-[1.5em]">
+        <Icon name="note" />
+      </span>
+    </span>
+    <span class="text-[1.1em] leading-(--line) font-semibold">
+      Write something
+    </span>
+    <span
+      class={clsx(
+        "text-[0.9em] leading-(--line) @max-[150px]:hidden [@container(height<80px)]:hidden",
+        SECONDARY,
+      )}
+    >
+      Click anywhere to start
+    </span>
+  </div>
+);

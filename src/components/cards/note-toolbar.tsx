@@ -27,8 +27,12 @@ export interface Marks {
 /** `run` takes an editing command, its value, and the node to apply it to instead of the selection. */
 type Run = (command: string, value?: string, target?: Element) => void;
 
+/** The strip behind is already at --soft, and leaves 84% of what is under it. These add what is missing, so that together they are at --hover and --press. */
 const TOOL =
-  "inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 opacity-70 hover:bg-current/(--soft) hover:opacity-100 active:bg-current/(--hover) aria-pressed:bg-current/(--hover) aria-pressed:opacity-100 focus-visible:outline-2 focus-visible:outline-current [&_svg]:size-3.5";
+  "inline-flex h-7 w-7 min-w-0 cursor-pointer items-center justify-center rounded-[7px] border-0 bg-transparent p-0 [--on:calc((var(--hover)-var(--soft))/0.84)] [--down:calc((var(--press)-var(--soft))/0.84)] hover:bg-(--card-accent)/(--on) aria-pressed:bg-(--card-accent)/(--on) active:bg-(--card-accent)/(--down) focus-visible:outline-2 focus-visible:outline-current [&_svg]:size-4";
+/** Only the strip is left on cards too small for the buttons. */
+const SMALL_STRIP = "@max-[170px]:h-4 [@container(max-height:80px)]:h-4";
+const NO_BUTTONS = "@max-[170px]:hidden [@container(max-height:80px)]:hidden";
 
 /** Sizes of the <font> tag, the ones editing commands use. */
 const SIZES = { Small: "2", Normal: "3", Large: "5" };
@@ -50,7 +54,10 @@ export function NoteToolbar({ marks, textColor, colors, run }: Props) {
     <div
       role="group"
       aria-label="Text formatting"
-      class="mt-[calc(-1*var(--pt))] mr-[calc(-1*var(--pr))] mb-2 ml-[calc(-1*var(--pl))] flex flex-none items-center self-stretch border-0 border-b border-solid border-current/(--soft) px-1.5 py-0.5 @max-[170px]:hidden [@container(max-height:80px)]:hidden [-webkit-text-stroke-width:0]"
+      class={clsx(
+        "mt-[calc(-1*var(--pt))] mr-[calc(-1*var(--pr))] ml-[calc(-1*var(--pl))] flex h-10 flex-none items-center self-stretch bg-(--card-accent)/(--soft) px-3 [-webkit-text-stroke-width:0]",
+        SMALL_STRIP,
+      )}
       // Keeps the text selected while clicking the buttons.
       onMouseDown={(e) =>
         !(e.target as Element).closest("input") && e.preventDefault()
@@ -81,6 +88,7 @@ export function NoteToolbar({ marks, textColor, colors, run }: Props) {
       >
         <Letter class="italic">I</Letter>
       </Tool>
+      <Divider />
       <Tool
         label="Toggle bullet list"
         pressed={!!marks.list}
@@ -103,10 +111,15 @@ export function NoteToolbar({ marks, textColor, colors, run }: Props) {
           <Icon name="table" />
         </Tool>
       )}
+      <Divider />
       <Popover
         label="Text color"
-        trigger={<Icon name="palette" />}
-        triggerClass={TOOL}
+        trigger={
+          <Letter class="border-0 border-b-[3px] border-solid border-(--card-accent) pb-0.5">
+            A
+          </Letter>
+        }
+        triggerClass={clsx(TOOL, NO_BUTTONS)}
         class={clsx("p-1", PAGE_COLORS)}
       >
         {(close) =>
@@ -132,8 +145,12 @@ export function NoteToolbar({ marks, textColor, colors, run }: Props) {
       </Popover>
       <Popover
         label="Text size"
-        trigger={<Letter>A</Letter>}
-        triggerClass={TOOL}
+        trigger={
+          <Letter>
+            A<span class="text-[0.7em]">A</span>
+          </Letter>
+        }
+        triggerClass={clsx(TOOL, NO_BUTTONS)}
         class={clsx("p-1", PAGE_COLORS)}
       >
         {(close) =>
@@ -164,7 +181,7 @@ interface ToolProps {
 const Tool = ({ label, pressed, onClick, children }: ToolProps) => (
   <button
     type="button"
-    class={TOOL}
+    class={clsx(TOOL, NO_BUTTONS)}
     title={label}
     aria-label={label}
     aria-pressed={pressed}
@@ -174,13 +191,20 @@ const Tool = ({ label, pressed, onClick, children }: ToolProps) => (
   </button>
 );
 
+/** Between two groups of buttons. */
+const Divider = () => (
+  <span
+    class={clsx("mx-1 h-4 w-px flex-none bg-current/(--soft)", NO_BUTTONS)}
+  />
+);
+
 interface LetterProps {
   class?: string;
-  children: string;
+  children: ComponentChildren;
 }
 
 const Letter = ({ class: extra, children }: LetterProps) => (
-  <span class={clsx("font-serif text-[14px]/none font-normal", extra)}>
+  <span class={clsx("font-ui text-[15px]/none font-semibold", extra)}>
     {children}
   </span>
 );
@@ -197,7 +221,7 @@ function LinkTool({ link, selected, run }: LinkToolProps) {
     <Popover
       label={link ? "Edit link" : "Add link"}
       trigger={<Icon name="link" />}
-      triggerClass={TOOL}
+      triggerClass={clsx(TOOL, NO_BUTTONS)}
       pressed={!!link}
       class={clsx("w-64 p-2", PAGE_COLORS)}
       onOpen={() => setText(link?.href ?? "")}
@@ -300,7 +324,7 @@ function TableTool({ cell, run }: TableToolProps) {
     <Popover
       label="Edit table"
       trigger={<Icon name="table" />}
-      triggerClass={TOOL}
+      triggerClass={clsx(TOOL, NO_BUTTONS)}
       pressed
       class={clsx("p-1", PAGE_COLORS)}
     >
