@@ -184,8 +184,8 @@ export function Music({ card }: Props) {
             </span>
           )}
           {w >= 11.5 && (
-            <div class="min-w-0 flex-1">
-              <div class={clsx(w >= 27 && "max-w-[8em]")}>{openList}</div>
+            <div class={clsx("min-w-0 flex-1", w >= 18 && "mr-[0.8em]")}>
+              {openList}
             </div>
           )}
           {w >= 18 && <PlayingBars />}
