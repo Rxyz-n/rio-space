@@ -9,7 +9,7 @@ import { useNow } from "@/hooks/use-now";
 import { useOpened } from "@/hooks/use-opened";
 import { usePicture } from "@/hooks/use-picture";
 import { useSize } from "@/hooks/use-size";
-import type { Box, Point, Size } from "@/model/pictures";
+import type { Size } from "@/model/pictures";
 import {
   bringIn,
   gapBetween,
@@ -26,7 +26,14 @@ import {
   tileBox,
   wholeBox,
 } from "@/model/pictures";
-import type { CardOf, ImageFill, PicturesLook, Style } from "@/model/types";
+import type {
+  CardOf,
+  ImageFill,
+  PicturesLook,
+  Point,
+  Rect,
+  Style,
+} from "@/model/types";
 import { CARD_SIDE, imageSize, imageUrl } from "@/services/images";
 import { addPictures, setData } from "@/store/actions";
 import { clsx } from "@/utils";
@@ -415,7 +422,7 @@ interface LargeProps {
   /** Where it comes from: -1 left, 1 right, 0 its tile. */
   side: number;
   /** Place of its tile. Missing when it has none: it then fades out. */
-  tile?: Box;
+  tile?: Rect;
   size: Size;
   /** Goes back to its tile when this turns false. */
   open: boolean;

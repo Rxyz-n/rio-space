@@ -21,6 +21,7 @@ import {
   ONE_LINE,
   PAGE_COLORS,
   SECONDARY,
+  TEXT,
   TRIM,
   TRIMMED,
 } from "./styles";
@@ -362,7 +363,8 @@ export function Music({ card }: Props) {
     <div
       ref={ref}
       class={clsx(
-        "flex size-full flex-col text-[length:calc(15px*var(--ts))] leading-[calc(1.35*var(--lh))]",
+        "flex size-full flex-col",
+        TEXT,
         on && "on",
         // Automatic: spread over the card.
         h >= FULL && song && style.gapY === null

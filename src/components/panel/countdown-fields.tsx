@@ -8,6 +8,7 @@ import { COUNTDOWN_LOOKS } from "@/model/constants";
 import type { CardData, CountdownDate } from "@/model/types";
 import { setData } from "@/store/actions";
 import { newId } from "@/utils";
+import { ListHeading } from "./list-heading";
 
 interface Props {
   id: string;
@@ -25,14 +26,11 @@ export function CountdownFields({ id, data: { look, dates } }: Props) {
         options={COUNTDOWN_LOOKS}
         onChange={(next) => setData(id, { look: next })}
       />
-      <div class="mt-0.5 flex h-7 items-center justify-between text-dim">
-        Dates
-        <IconButton
-          icon="plus"
-          label="Add date"
-          onClick={() => save([...dates, { id: newId(), title: "", day: "" }])}
-        />
-      </div>
+      <ListHeading
+        title="Dates"
+        item="date"
+        onAdd={() => save([...dates, { id: newId(), title: "", day: "" }])}
+      />
       {dates.map((date, i) => {
         const set = (patch: Partial<CountdownDate>) =>
           save(dates.with(i, { ...date, ...patch }));

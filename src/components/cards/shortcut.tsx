@@ -9,7 +9,14 @@ import { ScrollList } from "./list-parts";
 import { ACCENT_ACTION, Message } from "./message";
 import { NameTip } from "./name-tip";
 import { SiteIcon, siteHost, siteTitle } from "./site-icon";
-import { ONE_LINE, SECONDARY, TRIM, TRIM_END, TRIM_START } from "./styles";
+import {
+  ONE_LINE,
+  SECONDARY,
+  TEXT,
+  TRIM,
+  TRIM_END,
+  TRIM_START,
+} from "./styles";
 
 /** The whole card is clickable, padding included. */
 const WHOLE_CARD =
@@ -253,7 +260,7 @@ function Grid({ data, style }: LookProps) {
 /** Keys in rows, which share the height of the card up to a limit. Wide cards have two columns, the narrowest only the icons. */
 const List = ({ data }: { data: LookProps["data"] }) => (
   // A container of its own, so that sizes in em follow the card's text size.
-  <div class="size-full text-[length:calc(15px*var(--ts))] leading-[calc(1.35*var(--lh))] [container-type:size]">
+  <div class={clsx("size-full [container-type:size]", TEXT)}>
     <ScrollList class="grid h-full auto-rows-[minmax(2.2em,3.4em)] grid-cols-[minmax(0,1fr)] [align-content:safe_var(--ay)] gap-x-[var(--gx,4px)] gap-y-[var(--gy,4px)] [@container(width>=20em)]:grid-cols-[repeat(2,minmax(0,1fr))]">
       {data.sites.map((site) => {
         const title = siteTitle(site);

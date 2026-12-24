@@ -1,4 +1,4 @@
-import { obj } from "@/utils";
+import { list, obj } from "@/utils";
 
 export type Sky =
   "clear" | "partly" | "cloudy" | "fog" | "rain" | "snow" | "storm";
@@ -34,8 +34,6 @@ export interface Day {
 
 export const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
-
-const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
 /** Splits "Paris, Texas" into the name to search for and the area that tells it apart. */
 export function splitCity(city: string): [name: string, area: string] {

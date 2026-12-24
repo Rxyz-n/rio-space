@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { newPicture } from "./constants";
-import type { Point, Size } from "./pictures";
+import type { Size } from "./pictures";
 import {
   bringIn,
   gapBetween,
@@ -18,6 +18,7 @@ import {
   tileBox,
   wholeBox,
 } from "./pictures";
+import type { Point } from "./types";
 
 const names = (count: number) =>
   Array.from({ length: count }, (_, i) => `p${i}`);

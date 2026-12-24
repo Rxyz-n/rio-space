@@ -2,6 +2,9 @@ import type { TargetedKeyboardEvent } from "preact";
 
 import { clsx } from "@/utils";
 
+/** Whether what was typed asks for Auto: nothing, or the word. */
+export const isAuto = (text: string) => /^\s*(auto)?\s*$/i.test(text);
+
 interface Props {
   label: string;
   /** Saved text, shown while the user isn't typing. */

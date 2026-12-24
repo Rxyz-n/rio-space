@@ -3,7 +3,6 @@ import { useState } from "preact/hooks";
 
 import { Icon } from "@/components/ui/icon";
 import { useDownload } from "@/hooks/use-download";
-import { useImageFailed } from "@/hooks/use-image-failed";
 import { useNow } from "@/hooks/use-now";
 import type { Episode } from "@/model/airing";
 import {
@@ -20,8 +19,9 @@ import type { CardOf } from "@/model/types";
 import { loadEpisodes, savedEpisodes } from "@/services/airing";
 import { clsx, timeText } from "@/utils";
 import { ScrollList, TitleRow } from "./list-parts";
-import { ACTION, Message } from "./message";
-import { ONE_LINE, SECONDARY, TRIMMED } from "./styles";
+import { ACTION, Message, Offline } from "./message";
+import { ONE_LINE, SECONDARY, TEXT, TRIMMED } from "./styles";
+import { WebImage } from "./web-image";
 
 // Colors by meaning: the accent marks the next episode, Warning a finale, Positive a first episode; the rest stay in the text's color.
 
@@ -61,15 +61,12 @@ export function Airing({ card }: Props) {
   if (!next.length) {
     if (failed)
       return (
-        <Message
-          icon="wifiOff"
+        <Offline
           title="Can't load the schedule"
           text="It shows up here once you're back online."
-        >
-          <button type="button" class={ACTION} onClick={load}>
-            {loading ? "Trying…" : "Try again"}
-          </button>
-        </Message>
+          loading={loading}
+          onRetry={load}
+        />
       );
     if (loading) return <Message icon="tv" title="Loading the schedule…" />;
     if (upcoming(episodes, now).length)
@@ -98,7 +95,7 @@ export function Airing({ card }: Props) {
     );
   }
   return (
-    <div class="flex size-full flex-col text-[length:calc(15px*var(--ts))] leading-[calc(1.35*var(--lh))]">
+    <div class={clsx("flex size-full flex-col", TEXT)}>
       {showTitle && (
         <TitleRow icon="tv" class="mb-[0.92em]">
           <span class={TRIMMED}>Airing</span>
@@ -484,30 +481,18 @@ interface PosterProps {
   class: string;
 }
 
-/** A show's picture, filling its box; an icon when it can't be loaded, e.g. offline. */
-function Poster({ src, class: size }: PosterProps) {
-  const [failed, setFailed] = useImageFailed();
-  return (
-    <span
-      class={clsx(
-        "relative block w-full overflow-hidden rounded-[6px] bg-current/(--soft)",
-        size,
-      )}
-    >
-      {!src || failed === src ? (
-        <span class="absolute inset-0 grid place-items-center opacity-50 [&>svg]:h-auto [&>svg]:max-h-[70%] [&>svg]:w-[min(40%,32px)]">
-          <Icon name="tv" />
-        </span>
-      ) : (
-        <img
-          class="absolute inset-0 size-full object-cover"
-          src={src}
-          alt=""
-          loading="lazy"
-          referrerpolicy="no-referrer"
-          onError={() => setFailed(src)}
-        />
-      )}
-    </span>
-  );
-}
+/** A show's picture, filling its box; an icon when it can't be loaded. */
+const Poster = ({ src, class: size }: PosterProps) => (
+  <span
+    class={clsx(
+      "relative block w-full overflow-hidden rounded-[6px] bg-current/(--soft)",
+      size,
+    )}
+  >
+    <WebImage src={src} loading="lazy">
+      <span class="absolute inset-0 grid place-items-center opacity-50 [&>svg]:h-auto [&>svg]:max-h-[70%] [&>svg]:w-[min(40%,32px)]">
+        <Icon name="tv" />
+      </span>
+    </WebImage>
+  </span>
+);

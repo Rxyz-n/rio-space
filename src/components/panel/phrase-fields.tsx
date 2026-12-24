@@ -1,14 +1,14 @@
 import { useState } from "preact/hooks";
 
 import { FieldGroup } from "@/components/ui/field-group";
-import { IconButton } from "@/components/ui/icon-button";
 import { NumberField } from "@/components/ui/number-field";
 import { TextField } from "@/components/ui/text-field";
 import { MAX_OUTLINE, newPhrase } from "@/model/constants";
 import type { MarqueePhrase, Style } from "@/model/types";
-import { clsx, newId } from "@/utils";
+import { clsx, newId, swap } from "@/utils";
 import { ColorField } from "./color-field";
 import { ItemHeader } from "./item-header";
+import { ListHeading } from "./list-heading";
 
 interface Props {
   phrases: MarqueePhrase[];
@@ -31,22 +31,18 @@ export function PhraseFields({ phrases, text, outline, onChange }: Props) {
       phrases.with(at, { ...phrase, ...patch }),
       key && `${phrase.id}.${key}`,
     );
-  const move = (by: 1 | -1) =>
-    onChange(phrases.with(at, phrases[at + by]).with(at + by, phrase));
+  const move = (by: 1 | -1) => onChange(swap(phrases, at, at + by));
   return (
     <>
-      <div class="mt-0.5 flex h-7 items-center justify-between text-dim">
-        Phrases
-        <IconButton
-          icon="plus"
-          label="Add phrase"
-          onClick={() => {
-            const added = newPhrase(newId());
-            onChange([...phrases, added]);
-            setEdited(added.id);
-          }}
-        />
-      </div>
+      <ListHeading
+        title="Phrases"
+        item="phrase"
+        onAdd={() => {
+          const added = newPhrase(newId());
+          onChange([...phrases, added]);
+          setEdited(added.id);
+        }}
+      />
       {phrases.length > 0 && (
         <ul class="m-0 grid list-none gap-1 p-0" aria-label="Phrases">
           {phrases.map((p, i) => (

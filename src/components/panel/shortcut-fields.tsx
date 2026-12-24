@@ -4,16 +4,16 @@ import { SiteIcon, siteTitle } from "@/components/cards/site-icon";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FieldGroup } from "@/components/ui/field-group";
-import { IconButton } from "@/components/ui/icon-button";
 import { Select } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { TextField } from "@/components/ui/text-field";
 import { LOGO_COLORS, newSite, SHORTCUT_LOOKS } from "@/model/constants";
 import type { CardData, Site } from "@/model/types";
 import { setData, setSite } from "@/store/actions";
-import { clsx, newId, safeUrl } from "@/utils";
+import { clsx, newId, safeUrl, swap } from "@/utils";
 import { IconDialog } from "./icon-dialog";
 import { ItemHeader } from "./item-header";
+import { ListHeading } from "./list-heading";
 
 interface Props {
   id: string;
@@ -36,7 +36,7 @@ export function ShortcutFields({ id, data }: Props) {
   const change = (patch: Partial<Site>) => setSite(id, site.id, patch);
   const move = (by: 1 | -1) => {
     setEdited(site.id);
-    set({ sites: sites.with(at, sites[at + by]).with(at + by, site) });
+    set({ sites: swap(sites, at, at + by) });
   };
   return (
     <>
@@ -61,18 +61,15 @@ export function ShortcutFields({ id, data }: Props) {
           onChange={(next) => set({ showTitle: next })}
         />
       )}
-      <div class="mt-0.5 flex h-7 items-center justify-between text-dim">
-        Sites
-        <IconButton
-          icon="plus"
-          label="Add site"
-          onClick={() => {
-            const added = newSite(newId());
-            set({ sites: [...sites, added] });
-            setEdited(added.id);
-          }}
-        />
-      </div>
+      <ListHeading
+        title="Sites"
+        item="site"
+        onAdd={() => {
+          const added = newSite(newId());
+          set({ sites: [...sites, added] });
+          setEdited(added.id);
+        }}
+      />
       {many && (
         <ul
           class="m-0 grid list-none grid-cols-6 gap-1.5 p-0"

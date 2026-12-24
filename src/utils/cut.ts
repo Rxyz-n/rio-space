@@ -1,7 +1,6 @@
 import { CORNERS } from "@/model/constants";
-import type { BorderSide, Corner, Cut, Four } from "@/model/types";
-
-type Point = [number, number];
+import type { BorderSide, Corner, Cut, Four, Point } from "@/model/types";
+import { round } from "@/utils";
 
 const SIDES: Record<BorderSide, number> = {
   top: 0,
@@ -9,8 +8,6 @@ const SIDES: Record<BorderSide, number> = {
   bottom: 2,
   left: 3,
 };
-
-const round = (n: number) => Math.round(n * 100) / 100;
 
 /** The pieces of a card's outline, clockwise: corner i is where side i starts. */
 function outline(cuts: Cut[], radius: Four, w: number, h: number) {

@@ -1,3 +1,4 @@
+import { two } from "@/utils";
 import type { Priority, Task, TodoFilter } from "./types";
 
 const WEEKDAYS = [
@@ -36,8 +37,8 @@ const NEAR: Record<string, number> = {
 export const toDay = (d: Date) =>
   [
     String(d.getFullYear()).padStart(4, "0"),
-    String(d.getMonth() + 1).padStart(2, "0"),
-    String(d.getDate()).padStart(2, "0"),
+    two(d.getMonth() + 1),
+    two(d.getDate()),
   ].join("-");
 
 export const toDate = (day: string) => new Date(`${day}T00:00`);
@@ -70,11 +71,7 @@ function dayOf(
   now: string,
 ) {
   const build = (y: number) =>
-    [
-      String(y).padStart(4, "0"),
-      String(month).padStart(2, "0"),
-      d.padStart(2, "0"),
-    ].join("-");
+    [String(y).padStart(4, "0"), two(month), d.padStart(2, "0")].join("-");
   let day = build(Number(year ?? now.slice(0, 4)));
   if (!year && day < now) day = build(Number(now.slice(0, 4)) + 1);
   return isDay(day) ? day : "";

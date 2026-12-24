@@ -1,4 +1,4 @@
-import { obj } from "@/utils";
+import { list, obj } from "@/utils";
 import { MAX_NAME } from "./constants";
 import { isId } from "./doc";
 import type { Page } from "./types";
@@ -18,9 +18,8 @@ export function freeName(base: string, pages: Page[]): string {
 
 /** Reads the saved list of pages. Returns null if it isn't one, or is empty. */
 export function parsePages(raw: unknown): Page[] | null {
-  const { list } = obj(raw);
   const pages = new Map<string, Page>();
-  for (const item of Array.isArray(list) ? list : []) {
+  for (const item of list(obj(raw).list)) {
     const { id, name } = obj(item);
     if (!isId(id) || pages.has(id)) continue;
     pages.set(id, {

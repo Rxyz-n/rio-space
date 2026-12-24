@@ -10,6 +10,7 @@ import { Message } from "./message";
 import {
   ONE_LINE,
   SECONDARY,
+  TEXT,
   TRIM,
   TRIM_END,
   TRIM_START,
@@ -255,7 +256,12 @@ function List({ events, font }: ListProps) {
     ...events.map(({ days }) => two(Math.abs(days)).length),
   );
   return (
-    <div class="flex size-full flex-col [justify-content:safe_var(--ay)] text-[length:calc(15px*var(--ts))] leading-[calc(1.35*var(--lh))] @max-[180px]:text-[length:calc(13px*var(--ts))]">
+    <div
+      class={clsx(
+        "flex size-full flex-col [justify-content:safe_var(--ay)] @max-[180px]:text-[length:calc(13px*var(--ts))]",
+        TEXT,
+      )}
+    >
       <ScrollList class="flex min-h-0 flex-col [--in:4px] gap-[var(--gy,0.75em)]">
         {events.map(({ id, title, day, days }) => (
           <li

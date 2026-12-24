@@ -23,7 +23,14 @@ import {
   TitleRow,
 } from "./list-parts";
 import { Message } from "./message";
-import { ONE_LINE, POSITIVE, SECONDARY, TRIMMED } from "./styles";
+import {
+  EMPTY_LIST,
+  ONE_LINE,
+  POSITIVE,
+  SECONDARY,
+  TEXT,
+  TRIMMED,
+} from "./styles";
 
 /** With more episodes than this, blocks would be too thin to count: a bar is shown instead. */
 const MAX_BLOCKS = 30;
@@ -97,7 +104,12 @@ export function Progress({ card }: Props) {
   const finished = items.filter(isFinished).length;
   const current = look === "next" ? currentItem(card.data) : undefined;
   return (
-    <div class="flex size-full flex-col [justify-content:safe_var(--ay)] gap-[var(--gy,0.7em)] text-[length:calc(15px*var(--ts))] leading-[calc(1.35*var(--lh))]">
+    <div
+      class={clsx(
+        "flex size-full flex-col [justify-content:safe_var(--ay)] gap-[var(--gy,0.7em)]",
+        TEXT,
+      )}
+    >
       {showTitle && (
         // Short cards leave the room to the list. "Up next" needs more of it.
         <TitleRow
@@ -148,7 +160,7 @@ export function Progress({ card }: Props) {
             ))}
           </ScrollList>
           {!items.length && (
-            <div class="grid min-h-0 flex-1 place-items-center overflow-hidden text-center [--ax:center]">
+            <div class={EMPTY_LIST}>
               <Message
                 icon="tv"
                 title="Nothing here yet"

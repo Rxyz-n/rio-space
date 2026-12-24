@@ -14,7 +14,7 @@ import { HabitsGrid } from "./habits-grid";
 import type { HabitActions } from "./habits-parts";
 import { AddBox, ItemEditor, TitleRow } from "./list-parts";
 import { Message } from "./message";
-import { TRIMMED } from "./styles";
+import { EMPTY_LIST, TEXT, TRIMMED } from "./styles";
 
 const LOOKS = { chain: HabitsChain, garden: HabitsGarden, grid: HabitsGrid };
 
@@ -69,7 +69,10 @@ export function Habits({ card }: Props) {
   return (
     <div
       ref={ref}
-      class="flex size-full flex-col [justify-content:safe_var(--ay)] gap-[var(--gy,0.7em)] text-[length:calc(15px*var(--ts))] leading-[calc(1.35*var(--lh))]"
+      class={clsx(
+        "flex size-full flex-col [justify-content:safe_var(--ay)] gap-[var(--gy,0.7em)]",
+        TEXT,
+      )}
     >
       {showTitle && (
         // Short cards leave the room to the habits.
@@ -127,7 +130,7 @@ export function Habits({ card }: Props) {
           />
         )
       ) : (
-        <div class="grid min-h-0 flex-1 place-items-center overflow-hidden text-center [--ax:center]">
+        <div class={EMPTY_LIST}>
           <Message
             icon="sprout"
             title="No habits yet"

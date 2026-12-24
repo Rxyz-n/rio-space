@@ -5,6 +5,8 @@ export interface Rect {
   h: number;
 }
 
+export type Point = [x: number, y: number];
+
 /** Four sides in the order top, right, bottom, left; or four corners clockwise from the top left. */
 export type Four = [number, number, number, number];
 export type Overflow = "clip" | "auto";

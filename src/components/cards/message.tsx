@@ -3,7 +3,7 @@ import type { ComponentChildren } from "preact";
 import type { IconName } from "@/components/ui/icon";
 import { Icon } from "@/components/ui/icon";
 import { clsx } from "@/utils";
-import { SECONDARY, TRIMMED } from "./styles";
+import { SECONDARY, TEXT, TRIMMED } from "./styles";
 
 /** Look of a button on a card, in the card's text color. */
 export const BUTTON =
@@ -57,7 +57,7 @@ interface Props {
 export const Message = ({ icon, title, text, keepButton, children }: Props) => (
   <div
     title={title}
-    class="flex max-w-full flex-col [align-items:var(--ax)] text-[length:calc(15px*var(--ts))] leading-[calc(1.35*var(--lh))]"
+    class={clsx("flex max-w-full flex-col [align-items:var(--ax)]", TEXT)}
   >
     <span
       class={clsx(
@@ -91,6 +91,23 @@ export const Message = ({ icon, title, text, keepButton, children }: Props) => (
       </div>
     )}
   </div>
+);
+
+interface OfflineProps {
+  title: string;
+  text: string;
+  /** Trying again right now. */
+  loading: boolean;
+  onRetry: () => void;
+}
+
+/** Shown when nothing could be downloaded, and nothing was saved before. */
+export const Offline = ({ title, text, loading, onRetry }: OfflineProps) => (
+  <Message icon="wifiOff" title={title} text={text}>
+    <button type="button" class={ACTION} onClick={onRetry}>
+      {loading ? "Trying…" : "Try again"}
+    </button>
+  </Message>
 );
 
 /** Parts of a message that need a card with room for them. */

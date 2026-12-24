@@ -1,4 +1,4 @@
-import { obj, safeUrl } from "@/utils";
+import { list, obj, safeUrl } from "@/utils";
 import { AIRING_FANS_MIN } from "./constants";
 import type { AiringCountry, AiringFormat, CardData } from "./types";
 
@@ -39,8 +39,7 @@ const FORMATS: Partial<Record<string, AiringFormat>> = {
 
 /** Reads a page of AniList's `airingSchedules`. Shows for adults are left out. */
 export const parseEpisodes = (raw: unknown): Episode[] => {
-  const list = obj(obj(raw).Page).airingSchedules;
-  return (Array.isArray(list) ? list : []).flatMap((item) => {
+  return list(obj(obj(raw).Page).airingSchedules).flatMap((item) => {
     const { airingAt, episode, media } = obj(item);
     const {
       id,

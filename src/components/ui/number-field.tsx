@@ -2,7 +2,7 @@ import type { ComponentChildren } from "preact";
 
 import { clamp } from "@/utils";
 import { FieldBox } from "./field-box";
-import { FieldInput } from "./field-input";
+import { FieldInput, isAuto } from "./field-input";
 import { arrowStep, scrub } from "./nudge";
 
 interface Props {
@@ -46,7 +46,7 @@ export function NumberField({
         label={label}
         value={saved}
         read={(text) => {
-          if (onAuto && /^\s*(auto)?\s*$/i.test(text)) return "Auto";
+          if (onAuto && isAuto(text)) return "Auto";
           const n = parseFloat(text);
           return Number.isFinite(n) ? String(toRange(n)) : null;
         }}

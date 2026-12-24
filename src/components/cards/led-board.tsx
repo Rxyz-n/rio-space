@@ -13,7 +13,7 @@ import {
 } from "@/model/led";
 import type { CardData, CardOf, Style } from "@/model/types";
 import { clsx } from "@/utils";
-import { withAlpha } from "@/utils/color";
+import { secondaryOf, withAlpha } from "@/utils/color";
 import { SOFT } from "@/utils/style";
 
 /** A pixel font, drawn at its own size so that one of its pixels is one dot: see styles/fonts.css. */
@@ -62,7 +62,7 @@ function showOf(data: CardData["led-board"], text: Style["text"]): Show {
   // Without a separator, its room alone keeps the phrases apart.
   const separator = runDots(g, {
     text: ` ${data.separator} `,
-    color: text.secondary || withAlpha(text.color, 70),
+    color: secondaryOf(text.secondary, text.color),
   });
   const round = phrases.flatMap((p) => [...p, ...separator]);
   const scroll = data.effect === "scroll";

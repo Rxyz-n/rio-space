@@ -29,6 +29,10 @@ export function withAlpha(c: string, percent: number) {
   return joinAlpha(hex, (alpha * percent) / 100);
 }
 
+/** A secondary text color as it shows: "", for Auto, is the text color at 70%. */
+export const secondaryOf = (secondary: string, text: string) =>
+  secondary || withAlpha(text, 70);
+
 /** For a color whose opacity is saved apart from it, as in fills and shadows: rounded to the whole %. */
 export function colorAndOpacity(c: string) {
   const { hex, alpha } = splitAlpha(c);

@@ -4,6 +4,14 @@
 export const WHOLE_CARD =
   "absolute inset-[calc(-1*var(--pt))_calc(-1*var(--pr))_calc(-1*var(--pb))_calc(-1*var(--pl))] overflow-clip";
 
+/** Size of the main text in most widgets. */
+export const TEXT =
+  "text-[length:calc(15px*var(--ts))] leading-[calc(1.35*var(--lh))]";
+
+/** The room of a list with nothing in it, around its Message. */
+export const EMPTY_LIST =
+  "grid min-h-0 flex-1 place-items-center overflow-hidden text-center [--ax:center]";
+
 /** Cut short with "…" at the sides only, so that a trimmed line keeps its accents and tails. */
 export const ONE_LINE = "overflow-x-clip text-ellipsis whitespace-nowrap";
 

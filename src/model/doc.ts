@@ -1,6 +1,6 @@
 import { reachable } from "@/layout/place";
 import type { Obj } from "@/utils";
-import { clamp, newId, obj } from "@/utils";
+import { clamp, list, newId, obj } from "@/utils";
 import { LOGO_NAMES } from "./brands";
 import { ownParts, PARTS, takeParts } from "./component";
 import {
@@ -109,6 +109,7 @@ const num = (v: unknown, def: number, min: number, max: number) =>
   typeof v === "number" && Number.isFinite(v) ? clamp(v, min, max) : def;
 const int = (v: unknown, def: number, min: number, max: number) =>
   Math.round(num(v, def, min, max));
+const str = (v: unknown, def = "") => (typeof v === "string" ? v : def);
 const percent = (v: unknown, def: number) => num(v, def, 0, 100);
 /** "#rrggbb", or "#rrggbbaa" when see-through. */
 const color = (v: unknown, def: string) =>
@@ -122,13 +123,15 @@ const oneOf = <T extends string>(
   def: T,
 ) => (typeof v === "string" && Object.hasOwn(options, v) ? (v as T) : def);
 const four = (v: unknown, def: Four): Four =>
-  def.map((d, i) =>
-    num(Array.isArray(v) ? v[i] : undefined, d, 0, 1000),
-  ) as Four;
+  def.map((d, i) => num(list(v)[i], d, 0, 1000)) as Four;
 
 const ALIGNS: Record<Align, true> = { start: true, center: true, end: true };
 export const isId = (v: unknown): v is string =>
   typeof v === "string" && /^[\w-]{1,40}$/.test(v);
+/** Its own id, or a new one. */
+const idOf = (v: unknown) => (isId(v) ? v : newId());
+/** Id of a saved image, "" for none. */
+const imageId = (v: unknown) => (isId(v) ? v : "");
 
 function cleanStops(
   stops: unknown,
@@ -155,7 +158,7 @@ const cleanBase = (r: Obj) => ({
 
 const cleanImage = (r: Obj): ImageFill => ({
   type: "image",
-  image: isId(r.image) ? r.image : "",
+  image: imageId(r.image),
   fit: oneOf(r.fit, IMAGE_FITS, "fill"),
   x: percent(r.x, 50),
   y: percent(r.y, 50),
@@ -225,7 +228,7 @@ function cleanBorder(raw: unknown): Border {
     stops: cleanStops(border.stops, def.stops),
     glow: percent(border.glow, def.glow),
     side: oneOf(border.side, BORDER_PLACES, def.side),
-    image: isId(border.image) ? border.image : "",
+    image: imageId(border.image),
     tint: color(border.tint, def.tint),
     ratio: num(border.ratio, def.ratio, 0.01, 100),
     corner: num(border.corner, def.corner, 1, 50),
@@ -236,7 +239,7 @@ function cleanBorder(raw: unknown): Border {
 }
 
 const cleanBorders = (raw: unknown): Border[] =>
-  Array.isArray(raw) ? raw.slice(0, MAX_BORDERS).map(cleanBorder) : [];
+  list(raw).slice(0, MAX_BORDERS).map(cleanBorder);
 
 function cleanShadow(raw: unknown): Shadow {
   const r = obj(raw);
@@ -263,10 +266,10 @@ function cleanShadow(raw: unknown): Shadow {
 }
 
 const cleanShadows = (raw: unknown): Shadow[] =>
-  Array.isArray(raw) ? raw.slice(0, MAX_SHADOWS).map(cleanShadow) : [];
+  list(raw).slice(0, MAX_SHADOWS).map(cleanShadow);
 
 const cleanCuts = (raw: unknown): Cut[] =>
-  (Array.isArray(raw) ? raw : []).flatMap((item): Cut[] => {
+  list(raw).flatMap((item): Cut[] => {
     const r = obj(item);
     const side = oneOf(r.side, BORDER_SIDES, "top");
     const depth = num(r.depth, 6, 0, 1000);
@@ -351,7 +354,7 @@ function cleanStyle(raw: unknown): Style {
     gapX: gap(r.gapX),
     gapY: gap(r.gapY),
     text: {
-      font: typeof text.font === "string" ? text.font : def.text.font,
+      font: str(text.font, def.text.font),
       size: num(text.size, def.text.size, 10, 500),
       lineHeight: num(text.lineHeight, def.text.lineHeight, 50, 300),
       weight: num(text.weight, def.text.weight, 100, 900),
@@ -371,11 +374,11 @@ function cleanStyle(raw: unknown): Style {
 const PRIORITIES = { 0: 0, 1: 1, 2: 2, 3: 3 } as const;
 
 const cleanTasks = (raw: unknown): Task[] =>
-  (Array.isArray(raw) ? raw : []).flatMap((item) => {
+  list(raw).flatMap((item) => {
     const { id, title, priority, due, done } = obj(item);
     if (typeof title !== "string" || !title.trim()) return [];
     return {
-      id: isId(id) ? id : newId(),
+      id: idOf(id),
       title,
       priority: PRIORITIES[priority as keyof typeof PRIORITIES] ?? 0,
       due: isDay(due) ? due : "",
@@ -384,22 +387,22 @@ const cleanTasks = (raw: unknown): Task[] =>
   });
 
 const cleanDates = (raw: unknown): CountdownDate[] =>
-  (Array.isArray(raw) ? raw : []).map((item) => {
+  list(raw).map((item) => {
     const { id, title, day } = obj(item);
     return {
-      id: isId(id) ? id : newId(),
-      title: typeof title === "string" ? title : "",
+      id: idOf(id),
+      title: str(title),
       day: isDay(day) ? day : "",
     };
   });
 
 const cleanItems = (raw: unknown): ProgressItem[] =>
-  (Array.isArray(raw) ? raw : []).flatMap((item) => {
+  list(raw).flatMap((item) => {
     const { id, title, done, total: rawTotal } = obj(item);
     if (typeof title !== "string" || !title.trim()) return [];
     const total = int(rawTotal, 0, 0, MAX_COUNT);
     return {
-      id: isId(id) ? id : newId(),
+      id: idOf(id),
       title,
       done: int(done, 0, 0, total || MAX_COUNT),
       total,
@@ -407,30 +410,28 @@ const cleanItems = (raw: unknown): ProgressItem[] =>
   });
 
 const cleanHabits = (raw: unknown): Habit[] =>
-  (Array.isArray(raw) ? raw : []).flatMap((item) => {
+  list(raw).flatMap((item) => {
     const { id, title, days } = obj(item);
     if (typeof title !== "string" || !title.trim()) return [];
     return {
-      id: isId(id) ? id : newId(),
+      id: idOf(id),
       title,
-      days: [
-        ...new Set((Array.isArray(days) ? days : []).filter(isDay)),
-      ].sort(),
+      days: [...new Set(list(days).filter(isDay))].sort(),
     };
   });
 
 function cleanSongs(raw: unknown): Song[] {
   const songs = new Map<string, Song>();
-  for (const item of Array.isArray(raw) ? raw : []) {
+  for (const item of list(raw)) {
     const { id, name, artist, length, cover, wave } = obj(item);
     // Without its id, there is no way back to the file.
     if (!isId(id) || songs.has(id)) continue;
     songs.set(id, {
       id,
       name: typeof name === "string" && name.trim() ? name : "Song",
-      artist: typeof artist === "string" ? artist : "",
+      artist: str(artist),
       length: num(length, 1, 1, Number.MAX_SAFE_INTEGER),
-      cover: isId(cover) ? cover : "",
+      cover: imageId(cover),
       wave:
         Array.isArray(wave) && wave.length === WAVE_PARTS
           ? wave.map((n) => int(n, 0, 0, 100))
@@ -448,8 +449,8 @@ function cleanPhrases(
   return raw.map((item) => {
     const r = obj(item);
     return {
-      id: isId(r.id) ? r.id : newId(),
-      text: typeof r.text === "string" ? r.text : "",
+      id: idOf(r.id),
+      text: str(r.text),
       color: color(r.color, ""),
       outline: int(r.outline, 0, 0, MAX_OUTLINE),
       outlineColor: color(r.outlineColor, ""),
@@ -459,10 +460,10 @@ function cleanPhrases(
 
 /** An unknown glyph is kept: the icon drawing it checks the name. */
 const cleanIcon = ({ icon, logo, image, glyph }: Obj): IconChoice => ({
-  icon: typeof icon === "string" ? icon : "",
+  icon: str(icon),
   logo: oneOf(logo, LOGO_NAMES, ""),
-  image: isId(image) ? image : "",
-  glyph: typeof glyph === "string" ? glyph : "",
+  image: imageId(image),
+  glyph: str(glyph),
 });
 
 /** Always at least one. */
@@ -470,16 +471,16 @@ const cleanSites = (raw: unknown): Site[] =>
   (Array.isArray(raw) && raw.length ? raw : [{}]).map((item) => {
     const r = obj(item);
     return {
-      id: isId(r.id) ? r.id : newId(),
-      title: typeof r.title === "string" ? r.title : "",
-      url: typeof r.url === "string" ? r.url : "",
+      id: idOf(r.id),
+      title: str(r.title),
+      url: str(r.url),
       ...cleanIcon(r),
     };
   });
 
 function cleanPictures(raw: unknown): ImageFill[] {
   const pictures = new Map<string, ImageFill>();
-  for (const item of Array.isArray(raw) ? raw : []) {
+  for (const item of list(raw)) {
     const picture = cleanImage(obj(item));
     if (picture.image && !pictures.has(picture.image))
       pictures.set(picture.image, picture);
@@ -548,6 +549,60 @@ const cleanKeys = <T extends string>(
     ? (Object.keys(options) as T[]).filter((key) => raw.includes(key))
     : fallback;
 
+/** The fields of each widget that need more than the right type or a known choice. */
+const CLEANERS: { [T in CardType]?: (src: Obj) => Partial<CardData[T]> } = {
+  countdown: (src) => ({ dates: cleanDates(src.dates) }),
+  shortcut: (src) => ({ sites: cleanSites(src.sites) }),
+  todo: (src) => ({ tasks: cleanTasks(src.tasks) }),
+  progress: (src) => ({ items: cleanItems(src.items) }),
+  habits: (src) => ({ habits: cleanHabits(src.habits) }),
+  music: (src) => ({ songs: cleanSongs(src.songs) }),
+  airing: (src) => {
+    const { countries, formats } = DEFAULT_DATA.airing;
+    return {
+      countries: cleanKeys(src.countries, AIRING_COUNTRIES, countries),
+      formats: cleanKeys(src.formats, AIRING_FORMATS, formats),
+    };
+  },
+  focus: (src) => {
+    const { work, rest, longRest, rounds } = DEFAULT_DATA.focus;
+    return {
+      work: int(src.work, work, 1, MAX_MINUTES),
+      rest: int(src.rest, rest, 1, MAX_MINUTES),
+      longRest: int(src.longRest, longRest, 1, MAX_MINUTES),
+      rounds: int(src.rounds, rounds, 1, MAX_ROUNDS),
+    };
+  },
+  pictures: (src) => ({ images: cleanPictures(src.images) }),
+  search: cleanIcon,
+  marquee: (src) => {
+    const { phrases, speed } = DEFAULT_DATA.marquee;
+    return {
+      phrases: cleanPhrases(src.phrases, phrases),
+      speed: int(src.speed, speed, 1, MAX_MARQUEE_SPEED),
+    };
+  },
+  "led-board": (src) => {
+    const { phrases, speed, hold } = DEFAULT_DATA["led-board"];
+    return {
+      // Dots have no outline.
+      phrases: cleanPhrases(src.phrases, phrases).map((p) => ({
+        ...p,
+        outline: 0,
+        outlineColor: "",
+      })),
+      speed: int(src.speed, speed, 1, MAX_MARQUEE_SPEED),
+      hold: int(src.hold, hold, 1, MAX_HOLD),
+    };
+  },
+  sticker: (src) => ({
+    image: imageId(src.image),
+    rotate: int(src.rotate, 0, -MAX_ROTATE, MAX_ROTATE),
+    colors: cleanColors(src.colors),
+    lock: cleanLock(src.lock),
+  }),
+};
+
 /** Picks from `raw` the keys a widget has, when they have the right type. */
 function cleanData(raw: unknown, type: CardType): object {
   const src = obj(raw);
@@ -559,62 +614,7 @@ function cleanData(raw: unknown, type: CardType): object {
       return [key, typeof src[key] === typeof def ? src[key] : def];
     }),
   );
-  if (type === "countdown") return { ...data, dates: cleanDates(src.dates) };
-  if (type === "airing") {
-    const { countries, formats } = DEFAULT_DATA.airing;
-    return {
-      ...data,
-      countries: cleanKeys(src.countries, AIRING_COUNTRIES, countries),
-      formats: cleanKeys(src.formats, AIRING_FORMATS, formats),
-    };
-  }
-  if (type === "shortcut") return { ...data, sites: cleanSites(src.sites) };
-  if (type === "todo") return { ...data, tasks: cleanTasks(src.tasks) };
-  if (type === "progress") return { ...data, items: cleanItems(src.items) };
-  if (type === "habits") return { ...data, habits: cleanHabits(src.habits) };
-  if (type === "music") return { ...data, songs: cleanSongs(src.songs) };
-  if (type === "focus") {
-    const { work, rest, longRest, rounds } = DEFAULT_DATA.focus;
-    return {
-      ...data,
-      work: int(src.work, work, 1, MAX_MINUTES),
-      rest: int(src.rest, rest, 1, MAX_MINUTES),
-      longRest: int(src.longRest, longRest, 1, MAX_MINUTES),
-      rounds: int(src.rounds, rounds, 1, MAX_ROUNDS),
-    };
-  }
-  if (type === "pictures")
-    return { ...data, images: cleanPictures(src.images) };
-  if (type === "search") return { ...data, ...cleanIcon(src) };
-  if (type === "marquee")
-    return {
-      ...data,
-      phrases: cleanPhrases(src.phrases, DEFAULT_DATA.marquee.phrases),
-      speed: int(src.speed, DEFAULT_DATA.marquee.speed, 1, MAX_MARQUEE_SPEED),
-    };
-  if (type === "led-board") {
-    const { phrases, speed, hold } = DEFAULT_DATA["led-board"];
-    // Dots have no outline.
-    return {
-      ...data,
-      phrases: cleanPhrases(src.phrases, phrases).map((p) => ({
-        ...p,
-        outline: 0,
-        outlineColor: "",
-      })),
-      speed: int(src.speed, speed, 1, MAX_MARQUEE_SPEED),
-      hold: int(src.hold, hold, 1, MAX_HOLD),
-    };
-  }
-  if (type === "sticker")
-    return {
-      ...data,
-      image: isId(src.image) ? src.image : "",
-      rotate: int(src.rotate, 0, -MAX_ROTATE, MAX_ROTATE),
-      colors: cleanColors(src.colors),
-      lock: cleanLock(src.lock),
-    };
-  return data;
+  return { ...data, ...CLEANERS[type]?.(src) };
 }
 
 function cleanRect(r: Obj, type: CardType): Rect {
@@ -629,10 +629,10 @@ function cleanRect(r: Obj, type: CardType): Rect {
 
 function cleanComponents(raw: unknown): Component[] {
   const components = new Map<string, Component>();
-  for (const item of Array.isArray(raw) ? raw.slice(0, 100) : []) {
+  for (const item of list(raw).slice(0, 100)) {
     const r = obj(item);
     if (!isId(r.id) || components.has(r.id)) continue;
-    const name = typeof r.name === "string" ? r.name.trim() : "";
+    const name = str(r.name).trim();
     components.set(r.id, {
       id: r.id,
       name: name.slice(0, MAX_NAME) || "Component",
@@ -653,9 +653,9 @@ function cleanCard(raw: unknown, components: Component[]): Card | null {
   const component = components.find((c) => c.id === r.component);
   const style = cleanStyle(r.style);
   // Written by toSaved.
-  const own: unknown[] = Array.isArray(r.own) ? r.own : [];
+  const own = list(r.own);
   return {
-    id: isId(r.id) ? r.id : newId(),
+    id: idOf(r.id),
     type,
     ...reachable(cleanRect(r, type)),
     component: component?.id ?? null,

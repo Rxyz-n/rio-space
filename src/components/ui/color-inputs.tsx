@@ -1,6 +1,6 @@
 import { clamp, clsx } from "@/utils";
 import { readHex } from "@/utils/color";
-import { FieldInput } from "./field-input";
+import { FieldInput, isAuto } from "./field-input";
 import { arrowStep, scrub } from "./nudge";
 
 interface HexProps {
@@ -29,9 +29,7 @@ export const HexInput = ({
     class={extra}
     label={label}
     value={auto ? "Auto" : hex.slice(1).toUpperCase()}
-    read={(text) =>
-      onAuto && /^\s*(auto)?\s*$/i.test(text) ? "Auto" : readHex(text)
-    }
+    read={(text) => (onAuto && isAuto(text) ? "Auto" : readHex(text))}
     onCommit={(text) =>
       text === "Auto" ? onAuto!() : onChange(`#${text.toLowerCase()}`)
     }

@@ -28,9 +28,11 @@ import {
 import { Message } from "./message";
 import {
   ALERT,
+  EMPTY_LIST,
   ONE_LINE,
   PAGE_COLORS,
   SECONDARY,
+  TEXT,
   TRIMMED,
   WARNING,
 } from "./styles";
@@ -210,7 +212,12 @@ export function Todo({ card }: Props) {
   };
 
   return (
-    <div class="flex size-full flex-col [justify-content:safe_var(--ay)] gap-[var(--gy,0.7em)] text-[length:calc(15px*var(--ts))] leading-[calc(1.35*var(--lh))]">
+    <div
+      class={clsx(
+        "flex size-full flex-col [justify-content:safe_var(--ay)] gap-[var(--gy,0.7em)]",
+        TEXT,
+      )}
+    >
       {showTitle && (
         // Short cards leave the room to the list.
         <TitleRow icon="todo" class="[@container(height<150px)]:hidden">
@@ -272,7 +279,7 @@ export function Todo({ card }: Props) {
         {shown.map(ticket)}
       </ScrollList>
       {!shown.length && (
-        <div class="grid min-h-0 flex-1 place-items-center overflow-hidden text-center [--ax:center]">
+        <div class={EMPTY_LIST}>
           {tasks.length ? (
             NONE_SHOWN[filter]
           ) : (

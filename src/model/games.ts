@@ -1,4 +1,4 @@
-import { obj, safeUrl } from "@/utils";
+import { list, obj, safeUrl } from "@/utils";
 import { daysBetween, isDay } from "./todo";
 
 /** A game being given away. */
@@ -26,7 +26,7 @@ export function splitTitle(text: string): [title: string, shop: string] {
 
 /** Reads a list from GamerPower. Games without an end date are left out: most were given away long ago. */
 export const parseGames = (raw: unknown): Game[] =>
-  (Array.isArray(raw) ? raw : []).flatMap((item) => {
+  list(raw).flatMap((item) => {
     const { id, title, worth, image, end_date, open_giveaway_url } = obj(item);
     if (
       typeof id !== "number" ||

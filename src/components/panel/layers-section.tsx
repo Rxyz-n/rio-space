@@ -13,6 +13,7 @@ import {
   solid,
 } from "@/model/constants";
 import type { Border, Fill, Shadow } from "@/model/types";
+import { swap } from "@/utils";
 import { BorderItem } from "./border-item";
 import { FillItem } from "./fill-item";
 import { ShadowItem } from "./shadow-item";
@@ -74,8 +75,7 @@ function LayersSection<T>({
               isBottom: i === 0,
               onChange: (next, key) =>
                 onChange(layers.with(i, next), key && `${i}.${key}`),
-              onMove: (by) =>
-                onChange(layers.with(i, layers[i + by]).with(i + by, layer)),
+              onMove: (by) => onChange(swap(layers, i, i + by)),
               onRemove: () => onChange(layers.toSpliced(i, 1)),
             })}
           </Fragment>

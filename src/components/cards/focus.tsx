@@ -7,7 +7,14 @@ import { columnsOf, isFocus, leftText, nameOf, roundOf } from "@/model/focus";
 import type { CardOf } from "@/model/types";
 import { clamp, clsx, timeText } from "@/utils";
 import { CardIconButton } from "./message";
-import { LED_TRIM, ONE_LINE, SECONDARY, TRIM, WHOLE_CARD } from "./styles";
+import {
+  LED_TRIM,
+  ONE_LINE,
+  SECONDARY,
+  TEXT,
+  TRIM,
+  WHOLE_CARD,
+} from "./styles";
 
 /** In the color of the step: see Focus. */
 const ICON_BUTTON =
@@ -88,7 +95,10 @@ export function Focus({ card }: Props) {
   return (
     // A container of its own, so that sizes in em follow the card's text size.
     <div
-      class="flex size-full flex-col [justify-content:safe_var(--ay)] text-[length:calc(15px*var(--ts))] leading-[calc(1.35*var(--lh))] [container-type:size]"
+      class={clsx(
+        "flex size-full flex-col [justify-content:safe_var(--ay)] [container-type:size]",
+        TEXT,
+      )}
       // Breaks have a color of their own.
       style={{
         "--step": isFocus(step) ? "var(--card-accent)" : "var(--positive)",

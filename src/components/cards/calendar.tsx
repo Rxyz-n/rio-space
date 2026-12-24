@@ -15,6 +15,7 @@ import { ScrollList } from "./list-parts";
 import { CardIconButton, Message } from "./message";
 import {
   ALERT,
+  EMPTY_LIST,
   ONE_LINE,
   PAGE_COLORS,
   SECONDARY,
@@ -183,7 +184,7 @@ export function Calendar({ trim }: Props) {
             </ScrollList>
           </div>
         ) : (
-          <div class="grid min-h-0 min-w-0 flex-1 place-items-center overflow-hidden text-center [--ax:center]">
+          <div class={clsx("min-w-0", EMPTY_LIST)}>
             <Message
               icon="calendar"
               title="Nothing coming up"

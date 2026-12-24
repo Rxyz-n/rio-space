@@ -11,7 +11,7 @@ import { PALETTE_NAMES } from "@/model/constants";
 import type { Palette } from "@/model/types";
 import { loadUi, saveUi } from "@/services/platform";
 import { holdDrag } from "@/store";
-import { joinAlpha, splitAlpha, withAlpha } from "@/utils/color";
+import { joinAlpha, secondaryOf, splitAlpha } from "@/utils/color";
 
 interface PickerProps {
   hex: string;
@@ -31,8 +31,8 @@ function PagePicker(props: PickerProps) {
   const swatches = Object.fromEntries(
     (Object.keys(PALETTE_NAMES) as (keyof Palette)[]).map((key) => [
       PALETTE_NAMES[key],
-      // "": the text color at 70%.
-      palette[key] || withAlpha(palette.text, 70),
+      // Only the secondary one can be "".
+      secondaryOf(palette[key], palette.text),
     ]),
   );
   return (

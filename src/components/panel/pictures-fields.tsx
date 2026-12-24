@@ -11,7 +11,7 @@ import { PICTURES_EVERY, PICTURES_LOOKS } from "@/model/constants";
 import type { CardData, ImageFill } from "@/model/types";
 import { CARD_SIDE } from "@/services/images";
 import { addPictures, setData } from "@/store/actions";
-import { clsx } from "@/utils";
+import { clsx, swap } from "@/utils";
 import { FillItem } from "./fill-item";
 
 interface Props {
@@ -76,13 +76,7 @@ export function PicturesFields({ id, data }: Props) {
             set({ images: images.with(at, next) }, key && `${edited}.${key}`);
             setEdited(next.image);
           }}
-          onMove={(by) =>
-            set({
-              images: images
-                .with(at, images[at - by])
-                .with(at - by, images[at]),
-            })
-          }
+          onMove={(by) => set({ images: swap(images, at, at - by) })}
           onRemove={() => {
             const rest = images.toSpliced(at, 1);
             set({ images: rest });

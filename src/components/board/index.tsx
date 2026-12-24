@@ -11,7 +11,7 @@ import { freeCards, lockedRect, lockOf } from "@/model/lock";
 import { withPalette } from "@/model/palette";
 import type { Card, Doc, Rect } from "@/model/types";
 import { clsx } from "@/utils";
-import { splitAlpha, withAlpha } from "@/utils/color";
+import { secondaryOf, splitAlpha } from "@/utils/color";
 import { borderRoom, px } from "@/utils/style";
 import { Background } from "./background";
 import { CardSlot } from "./card-slot";
@@ -104,7 +104,7 @@ export function Board({
         // For what opens over the page from a card: see PAGE_COLORS.
         "--page-card": splitAlpha(palette.card).hex,
         "--page-text": palette.text,
-        "--page-secondary": palette.secondary || withAlpha(palette.text, 70),
+        "--page-secondary": secondaryOf(palette.secondary, palette.text),
         "--page-accent": palette.accent,
       }}
     >

@@ -1,11 +1,9 @@
 import { MARQUEE_FONT, MARQUEE_LINE } from "@/model/constants";
-import type { BorderSide, MarqueeSlant, Style } from "@/model/types";
-
-type Point = [number, number];
+import type { BorderSide, MarqueeSlant, Point, Style } from "@/model/types";
+import { round } from "@/utils";
 
 const SIDES: BorderSide[] = ["top", "right", "bottom", "left"];
 
-const round = (n: number) => Math.round(n * 100) / 100;
 /** A closed path through `points`, without the same point twice in a row. */
 function toPath(points: Point[]) {
   const texts = points.map((p) => p.map(round).join(" "));

@@ -1,5 +1,5 @@
-import { clamp } from "@/utils";
-import type { ImageFill, PicturesEvery, Style } from "./types";
+import { clamp, swap } from "@/utils";
+import type { ImageFill, PicturesEvery, Point, Rect, Style } from "./types";
 
 /** Seeded, so that an order doesn't have to be saved: the same text always gives the same numbers, from 0 to 1. */
 function randomFrom(text: string) {
@@ -69,9 +69,7 @@ export const swapAt = (images: string[], at: number, shown: number) => [
 /** Makes sure a picture is among the first `shown`: if it isn't, it changes places with the very first. */
 export function bringIn(pictures: ImageFill[], image: string, shown: number) {
   const at = pictures.findIndex((p) => p.image === image);
-  return at < shown
-    ? pictures
-    : pictures.with(0, pictures[at]).with(at, pictures[0]);
+  return at < shown ? pictures : swap(pictures, 0, at);
 }
 
 export interface Size {
@@ -79,17 +77,11 @@ export interface Size {
   h: number;
 }
 
-/** Place of a picture in the grid, in cells. */
-export interface Tile {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
 export interface Mosaic {
   cols: number;
   rows: number;
-  tiles: Tile[];
+  /** In cells. */
+  tiles: Rect[];
 }
 
 const MAX_CELLS = 24;
@@ -102,8 +94,8 @@ function bigTiles(cols: number, rows: number) {
 }
 
 /** Fills a grid with tiles, of which `spare` take two cells besides the big ones. null if they don't fit. */
-function fill(cols: number, rows: number, spare: number): Tile[] | null {
-  const tiles: Tile[] = [];
+function fill(cols: number, rows: number, spare: number): Rect[] | null {
+  const tiles: Rect[] = [];
   let left = spare;
   const taken = new Set<number>();
   const put = (x: number, y: number, w: number, h: number) => {
@@ -165,19 +157,13 @@ type Gaps = Pick<Style, "gapX" | "gapY">;
 export const gapBetween = (gap: number | null, count: number, length: number) =>
   Math.min(gap ?? GAP, length / (2 * count));
 
-/** In px. */
-export interface Box extends Size {
-  x: number;
-  y: number;
-}
-
 /** Place of a tile in a card of this size. */
 export function tileBox(
   { cols, rows }: Mosaic,
-  tile: Tile,
+  tile: Rect,
   size: Size,
   { gapX, gapY }: Gaps,
-): Box {
+): Rect {
   const x = gapBetween(gapX, cols, size.w);
   const y = gapBetween(gapY, rows, size.h);
   const w = (size.w + x) / cols;
@@ -191,7 +177,7 @@ export function tileBox(
 }
 
 /** A whole picture, as large as fits in the middle of a card. */
-export function wholeBox(picture: Size, { w, h }: Size): Box {
+export function wholeBox(picture: Size, { w, h }: Size): Rect {
   const k = Math.min(w / picture.w, h / picture.h);
   const [pw, ph] = [picture.w * k, picture.h * k];
   return { x: (w - pw) / 2, y: (h - ph) / 2, w: pw, h: ph };
@@ -199,8 +185,8 @@ export function wholeBox(picture: Size, { w, h }: Size): Box {
 
 /** What puts a picture shown whole right over its tile: scaled from its first corner, then moved, and cut on each side by `cut`, in px before scaling. */
 export function ontoTile(
-  whole: Box,
-  tile: Box,
+  whole: Rect,
+  tile: Rect,
   { x, y, fit, scale: zoom }: Pick<ImageFill, "x" | "y" | "fit" | "scale">,
 ) {
   const ratios = [tile.w / whole.w, tile.h / whole.h];
@@ -218,8 +204,6 @@ export function ontoTile(
   ].map((side) => Math.max(0, side / scale));
   return { x: tile.x + left - whole.x, y: tile.y + top - whole.y, scale, cut };
 }
-
-export type Point = [x: number, y: number];
 
 /** Cuts a card of this size, in px, into slanted panels like a page of manga: side by side on a wide card, stacked on a tall one, otherwise one over two. Never more than `count`. */
 export function panelsOf(

@@ -1,6 +1,9 @@
 export const clamp = (n: number, min: number, max: number) =>
   Math.min(max, Math.max(min, n));
 
+/** To 2 decimals, for paths. */
+export const round = (n: number) => Math.round(n * 100) / 100;
+
 /** Joins class names, skipping the ones whose condition is false. When two set the same property, the order here doesn't decide which wins. */
 export const clsx = (...classes: (string | false | undefined)[]) =>
   classes.filter(Boolean).join(" ");
@@ -19,6 +22,9 @@ export type Obj = Record<string, unknown>;
 export const obj = (v: unknown): Obj =>
   v && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : {};
 
+/** Reads untrusted data as a list; [] if it isn't one. */
+export const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+
 /** Compares plain data: numbers, texts, arrays and objects of them. */
 export const isEqual = (a: unknown, b: unknown): boolean =>
   a === b ||
@@ -28,6 +34,10 @@ export const isEqual = (a: unknown, b: unknown): boolean =>
     typeof b === "object" &&
     Object.keys(a).length === Object.keys(b).length &&
     Object.entries(a).every(([key, v]) => isEqual(v, (b as Obj)[key])));
+
+/** The same items, with two of them in each other's place. */
+export const swap = <T>(items: T[], i: number, j: number) =>
+  items.with(i, items[j]).with(j, items[i]);
 
 export const newId = () => Math.random().toString(36).slice(2, 10);
 

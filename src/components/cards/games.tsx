@@ -3,7 +3,6 @@ import { useState } from "preact/hooks";
 
 import { Icon } from "@/components/ui/icon";
 import { useDownload } from "@/hooks/use-download";
-import { useImageFailed } from "@/hooks/use-image-failed";
 import { useNow } from "@/hooks/use-now";
 import type { Offer } from "@/model/games";
 import { leftText, offers } from "@/model/games";
@@ -12,13 +11,12 @@ import type { CardOf } from "@/model/types";
 import { loadGames, savedGames } from "@/services/games";
 import { clsx } from "@/utils";
 import { ScrollList, TitleRow } from "./list-parts";
-import { ACTION, BUTTON, CardIconButton, Message } from "./message";
-import { ONE_LINE, SECONDARY, TRIMMED } from "./styles";
+import { ACTION, BUTTON, CardIconButton, Message, Offline } from "./message";
+import { ONE_LINE, SECONDARY, TEXT, TRIMMED } from "./styles";
+import { WebImage } from "./web-image";
 
 /** Days left from which a game stands out. */
 const SOON = 2;
-const TEXT =
-  "text-[length:calc(15px*var(--ts))] leading-[calc(1.35*var(--lh))]";
 /** For text over a picture: the page's colors, on its card color, as a card's own text color may not be readable there. */
 const ON_PICTURE = "text-(--page-text) [--secondary:var(--page-secondary)]";
 const FOCUS =
@@ -41,15 +39,12 @@ export function Games({ card }: Props) {
   if (!current.length) {
     if (failed)
       return (
-        <Message
-          icon="wifiOff"
+        <Offline
           title="Can't load the games"
           text="They show up here once you're back online."
-        >
-          <button type="button" class={ACTION} onClick={load}>
-            {loading ? "Trying…" : "Try again"}
-          </button>
-        </Message>
+          loading={loading}
+          onRetry={load}
+        />
       );
     if (loading) return <Message icon="gamepad" title="Loading the games…" />;
     return (
@@ -377,28 +372,16 @@ interface PictureProps {
   class?: string;
 }
 
-/** A game's picture, filling its frame; an icon when it can't be loaded, e.g. offline. */
-function Picture({ image, loading, class: motion }: PictureProps) {
-  const [failed, setFailed] = useImageFailed();
-  return (
-    <span
-      class={clsx(
-        "absolute inset-0 grid place-items-center [&>svg]:h-auto [&>svg]:max-h-[70%] [&>svg]:w-[min(40%,44px)] [&>svg]:opacity-50 [&>svg]:[stroke-width:1.4]",
-        motion,
-      )}
-    >
-      {!image || failed === image ? (
-        <Icon name="gamepad" />
-      ) : (
-        <img
-          class="absolute inset-0 size-full object-cover"
-          src={image}
-          alt=""
-          loading={loading}
-          referrerpolicy="no-referrer"
-          onError={() => setFailed(image)}
-        />
-      )}
-    </span>
-  );
-}
+/** A game's picture, filling its frame; an icon when it can't be loaded. */
+const Picture = ({ image, loading, class: motion }: PictureProps) => (
+  <span
+    class={clsx(
+      "absolute inset-0 grid place-items-center [&>svg]:h-auto [&>svg]:max-h-[70%] [&>svg]:w-[min(40%,44px)] [&>svg]:opacity-50 [&>svg]:[stroke-width:1.4]",
+      motion,
+    )}
+  >
+    <WebImage src={image} loading={loading}>
+      <Icon name="gamepad" />
+    </WebImage>
+  </span>
+);
