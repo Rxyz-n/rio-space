@@ -119,7 +119,8 @@ export function Toolbar({
       <Dialog
         open={picking}
         title={widgetLabel}
-        wide
+        // Each widget's text fits on one line.
+        width="w-160"
         onClose={() => setPicking(false)}
       >
         <div class="grid gap-2 sm:grid-cols-2">

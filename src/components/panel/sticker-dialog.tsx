@@ -57,7 +57,7 @@ export function StickerDialog({ open, onClose, data, onPick }: Props) {
     pick({ file: data.file, image }, w && h ? w / h : 1);
   };
   return (
-    <Dialog open={open} title="Choose a sticker" wide onClose={close}>
+    <Dialog open={open} title="Choose a sticker" width="w-140" onClose={close}>
       {GROUPS.map(({ title, stickers }) => (
         <Group key={title} title={title}>
           {stickers.map((s) => (

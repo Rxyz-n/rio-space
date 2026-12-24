@@ -8,15 +8,21 @@ import { SURFACE } from "./surface";
 interface Props {
   open: boolean;
   title: string;
-  /** For content in columns. */
-  wide?: boolean;
+  /** Class for the width; wider for content in columns. */
+  width?: string;
   /** Called when the dialog closes, however it was closed. Set `open` to false here. */
   onClose: () => void;
   children: ComponentChildren;
 }
 
 /** A box in the middle of the screen that blocks the page behind it. Keep rendering it while closed, or it has no time to fade out. The browser closes it on Esc or a click outside, keeps Tab inside, and puts focus back where it was. */
-export function Dialog({ open, title, wide, onClose, children }: Props) {
+export function Dialog({
+  open,
+  title,
+  width = "w-90",
+  onClose,
+  children,
+}: Props) {
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   // Keeps its title while fading out, even if what was picked changes it.
@@ -35,7 +41,7 @@ export function Dialog({ open, title, wide, onClose, children }: Props) {
       class={clsx(
         SURFACE,
         "max-h-[calc(100vh-32px)] max-w-[calc(100vw-32px)] overflow-y-auto p-4 text-start font-normal whitespace-normal shadow-xl shadow-shade/40 slim-scrollbar",
-        wide ? "w-140" : "w-90",
+        width,
         // `display` and `overlay` keep it on screen, above the page, until it has faded out.
         "transition-[opacity,scale,display,overlay] transition-discrete duration-200 ease-out not-open:scale-96 not-open:opacity-0 not-open:duration-150 motion-reduce:transition-none starting:scale-96 starting:opacity-0",
         "backdrop:bg-shade/60 backdrop:transition-[opacity,display,overlay] backdrop:transition-discrete backdrop:duration-200 backdrop:ease-out not-open:backdrop:opacity-0 not-open:backdrop:duration-150 motion-reduce:backdrop:transition-none starting:backdrop:opacity-0",
