@@ -295,7 +295,6 @@ export const CPU_RAM_LOOKS: Record<CpuRamLook, string> = {
   graph: "Graph",
   cores: "Cores",
   led: "LED",
-  hardware: "Hardware",
 };
 
 export const BATTERY_LOOKS: Record<BatteryLook, string> = {

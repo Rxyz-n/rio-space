@@ -310,8 +310,8 @@ export type AiringLook = "covers" | "week" | "next";
 /** The time left in large digits, one block for each minute, or water filling the card. */
 export type FocusLook = "digits" | "minutes" | "water";
 
-/** Graphs of the last minute, a tile for each thread of the processor and for each GB of memory, an LED panel, or a fan and memory sticks. */
-export type CpuRamLook = "graph" | "cores" | "led" | "hardware";
+/** Graphs of the last minute, a tile for each thread of the processor and for each GB of memory, or an LED panel. */
+export type CpuRamLook = "graph" | "cores" | "led";
 /** The processor or the memory. */
 export type CpuRamRow = "cpu" | "ram";
 

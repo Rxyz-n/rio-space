@@ -1,6 +1,5 @@
 import type { ComponentChildren } from "preact";
 import { Fragment } from "preact";
-import { useLayoutEffect, useRef } from "preact/hooks";
 
 import { useCpuRam } from "@/hooks/use-cpu-ram";
 import { useSize } from "@/hooks/use-size";
@@ -14,30 +13,27 @@ import {
   ramUsage,
   tileColumns,
 } from "@/model/cpu-ram";
-import type { Align, CardOf, CpuRamLook, CpuRamRow } from "@/model/types";
+import type { CardOf, CpuRamLook, CpuRamRow } from "@/model/types";
 import { clamp, clsx } from "@/utils";
-import { FLEX } from "@/utils/style";
 import { ALERT, LED_TRIM, ONE_LINE, SECONDARY, TRIM } from "./styles";
 
 /** Percent from which numbers and drawings take the page's Alert color. */
 const HIGH = 90;
-/** From top to bottom, or from left to right in the "hardware" look. */
+/** From top to bottom. */
 const ROWS = ["cpu", "ram"] as const;
 
-/** How processor and memory share the card. Side by side in the "hardware" look, and in low cards with tiles. */
+/** How processor and memory share the card. Side by side in low cards with tiles. */
 const LAYOUTS: Record<CpuRamLook, string> = {
   graph: "flex-col gap-[6cqh]",
   cores:
     "flex-col gap-[max(6px,5cqh)] [@container(height<90px)_and_(width>=150px)]:flex-row [@container(height<90px)_and_(width>=150px)]:gap-[16px]",
   led: "flex-col gap-[max(6px,5cqh)]",
-  hardware: "gap-[max(8px,7cqw)]",
 };
 /** Size of the numbers. The text and the drawing of their row go by it. */
 const SIZES: Record<CpuRamLook, string> = {
   graph: "text-[length:calc(clamp(14px,min(9.5cqw,18cqh),48px)*var(--ts))]",
   cores: "text-[length:calc(clamp(14px,min(8.5cqw,15cqh),30px)*var(--ts))]",
   led: "text-[length:calc(var(--em)*var(--ts))]",
-  hardware: "text-[length:calc(clamp(14px,min(8.5cqw,15cqh),32px)*var(--ts))]",
 };
 /** Memory next to the processor: only as high as its number and one or two rows of blocks, or one line of lights. Never so low that the blocks go beside the number. */
 const LOW: Partial<Record<CpuRamLook, string>> = {
@@ -45,14 +41,12 @@ const LOW: Partial<Record<CpuRamLook, string>> = {
     "flex-[0_1_max(2.05em,var(--line)+max(18px,14cqh))] [@container(height<90px)_and_(width>=150px)]:flex-1",
   led: "flex-[0_1_calc(var(--line)+var(--below))]",
 };
-/** Where the drawing goes. In the "hardware" look, as large as it fits above or beside the number. Set --ratio: its width for a height of 1. */
+/** Where the drawing goes. */
 const DRAWINGS: Record<CpuRamLook, string> = {
   graph: "h-full min-w-0 flex-1",
   cores:
     "min-h-0 flex-1 [@container(height<2em)]:self-stretch [@container(height<2em)_and_(width<6em)]:hidden",
   led: "min-h-0 min-w-0",
-  hardware:
-    "relative aspect-(--ratio) w-[max(0px,min(var(--room),var(--tall)*var(--ratio)))] flex-none",
 };
 /** Line height of the text. */
 const LINE = 1.15;
@@ -136,12 +130,6 @@ export function CpuRam({ card }: Props) {
             />
           )
         );
-      case "hardware":
-        return id === "cpu" ? (
-          <Fan value={value} />
-        ) : (
-          <Sticks value={value} align={text.align} />
-        );
     }
   };
 
@@ -179,15 +167,12 @@ export function CpuRam({ card }: Props) {
               LOW[look] ? "min-h-(--line)" : "min-h-0",
               SIZES[look],
               low || "flex-1",
-              look === "hardware" &&
-                "flex flex-col [justify-content:var(--ay)]",
             )}
           >
             <Meter
               look={look}
               place={place}
               title={titles[id]}
-              align={text.align}
               words={
                 <Words
                   name={ROW_NAMES[id]}
@@ -225,11 +210,6 @@ export function CpuRam({ card }: Props) {
                       : oneLine
                         ? "w-full flex-none"
                         : "w-full flex-1"),
-                  look === "hardware" &&
-                    (id === "cpu"
-                      ? "[--ratio:1]"
-                      : // As tall as the fan beside it.
-                        "[--ratio:1] [@container(aspect-ratio>1.5)]:[--ratio:1.35]"),
                 )}
                 style={
                   oneLine && place === "below"
@@ -252,7 +232,6 @@ interface MeterProps {
   /** Only for the LED look. */
   place: Place;
   title: string;
-  align: Align;
   /** The name and the number. */
   words: ComponentChildren;
   /** Beside the number, when there is room. */
@@ -261,16 +240,8 @@ interface MeterProps {
   children: ComponentChildren;
 }
 
-/** A number with its drawing: beside it, below it, or above it in the "hardware" look. */
-function Meter({
-  look,
-  place,
-  title,
-  align,
-  words,
-  note,
-  children,
-}: MeterProps) {
+/** A number with its drawing: beside it or below it. */
+function Meter({ look, place, title, words, note, children }: MeterProps) {
   if (look === "graph")
     return (
       <div
@@ -279,17 +250,6 @@ function Meter({
       >
         {words}
         {children}
-      </div>
-    );
-  if (look === "hardware")
-    return (
-      <div
-        class="flex w-full flex-col gap-(--up) [--up:var(--gy,0.4em)] [--room:100cqw] [--tall:calc(100cqh-var(--line)-var(--up))] [@container(aspect-ratio>1.5)]:flex-row [@container(aspect-ratio>1.5)]:items-center! [@container(aspect-ratio>1.5)]:[justify-content:var(--side)] [@container(aspect-ratio>1.5)]:gap-[0.7em] [@container(aspect-ratio>1.5)]:[--room:calc(100cqw-5.5em)] [@container(aspect-ratio>1.5)]:[--tall:100cqh] [@container(width<4.6em)]:[--tall:calc(100cqh-2*var(--line)-var(--up))]"
-        style={{ alignItems: FLEX[align], "--side": FLEX[align] }}
-        title={title}
-      >
-        {children}
-        {words}
       </div>
     );
   return (
@@ -343,7 +303,7 @@ function Words({ name, percent, color, look, trim, digits }: WordsProps) {
         graph
           ? // Wide enough for "100%", so the graph doesn't move. In low cards everything is on one line.
             "w-[2.7em] [@container(height<2.05em)]:w-auto [@container(height<2.05em)]:whitespace-nowrap"
-          : look !== "hardware" && "whitespace-nowrap",
+          : "whitespace-nowrap",
         // These digits stand on the line and fill it to the top: this puts them in its middle.
         led && (trim ? LED_TRIM : "relative top-[0.085em]"),
       )}
@@ -362,8 +322,6 @@ function Words({ name, percent, color, look, trim, digits }: WordsProps) {
                 "mr-[0.4em] inline-block",
                 SECONDARY,
                 SMALL_TEXT,
-                // Above the number where there is no room beside it, also when this one would just fit.
-                look === "hardware" && "[@container(width<4.6em)]:block",
                 // "RAM" is a little wider than "CPU".
                 led && digits !== undefined && "min-w-[2.3em]",
               )
@@ -563,156 +521,3 @@ function Lights({ id, samples, value, pitch, line }: LightsProps) {
     </div>
   );
 }
-
-const BLADES = Array.from({ length: 7 }, (_, i) => i);
-
-/** Turns per second: slow when idle, and about two when the processor is fully used. */
-const speed = (value: number | undefined) =>
-  value === undefined ? 0 : 0.25 + 1.9 * (value / 100) ** 2;
-
-interface PictureProps {
-  /** Percent. */
-  value: number | undefined;
-}
-
-/** A fan that turns faster the busier the processor is. */
-function Fan({ value }: PictureProps) {
-  const blades = useRef<SVGSVGElement>(null);
-  const rate = useRef(0);
-  // Changes the speed of the CSS animation, one turn a second, instead of its duration: that would make it jump.
-  useLayoutEffect(() => {
-    const target = speed(value);
-    const step = () => {
-      const left = target - rate.current;
-      rate.current = Math.abs(left) < 0.01 ? target : rate.current + left * 0.2;
-      // None with reduced motion.
-      for (const turning of blades.current!.getAnimations())
-        turning.updatePlaybackRate(rate.current);
-      if (rate.current === target) clearInterval(timer);
-    };
-    const timer = setInterval(step, 100);
-    step();
-    return () => clearInterval(timer);
-  }, [value]);
-  return (
-    <>
-      <svg
-        aria-hidden="true"
-        class="block size-full"
-        viewBox="0 0 100 100"
-        fill="currentColor"
-      >
-        <g class="[color:var(--text)]">
-          <rect
-            x="1.5"
-            y="1.5"
-            width="97"
-            height="97"
-            rx="15"
-            class="fill-current/(--faint) stroke-current/(--edge)"
-            stroke-width="2"
-          />
-          <circle cx="50" cy="50" r="44.5" class="fill-current/(--faint)" />
-          <path
-            class="opacity-(--edge)"
-            d="M11 11h0M89 11h0M11 89h0M89 89h0"
-            stroke="currentColor"
-            stroke-width="6.4"
-            stroke-linecap="round"
-          />
-        </g>
-        <circle
-          cx="50"
-          cy="50"
-          r="44.5"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.5"
-        />
-      </svg>
-      {/* An element of its own, which the graphics card can turn without drawing it again. */}
-      <svg
-        ref={blades}
-        aria-hidden="true"
-        class="absolute inset-0 size-full animate-spin motion-reduce:animate-none"
-        viewBox="0 0 100 100"
-        fill="currentColor"
-      >
-        {BLADES.map((i) => (
-          <path
-            key={i}
-            class="opacity-70"
-            transform={`rotate(${(i * 360) / BLADES.length} 50 50)`}
-            d="M47 40C43 27 46 15 57 9C68 10 74 15 76 20C66 22 58 29 56 41Z"
-          />
-        ))}
-        <circle cx="50" cy="50" r="12" />
-      </svg>
-    </>
-  );
-}
-
-const CHIPS = 8;
-const PLACES = { start: "xMin", center: "xMid", end: "xMax" } as const;
-
-interface SticksProps extends PictureProps {
-  align: Align;
-}
-
-/** Two memory sticks whose chips light up as the memory fills. */
-const Sticks = ({ value = 0, align }: SticksProps) => (
-  <svg
-    aria-hidden="true"
-    class="block size-full"
-    viewBox="0 0 130 96"
-    preserveAspectRatio={`${PLACES[align]}YMid`}
-    fill="currentColor"
-  >
-    {[0, 1].map((stick) => (
-      <g key={stick} transform={`translate(0 ${stick * 52})`}>
-        <path
-          class="fill-current/(--faint) stroke-current/(--edge) [color:var(--text)]"
-          d="M2 2H128V17a4 4 0 0 0 0 8V42H70V38H64V42H2V25a4 4 0 0 0 0-8Z"
-          stroke-width="1.5"
-        />
-        {/* The contacts. */}
-        <path
-          class="opacity-(--edge) [color:var(--text)]"
-          d="M6 37H62M72 37H126"
-          stroke="currentColor"
-          stroke-width="6"
-          stroke-dasharray="3"
-        />
-        {Array.from({ length: CHIPS }, (_, i) => {
-          const full = clamp(
-            (value / 100) * 2 * CHIPS - stick * CHIPS - i,
-            0,
-            1,
-          );
-          const x = 9 + i * 14.2;
-          return (
-            <g key={i}>
-              <rect
-                class="opacity-(--soft)"
-                x={x}
-                y="8"
-                width="11.6"
-                height="21"
-                rx="2"
-              />
-              {full > 0 && (
-                <rect
-                  x={x}
-                  y={8 + 21 * (1 - full)}
-                  width="11.6"
-                  height={21 * full}
-                  rx="2"
-                />
-              )}
-            </g>
-          );
-        })}
-      </g>
-    ))}
-  </svg>
-);
