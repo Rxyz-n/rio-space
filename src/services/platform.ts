@@ -36,15 +36,6 @@ export function onChange(cb: (key: string, value: unknown) => void) {
   }
 }
 
-/** Website icon from Chrome's cache; not available outside the extension. */
-export function faviconUrl(pageUrl: string): string {
-  if (!isExtension || !/^https?:/.test(pageUrl)) return "";
-  const url = new URL(chrome.runtime.getURL("/_favicon/"));
-  url.searchParams.set("pageUrl", pageUrl);
-  url.searchParams.set("size", "64");
-  return url.href;
-}
-
 // UI state (panel position, padding and gap locks): local to this machine, not part of the layout or the undo history.
 // localStorage exists in both the extension and the web, and reads synchronously, so the panel doesn't jump on load.
 export function loadUi<T>(key: string, fallback: T): T {
@@ -95,26 +86,6 @@ export async function switchView(side: number, update: () => void) {
   // Rejects when there is nothing to animate, like in a hidden tab; `update` still runs.
   transition.ready.catch(() => {});
   await transition.updateCallbackDone;
-}
-
-/** The tab's icon is Chrome's own, see index.html. Pages only get the dark one, so this makes it light for a dark tab strip, as Chrome does on its own page. */
-export async function fitTabIcon() {
-  if (!isExtension || !matchMedia("(prefers-color-scheme: dark)").matches)
-    return;
-  const link = document.querySelector<HTMLLinkElement>("link[rel=icon]")!;
-  const icon = new Image();
-  icon.src = link.href;
-  await icon.decode();
-  const canvas = document.createElement("canvas");
-  canvas.width = icon.naturalWidth;
-  canvas.height = icon.naturalHeight;
-  const g = canvas.getContext("2d")!;
-  g.drawImage(icon, 0, 0);
-  // Only recolors what is already drawn.
-  g.globalCompositeOperation = "source-in";
-  g.fillStyle = "#c7c7c7";
-  g.fillRect(0, 0, canvas.width, canvas.height);
-  link.href = canvas.toDataURL();
 }
 
 /** Searches with the engine chosen in Chrome's settings, in this tab. Google outside the extension. */

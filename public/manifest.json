@@ -12,7 +12,6 @@
   "chrome_url_overrides": { "newtab": "index.html" },
   "permissions": [
     "storage",
-    "favicon",
     "search",
     "system.cpu",
     "system.memory",

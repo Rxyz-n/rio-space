@@ -239,7 +239,7 @@ export type ClockFace = "text" | "led" | "analog";
 /** A white logo on a tile in the brand's color, or every logo in the card's accent color. */
 export type LogoColor = "tiles" | "mono";
 
-/** An icon the user chose: at most one of these isn't "". Without any, a site shows its brand's logo or the website's icon, and a search box the magnifier. */
+/** An icon the user chose: at most one of these isn't "". Without any, a site shows its brand's logo or its first letter, and a search box the magnifier. */
 export interface IconChoice {
   /** An emoji, letters or an image address. */
   icon: string;

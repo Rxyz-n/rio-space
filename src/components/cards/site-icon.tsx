@@ -5,7 +5,6 @@ import { useImage } from "@/hooks/use-image";
 import { brandById, brandOf } from "@/model/brands";
 import type { LogoColor, Site } from "@/model/types";
 import { imageUrl } from "@/services/images";
-import { faviconUrl } from "@/services/platform";
 import { clsx, isImageUrl, safeUrl } from "@/utils";
 import { BrandMark } from "./brand-mark";
 
@@ -29,13 +28,11 @@ export const siteBrand = ({ icon, logo, image, glyph, url }: Site) =>
       ? null
       : brandOf(safeUrl(url));
 
-/** Picture of a site without a logo: its own, or the website's icon. "" when it shows text or an emoji. */
-export function siteImage({ icon, image, glyph, url }: Site) {
+/** The picture chosen for a site. "" when it shows a logo, text or an emoji. */
+export function siteImage({ icon, image }: Site) {
   if (image) return imageUrl(image);
-  if (glyph) return "";
   const custom = icon.trim();
-  if (custom) return isImageUrl(custom) ? custom : "";
-  return faviconUrl(safeUrl(url));
+  return isImageUrl(custom) ? custom : "";
 }
 
 interface Props {

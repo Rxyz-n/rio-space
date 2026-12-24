@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>New tab</title>
+  <style>
+    .icon { fill: #3c4043 }
+    @media (prefers-color-scheme: dark) { .icon { fill: #c7c7c7 } }
+  </style>
+  <mask id="gaps">
+    <circle cx="16" cy="16" r="14" fill="#fff" />
+    <g fill="none" stroke="#000" stroke-width="2">
+      <circle cx="16" cy="16" r="6.6" stroke-width="2.6" />
+      <path d="M16 9h16" />
+      <path d="M16 9h16" transform="rotate(120 16 16)" />
+      <path d="M16 9h16" transform="rotate(240 16 16)" />
+    </g>
+  </mask>
+  <path class="icon" mask="url(#gaps)" d="M0 0h32v32H0z" />
+</svg>
