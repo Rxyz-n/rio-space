@@ -105,10 +105,11 @@ interface OrbProps extends ColorProps {
 /** The sun or the moon in its glow, around 0, with a radius of 50. */
 export const Orb = ({ color, night }: OrbProps) => (
   <g fill={color}>
-    <circle r="50" opacity="0.2" />
-    <circle r="34" />
+    <circle r="50" class="opacity-(--soft)" />
+    <circle r="41" class="opacity-(--hover)" />
+    <circle r="31" />
     {night && (
-      <g class="fill-shade/15">
+      <g class="fill-shade/(--soft)">
         <circle cx="-10" cy="-12" r="8" />
         <circle cx="13" cy="4" r="6" />
         <circle cx="-7" cy="15" r="5" />
@@ -141,7 +142,7 @@ interface Props {
   light: boolean;
 }
 
-/** A landscape that fills the whole card, padding included. */
+/** A landscape that fills the whole card, padding included: a large sun or moon behind hills that are low under the words. */
 export function SkyScene({ hour, align, light }: Props) {
   const scene = sceneAt(hour);
   const { orb, low, night } = scene;
@@ -152,18 +153,36 @@ export function SkyScene({ hour, align, light }: Props) {
       style={{ background: `linear-gradient(${sky.join(", ")})` }}
     >
       {night && <Stars color={orb} />}
-      <svg
-        aria-hidden="true"
-        class={clsx(
-          "absolute size-[min(16cqw,60cqh)] overflow-visible",
-          low ? "bottom-[22%]" : "top-[14%]",
-          align === "end" ? "left-[4%]" : "right-[4%]",
-        )}
-        viewBox="-50 -50 100 100"
-      >
-        <Orb color={orb} night={night} />
-      </svg>
-      <Hills colors={hills} />
+      {/* The words are at the left here; the other way around, all of it is mirrored. */}
+      <div class={clsx("absolute inset-0", align === "end" && "-scale-x-100")}>
+        <svg
+          aria-hidden="true"
+          class={clsx(
+            "absolute right-[6%] aspect-square h-[62%] max-w-[55%] [@container(aspect-ratio>2.4)]:right-[9%]",
+            low
+              ? "top-[16%] [@container(aspect-ratio>2.4)]:top-[7%] [@container(aspect-ratio>2.4)]:h-[115%]"
+              : "top-[6%] [@container(aspect-ratio>2.4)]:top-[8%] [@container(aspect-ratio>2.4)]:h-4/5",
+          )}
+          viewBox="-50 -50 100 100"
+        >
+          <Orb color={orb} night={night} />
+        </svg>
+        <svg
+          aria-hidden="true"
+          class="absolute inset-x-0 bottom-0 h-[62%] w-full [@container(aspect-ratio>2.4)]:h-[46%]"
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+        >
+          <path
+            d="M0 72C20 62 34 70 50 58S76 12 100 30V100H0Z"
+            fill={hills[0]}
+          />
+          <path
+            d="M0 92C26 80 44 92 62 74S88 48 100 62V100H0Z"
+            fill={hills[1]}
+          />
+        </svg>
+      </div>
     </div>
   );
 }
