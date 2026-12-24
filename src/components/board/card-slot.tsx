@@ -25,6 +25,8 @@ interface Props {
   lockable?: boolean;
   onSelect: () => void;
   onDragStart: (e: PointerEvent) => void;
+  /** Starts editing the page, with this card selected. */
+  onEdit: () => void;
 }
 
 /** One card on the frame: position, look and content. */
@@ -37,6 +39,7 @@ export function CardSlot({
   lockable,
   onSelect,
   onDragStart,
+  onEdit,
 }: Props) {
   const { cuts, radius, opacity, effect } = card.style;
   const borders = card.style.borders.filter((b) => b.visible);
@@ -161,7 +164,7 @@ export function CardSlot({
               inert={editing}
             >
               <div class="absolute inset-[var(--pt)_var(--pr)_var(--pb)_var(--pl)] flex flex-col [align-items:var(--ax)] [justify-content:var(--ay)] [container-type:size]">
-                <CardContent card={card} />
+                <CardContent card={card} onEdit={onEdit} />
               </div>
             </div>
             {effect.over && (

@@ -20,9 +20,11 @@ import { Weather } from "./weather";
 
 interface Props {
   card: Card;
+  /** Starts editing the page, with this card selected. */
+  onEdit: () => void;
 }
 
-export function CardContent({ card }: Props) {
+export function CardContent({ card, onEdit }: Props) {
   switch (card.type) {
     case "empty":
       return null;
@@ -37,7 +39,7 @@ export function CardContent({ card }: Props) {
     case "greeting":
       return <Greeting data={card.data} text={card.style.text} />;
     case "shortcut":
-      return <Shortcut card={card} />;
+      return <Shortcut card={card} onEdit={onEdit} />;
     case "note":
       return <Note card={card} />;
     case "todo":

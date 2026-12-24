@@ -175,6 +175,7 @@ export function Board({
               // A sticker can't be locked to.
               lockable={locking ? c.type !== "sticker" : undefined}
               onSelect={() => onSelect([c.id])}
+              onEdit={() => onHold(c.id)}
               onDragStart={(e) => {
                 if (!locking) return startDrag(e, c, null);
                 e.preventDefault();

@@ -763,8 +763,7 @@ const placed = (valign: Align) => ({ ...CARD_STYLE.text, valign });
 
 /** What a widget changes in CARD_STYLE for its shape. */
 export const WIDGET_STYLE: Partial<Record<CardType, Partial<Style>>> = {
-  // Often small, so more room for the icon.
-  shortcut: { padding: [12, 12, 12, 12], text: placed("center") },
+  shortcut: { text: placed("center") },
   // Read from the top.
   calendar: { text: placed("start") },
   note: { text: placed("start") },

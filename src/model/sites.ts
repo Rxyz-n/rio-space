@@ -1,12 +1,16 @@
 import type { Size } from "./types";
 
 /** Side of an icon, px. Any smaller, and the card drops the names or scrolls instead. */
-const MIN_ICON = 28;
+const MIN_ICON = 22;
 const MAX_ICON = 56;
-/** Narrowest room for a name, px. */
+/** Narrowest key with a name, px. */
 const MIN_NAME = 56;
-/** Widest an icon is in a column with names, when the gap is automatic. */
-const ICON_SHARE = 0.65;
+/** Between the keys while the gap is automatic, px. */
+const GAP = 6;
+/** Most of a key's width and height that its icon takes. */
+const SHARE = 0.72;
+/** Above and below the icon and its name together, px. */
+const INSET = 4;
 
 interface Room extends Size {
   /** px, null when automatic. */
@@ -18,70 +22,57 @@ interface SitesLayout {
   cols: number;
   /** Side of an icon, px. */
   icon: number;
-  /** Width of a column, px, when the columns don't share the whole card. */
-  cell: number;
-  /** Between the columns, px: 0 when it is part of their width. */
+  /** Least height of a row, px: 0 when the rows share the card's height. */
+  row: number;
   gapX: number;
   gapY: number;
   names: boolean;
 }
 
-/** Places the icons of a card with several sites, as large as they fit. `name`: height of a name with the room above it, 0 to show none. `scale`: of the card's text. */
+/** Divides a card into a key for each site, with the icons as large as they fit. `name`: height of a name with the room above it, 0 to show none. `scale`: of the card's text. */
 export function sitesLayout(
   count: number,
   { W, H, ...gaps }: Room,
   name: number,
   scale: number,
 ): SitesLayout {
+  const gapX = gaps.gapX ?? GAP;
+  const gapY = gaps.gapY ?? GAP;
   const min = MIN_ICON * scale;
-  const max = MAX_ICON * scale;
-  const place = (cols: number, height: number) => {
-    const gapX = gaps.gapX ?? (height ? 8 : 12);
-    const gapY = gaps.gapY ?? (height ? 14 : 12);
-    const rows = Math.ceil(count / cols);
-    // A gap that was typed is kept between the icons; the names share it.
-    const exact = height > 0 && gaps.gapX !== null && cols > 1;
-    const cell = exact ? W / cols : (W - (cols - 1) * gapX) / cols;
-    const room = (H - (rows - 1) * gapY) / rows - height;
-    const wide = exact ? cell - gapX : height ? cell * ICON_SHARE : cell;
-    const icon = Math.min(wide, room, max);
-    const fits = exact
-      ? icon + gapX >= MIN_NAME * ICON_SHARE * scale
-      : !height || cell >= MIN_NAME * scale;
-    const names = height > 0;
-    return {
-      cols,
-      icon: fits ? icon : 0,
-      cell,
-      room,
-      gapX,
-      gapY,
-      names,
-      exact,
-    };
-  };
-  type Place = ReturnType<typeof place>;
-  const done = ({ room: _, exact, ...l }: Place): SitesLayout => {
-    const icon = Math.floor(l.icon);
-    if (exact) return { ...l, icon, cell: icon + l.gapX, gapX: 0 };
-    const cell = l.names ? Math.max(icon / ICON_SHARE, MIN_NAME * scale) : icon;
-    return { ...l, icon, cell: Math.min(cell, l.cell) };
-  };
-  /** Larger icons; as large, the one whose icons are farther apart. */
-  const better = (a: Place, b: Place) =>
-    a.icon - b.icon || Math.min(a.cell, a.room) - Math.min(b.cell, b.room);
   for (const height of name ? [name, 0] : [0]) {
-    let best = place(1, height);
-    for (let cols = 2; cols <= count; cols++) {
-      const next = place(cols, height);
-      if (better(next, best) > 0) best = next;
+    let best = { cols: 1, icon: 0, side: 0 };
+    for (let cols = 1; cols <= count; cols++) {
+      const rows = Math.ceil(count / cols);
+      const w = (W - (cols - 1) * gapX) / cols;
+      const h = (H - (rows - 1) * gapY) / rows;
+      if (height && w < MIN_NAME * scale) break;
+      const room = height ? h - height - 2 * INSET : h * SHARE;
+      const icon = Math.min(w * SHARE, room, MAX_ICON * scale);
+      const side = Math.min(w, h);
+      // As large, the one whose keys are closer to a square.
+      if (icon > best.icon || (icon === best.icon && side > best.side))
+        best = { cols, icon, side };
     }
-    if (best.icon >= min) return done(best);
+    if (best.icon >= min)
+      return {
+        cols: best.cols,
+        icon: Math.floor(best.icon),
+        row: 0,
+        gapX,
+        gapY,
+        names: height > 0,
+      };
   }
-  // Too many: the card scrolls.
-  const icon = Math.max(1, Math.floor(Math.min(min, W, H)));
-  const { gapX } = place(1, 0);
-  const cols = Math.floor((W + gapX) / (icon + gapX));
-  const line = place(Math.max(1, Math.min(count, cols)), 0);
-  return done({ ...line, icon, cell: icon });
+  // Too many: the card scrolls. Rows are never taller than the card, so a low one shows them whole.
+  const row = Math.max(2, Math.floor(Math.min(min / SHARE, W, H)));
+  const icon = Math.floor(row * SHARE);
+  const cols = Math.floor((W + gapX) / (row + gapX));
+  return {
+    cols: Math.max(1, Math.min(count, cols)),
+    icon,
+    row,
+    gapX,
+    gapY,
+    names: false,
+  };
 }

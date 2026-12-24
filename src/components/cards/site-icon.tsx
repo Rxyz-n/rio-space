@@ -9,14 +9,17 @@ import { faviconUrl } from "@/services/platform";
 import { clsx, isImageUrl, safeUrl } from "@/utils";
 import { BrandMark } from "./brand-mark";
 
-export function siteTitle({ title, url: address }: Site) {
-  if (title) return title;
+/** The address as short as it can be read: "example.com". */
+export function siteHost({ url: address }: Site) {
   const url = safeUrl(address);
-  return url
-    ? (brandOf(url)?.name ??
-        (new URL(url).hostname.replace(/^www\./, "") || url))
-    : "No address";
+  return url && (new URL(url).hostname.replace(/^www\./, "") || url);
 }
+
+export const siteTitle = (site: Site) =>
+  site.title ||
+  brandOf(safeUrl(site.url))?.name ||
+  siteHost(site) ||
+  "No address";
 
 /** Brand whose logo a site shows: the chosen one, or its own unless it has another icon. */
 export const siteBrand = ({ icon, logo, image, glyph, url }: Site) =>
@@ -38,7 +41,7 @@ export function siteImage({ icon, image, glyph, url }: Site) {
 interface Props {
   site: Site;
   color: LogoColor;
-  /** Next to others: takes the same room as a logo, on a gray tile among tiles. */
+  /** Next to others: takes the same room as a logo. */
   among?: boolean;
 }
 
@@ -52,6 +55,7 @@ export function SiteIcon({ site, color, among }: Props) {
   /** The address that couldn't be loaded. */
   const [failed, setFailed] = useState("");
   if (brand) return <BrandMark brand={brand} color={color} />;
+  const blank = !custom && !site.title && !site.url;
   const icon =
     image && image !== failed ? (
       <img
@@ -63,8 +67,8 @@ export function SiteIcon({ site, color, among }: Props) {
       />
     ) : (
       <span class="card-accent [&>svg]:size-[1em]">
-        {isIconName(site.glyph) ? (
-          <Icon name={site.glyph} />
+        {isIconName(site.glyph) || blank ? (
+          <Icon name={isIconName(site.glyph) ? site.glyph : "link"} />
         ) : (
           // Spread, because an emoji can be longer than title[0].
           (!isImageUrl(custom) && custom) ||
@@ -73,7 +77,7 @@ export function SiteIcon({ site, color, among }: Props) {
       </span>
     );
   if (!among) return icon;
-  // An image made for this card needs no tile.
+  // An image made for this card fills a tile.
   if (site.image && image && image !== failed)
     return (
       <span
@@ -85,7 +89,7 @@ export function SiteIcon({ site, color, among }: Props) {
         <img
           class={clsx(
             "object-contain",
-            color === "tiles" ? "size-full" : "size-[var(--mark,0.8em)]",
+            color === "tiles" ? "size-full" : "size-[0.8em]",
           )}
           src={image}
           alt=""
@@ -95,22 +99,8 @@ export function SiteIcon({ site, color, among }: Props) {
       </span>
     );
   return (
-    <span
-      class={clsx(
-        "grid size-[1em] place-items-center overflow-clip leading-none whitespace-nowrap",
-        color === "tiles" && "rounded-[24%] bg-current/(--soft)",
-      )}
-    >
-      <span
-        class={clsx(
-          "grid place-items-center",
-          color === "tiles"
-            ? "text-[0.6em]"
-            : "text-[length:var(--mark,0.8em)]",
-        )}
-      >
-        {icon}
-      </span>
+    <span class="grid size-[1em] place-items-center overflow-clip leading-none whitespace-nowrap">
+      <span class="grid place-items-center text-[0.8em]">{icon}</span>
     </span>
   );
 }

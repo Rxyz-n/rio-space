@@ -8,10 +8,14 @@ import { SECONDARY, TRIMMED } from "./styles";
 /** Look of a button on a card, in the card's text color. */
 export const BUTTON =
   "cursor-pointer rounded-[0.5em] border-0 bg-current/(--soft) hover:bg-current/(--hover) active:bg-current/(--press) focus-visible:outline-2 focus-visible:outline-current";
+const WITH_TEXT =
+  "flex h-[max(24px,2.3em)] items-center px-[0.9em] text-[0.93em] font-semibold text-inherit no-underline";
 /** A button with a text, or a link that looks like one. */
-export const ACTION = clsx(
-  BUTTON,
-  "flex h-[max(24px,2.3em)] items-center px-[0.9em] text-[0.93em] font-semibold text-inherit no-underline",
+export const ACTION = clsx(BUTTON, WITH_TEXT);
+/** The same in the card's accent color. */
+export const ACCENT_ACTION = clsx(
+  "cursor-pointer rounded-[0.5em] border-0 bg-(--card-accent)/(--soft) hover:bg-(--card-accent)/(--hover) active:bg-(--card-accent)/(--press) focus-visible:outline-2 focus-visible:outline-current",
+  WITH_TEXT,
 );
 
 interface IconButtonProps {
