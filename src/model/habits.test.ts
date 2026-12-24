@@ -4,7 +4,6 @@ import {
   currentHabit,
   lastDays,
   plantStage,
-  runs,
   streak,
   toggleDay,
   weekday,
@@ -45,15 +44,6 @@ it("weekday: from Monday, before and after the day it counts from", () => {
   expect(weekday(TODAY)).toBe(0);
   expect(weekday("2026-12-24")).toBe(3);
   expect(weekday("2023-12-31")).toBe(6);
-});
-
-it("runs: days that follow each other", () => {
-  const days = ["a", "b", "c", "d", "e"];
-  expect(runs(days, ["a", "c", "d", "before"])).toEqual([
-    { start: 0, length: 1 },
-    { start: 2, length: 2 },
-  ]);
-  expect(runs(days, [])).toEqual([]);
 });
 
 it("plantStage: grows at 1, 3, 7 and 21 days", () => {

@@ -1,6 +1,6 @@
 import { Icon } from "@/components/ui/icon";
 import { WEEKDAYS } from "@/model/calendar";
-import { lastDays, runs, weekday } from "@/model/habits";
+import { lastDays, weekday } from "@/model/habits";
 import { clamp, clsx } from "@/utils";
 import type { LookProps } from "./habits-parts";
 import { dayName, HabitName, moveFocus, Streak } from "./habits-parts";
@@ -63,28 +63,27 @@ export function HabitsChain({
             aria-label={habit.title}
             onKeyDown={(e) => moveFocus(e, { ArrowLeft: -1, ArrowRight: 1 })}
           >
-            {runs(days, habit.days).map(({ start, length }) => (
-              <span
-                key={start}
-                class="absolute inset-y-0 rounded-full bg-(--card-accent)/(--hover)"
-                style={{
-                  left: `${(start / days.length) * 100}%`,
-                  width: `${(length / days.length) * 100}%`,
-                }}
-              />
-            ))}
-            {days.map((day) => {
+            {days.map((day, i) => {
               const done = habit.days.includes(day);
               const now = day === today;
+              const joined = (other: string) => habit.days.includes(other);
               return (
                 <button
                   key={day}
                   type="button"
                   class={clsx(
-                    "relative grid cursor-pointer place-items-center rounded-full border-0 p-0 text-[max(10px,0.8em)] leading-none focus-visible:outline-2 focus-visible:outline-current [&>svg]:size-[1em] [&>svg]:stroke-3",
-                    now && done
-                      ? "bg-(--card-accent) text-(--page-text) hover:opacity-85 active:opacity-70"
-                      : "bg-transparent hover:bg-(--card-accent)/(--hover) active:bg-(--card-accent)/(--press)",
+                    "relative grid cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 text-[max(10px,0.8em)] leading-none focus-visible:outline-2 focus-visible:outline-current [&>svg]:size-[1em] [&>svg]:stroke-3",
+                    // Its piece of the chain, round where the chain ends.
+                    done
+                      ? clsx(
+                          "isolate before:absolute before:inset-0 before:-z-1 before:bg-(--card-accent)/(--hover)",
+                          !joined(days[i - 1]) && "before:rounded-l-full",
+                          !joined(days[i + 1]) && "before:rounded-r-full",
+                          now
+                            ? "text-(--page-text) after:absolute after:inset-0 after:-z-1 after:rounded-full after:bg-(--card-accent) hover:after:opacity-85 active:after:opacity-70"
+                            : "hover:before:bg-(--card-accent)/(--press) active:before:bg-(--card-accent)/(--edge)",
+                        )
+                      : "hover:bg-(--card-accent)/(--hover) active:bg-(--card-accent)/(--press)",
                     now &&
                       !done &&
                       "card-accent mx-0.5 border-2 border-dashed border-(--card-accent)",

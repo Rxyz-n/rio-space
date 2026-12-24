@@ -22,18 +22,6 @@ export const lastDays = (today: string, count: number) =>
 export const weekday = (day: string) =>
   ((daysBetween("2024-01-01", day) % 7) + 7) % 7;
 
-/** Where the done days that follow each other start among `days`, and how many they are. */
-export function runs(days: string[], done: string[]) {
-  const found: { start: number; length: number }[] = [];
-  days.forEach((day, i) => {
-    if (!done.includes(day)) return;
-    const last = found.at(-1);
-    if (last && last.start + last.length === i) last.length++;
-    else found.push({ start: i, length: 1 });
-  });
-  return found;
-}
-
 export type PlantStage = "seed" | "sprout" | "leaves" | "bud" | "flower";
 /** How far a plant has grown after so many days in a row. */
 export const plantStage = (count: number): PlantStage =>
