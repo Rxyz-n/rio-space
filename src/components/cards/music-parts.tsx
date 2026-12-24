@@ -1,7 +1,7 @@
 import { useImage } from "@/hooks/use-image";
 import { barsOf, clockText } from "@/model/music";
 import type { Song } from "@/model/types";
-import { clsx } from "@/utils";
+import { clamp, clsx } from "@/utils";
 
 // Shared by the looks of the music player and its list.
 
@@ -79,21 +79,30 @@ export function Cover({ song, bars, class: layout }: CoverProps) {
   );
 }
 
+/** Seconds an arrow key moves. */
+const KEYS: Partial<Record<string, number>> = {
+  ArrowLeft: -5,
+  ArrowDown: -5,
+  ArrowRight: 5,
+  ArrowUp: 5,
+};
+
 interface SeekProps {
   song: Song;
   at: number;
-  /** Over the wave, which shows where the song is, instead of a bar of its own. */
-  over?: boolean;
+  /** A thin line right under the bars of the sound. */
+  line?: boolean;
   onSeek: (at: number) => void;
 }
 
-export const Seek = ({ song, at, over, onSeek }: SeekProps) => (
+export const Seek = ({ song, at, line, onSeek }: SeekProps) => (
   <input
-    class={
-      over
-        ? "seek-over"
-        : "seek flex-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
-    }
+    class={clsx(
+      line
+        ? "seek-line focus-visible:-outline-offset-5"
+        : "seek focus-visible:outline-offset-2",
+      "flex-none focus-visible:outline-2 focus-visible:outline-current",
+    )}
     type="range"
     min={0}
     max={song.length}
@@ -104,6 +113,12 @@ export const Seek = ({ song, at, over, onSeek }: SeekProps) => (
     aria-valuetext={`${clockText(at)} of ${clockText(song.length)}`}
     // Pressing and holding must not reach the card, which would start editing the page.
     onPointerDown={(e) => e.stopPropagation()}
+    onKeyDown={(e) => {
+      const by = KEYS[e.key];
+      if (!by) return;
+      e.preventDefault();
+      onSeek(clamp(at + by, 0, song.length));
+    }}
     onInput={(e) => onSeek(e.currentTarget.valueAsNumber)}
   />
 );

@@ -86,6 +86,37 @@ let on = false;
 /** Id of a song that couldn't be played. */
 let failed = "";
 
+/** Only made for the look that needs it: from then on the sound goes through it. */
+let listening:
+  | {
+      context: AudioContext;
+      analyser: AnalyserNode;
+      notes: Uint8Array<ArrayBuffer>;
+    }
+  | undefined;
+
+/** What the music sounds like right now, for spectrumOf. */
+export function soundNow() {
+  if (!listening) {
+    const context = new AudioContext();
+    const analyser = new AnalyserNode(context, {
+      fftSize: 4096,
+      smoothingTimeConstant: 0.78,
+      minDecibels: -78,
+      maxDecibels: -18,
+    });
+    context
+      .createMediaElementSource(audio)
+      .connect(analyser)
+      .connect(context.destination);
+    const notes = new Uint8Array(analyser.frequencyBinCount);
+    listening = { context, analyser, notes };
+  }
+  const { context, analyser, notes } = listening;
+  analyser.getByteFrequencyData(notes);
+  return { notes, step: context.sampleRate / analyser.fftSize };
+}
+
 const places = new Map<string, Place>();
 const keyOf = (card: string) => `music.${card}`;
 
@@ -196,11 +227,14 @@ audio.ontimeupdate = () => {
 };
 // Also from the keyboard's media keys and Chrome's own media controls.
 audio.onplay = () => {
+  listening?.context.resume();
   on = true;
   tabs.postMessage("play");
   emit();
 };
 audio.onpause = () => {
+  // Or it would keep the speakers busy, and the computer awake.
+  listening?.context.suspend();
   if (!ready || audio.ended) return;
   on = false;
   emit();

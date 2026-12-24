@@ -600,7 +600,7 @@ describe("parseDoc", () => {
         {
           type: "music",
           data: {
-            look: "waveform",
+            look: "spectrum",
             resume: false,
             songs: [
               song,
@@ -616,7 +616,7 @@ describe("parseDoc", () => {
     })!;
     expect(doc.cards.map((c) => c.data)).toEqual([
       {
-        look: "waveform",
+        look: "spectrum",
         resume: false,
         songs: [
           song,

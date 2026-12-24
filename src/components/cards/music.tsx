@@ -14,7 +14,8 @@ import { clamp, clsx } from "@/utils";
 import { TitleRow } from "./list-parts";
 import { CardIconButton } from "./message";
 import { AddSongs, MusicList } from "./music-list";
-import { Bars, Cover, OPAQUE_SOFT, PlayingBars, Seek } from "./music-parts";
+import { Cover, OPAQUE_SOFT, PlayingBars, Seek } from "./music-parts";
+import { Spectrum } from "./music-spectrum";
 import {
   ALERT,
   ONE_LINE,
@@ -33,6 +34,10 @@ const STEP = clsx(
   ROUND,
   "size-[max(24px,2.13em)] bg-(--card-accent)/(--soft) hover:bg-(--card-accent)/(--hover) active:bg-(--card-accent)/(--press) [&>svg]:size-[1em]",
 );
+
+/** The name of the song, which opens the list. */
+const NAMES =
+  "block w-full cursor-pointer rounded-sm border-0 bg-transparent p-0 text-start leading-[calc(1.25*var(--lh))] hover:opacity-85 active:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current";
 
 interface Props {
   card: CardOf<"music">;
@@ -141,6 +146,14 @@ export function Music({ card }: Props) {
       />
     );
     const played = at / song.length;
+    const openList = list(
+      `Songs: ${song.name}`,
+      <>
+        <div class={clsx("font-bold", ONE_LINE)}>{song.name}</div>
+        {artist}
+      </>,
+      NAMES,
+    );
 
     if (h < FULL) {
       const { padding } = style;
@@ -172,16 +185,7 @@ export function Music({ card }: Props) {
           )}
           {w >= 11.5 && (
             <div class="min-w-0 flex-1">
-              <div class={clsx(w >= 27 && "max-w-[8em]")}>
-                {list(
-                  `Songs: ${song.name}`,
-                  <>
-                    <div class={clsx("font-bold", ONE_LINE)}>{song.name}</div>
-                    {artist}
-                  </>,
-                  "block w-full cursor-pointer rounded-sm border-0 bg-transparent p-0 text-start leading-[calc(1.25*var(--lh))] hover:opacity-85 active:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current",
-                )}
-              </div>
+              <div class={clsx(w >= 27 && "max-w-[8em]")}>{openList}</div>
             </div>
           )}
           {w >= 18 && <PlayingBars />}
@@ -218,12 +222,12 @@ export function Music({ card }: Props) {
       );
     }
 
-    const names = (clamped?: boolean) => (
-      <div class={clsx("min-w-0", !clamped && "flex-1", TRIMMED)}>
+    const names = (oneLine: boolean) => (
+      <div class={clsx("min-w-0", oneLine && "flex-1", TRIMMED)}>
         <div
           class={clsx(
             "font-bold",
-            clamped ? "line-clamp-3 [overflow-wrap:anywhere]" : ONE_LINE,
+            oneLine ? ONE_LINE : "line-clamp-3 [overflow-wrap:anywhere]",
           )}
           title={song.name}
         >
@@ -245,78 +249,112 @@ export function Music({ card }: Props) {
           {clockText(seconds)}
         </span>
       );
+    const bigPlay = play(
+      "size-[2.67em] bg-(--card-accent) text-(--page-text) hover:opacity-85 active:opacity-70 [&>svg]:size-[1.25em]",
+    );
+    const controls = (
+      <div class="flex w-full flex-none items-center justify-center gap-[min(var(--gx,0.8em),3.6cqw)]">
+        {time(at)}
+        {w >= 9 && back}
+        {bigPlay}
+        {w >= 9 && next}
+        {time(song.length, true)}
+      </div>
+    );
+    const title = (
+      <TitleRow
+        icon="music"
+        class={clsx(
+          "w-full text-start",
+          // Without the room above its letters: the button at the bottom reaches the padding too.
+          style.text.trim
+            ? "-mt-[0.17em]"
+            : "-mt-[calc((0.675*var(--lh)-0.445)*1em)]",
+        )}
+      >
+        <span class={clsx("min-w-0 flex-1", ONE_LINE, TRIMMED)}>Music</span>
+        {list(
+          "Songs",
+          <>
+            {index + 1} of {songs.length}
+            <Icon name="down" />
+          </>,
+          clsx(
+            // Taller than the row, which stays as tall as its text.
+            "-my-1.5 -mr-1 flex h-[max(24px,2em)] flex-none cursor-pointer items-center gap-[0.3em] rounded-[0.5em] border-0 bg-transparent pr-[0.45em] pl-[0.6em] font-normal tabular-nums hover:bg-(--card-accent)/(--soft) active:bg-(--card-accent)/(--hover) focus-visible:outline-2 focus-visible:outline-current [&>svg]:size-[1em] [&>svg]:transition-[rotate] [&>svg]:duration-150 motion-reduce:[&>svg]:transition-none [&:has(+:popover-open)]:bg-(--card-accent)/(--soft) [&:has(+:popover-open)>svg]:rotate-180",
+            "text-(--secondary) hover:text-inherit [&:has(+:popover-open)]:text-inherit",
+          ),
+        )}
+      </TitleRow>
+    );
+    if (look === "spectrum") {
+      /** The buttons fit beside the name. */
+      const beside = w >= 18;
+      const large = w >= 32;
+      /** Lower cards need the room for the bars: the name opens the list there. */
+      const titled = h >= (beside ? 12 : 13.5);
+      return (
+        <>
+          {titled && title}
+          <div class="flex min-h-0 w-full flex-col">
+            <Spectrum
+              wave={song.wave}
+              on={on}
+              count={clamp(Math.round(size.w / 11), 8, 64)}
+              height={size.h * 0.35}
+            />
+            <Seek song={song} at={at} line onSeek={music.seek} />
+            {beside && (
+              <div class="mt-[0.2em] flex flex-none">
+                {time(at)}
+                {time(song.length, true)}
+              </div>
+            )}
+          </div>
+          <div class="flex w-full flex-none items-center gap-[0.8em]">
+            <Cover
+              song={song}
+              class={clsx(
+                large
+                  ? "size-[4.27em]"
+                  : beside
+                    ? "size-[3.47em]"
+                    : "size-[2.67em]",
+                song.cover ? "rounded-lg" : "rounded-full",
+              )}
+            />
+            <div
+              class={clsx("min-w-0 flex-1 text-start", large && "text-[1.2em]")}
+            >
+              {titled ? names(true) : openList}
+            </div>
+            {beside && (
+              <div class="flex flex-none items-center gap-[0.67em]">
+                {back}
+                {bigPlay}
+                {next}
+              </div>
+            )}
+          </div>
+          {!beside && controls}
+        </>
+      );
+    }
     return (
       <>
-        <TitleRow
-          icon="music"
-          class={clsx(
-            "w-full text-start",
-            // Without the room above its letters: the button at the bottom reaches the padding too.
-            style.text.trim
-              ? "-mt-[0.17em]"
-              : "-mt-[calc((0.675*var(--lh)-0.445)*1em)]",
-          )}
+        {title}
+        <RecordRow
+          song={song}
+          on={on}
+          narrow={w < 13}
+          em={em}
+          size={size}
+          gap={style.gapY ?? em / 2}
         >
-          <span class={clsx("min-w-0 flex-1", ONE_LINE, TRIMMED)}>Music</span>
-          {list(
-            "Songs",
-            <>
-              {index + 1} of {songs.length}
-              <Icon name="down" />
-            </>,
-            clsx(
-              // Taller than the row, which stays as tall as its text.
-              "-my-1.5 -mr-1 flex h-[max(24px,2em)] flex-none cursor-pointer items-center gap-[0.3em] rounded-[0.5em] border-0 bg-transparent pr-[0.45em] pl-[0.6em] font-normal tabular-nums hover:bg-(--card-accent)/(--soft) active:bg-(--card-accent)/(--hover) focus-visible:outline-2 focus-visible:outline-current [&>svg]:size-[1em] [&>svg]:transition-[rotate] [&>svg]:duration-150 motion-reduce:[&>svg]:transition-none [&:has(+:popover-open)]:bg-(--card-accent)/(--soft) [&:has(+:popover-open)>svg]:rotate-180",
-              "text-(--secondary) hover:text-inherit [&:has(+:popover-open)]:text-inherit",
-            ),
-          )}
-        </TitleRow>
-        {look === "record" ? (
-          <>
-            <RecordRow
-              song={song}
-              on={on}
-              narrow={w < 13}
-              em={em}
-              size={size}
-              gap={style.gapY ?? em / 2}
-            >
-              {names(w >= 13)}
-            </RecordRow>
-            <Seek song={song} at={at} onSeek={music.seek} />
-          </>
-        ) : (
-          <>
-            <div class="flex w-full flex-none items-center gap-[0.8em] text-start">
-              <Cover
-                song={song}
-                class={clsx(
-                  "size-[3.2em]",
-                  song.cover ? "rounded-lg" : "rounded-full",
-                )}
-              />
-              {names()}
-            </div>
-            <div class="relative max-h-[12em] min-h-0 w-full flex-1 rounded-lg has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-current">
-              <Bars
-                wave={song.wave}
-                count={w < 16 ? 30 : 60}
-                played={played}
-                class="size-full gap-0.5"
-              />
-              <Seek song={song} at={at} over onSeek={music.seek} />
-            </div>
-          </>
-        )}
-        <div class="flex w-full flex-none items-center justify-center gap-[min(var(--gx,0.8em),3.6cqw)]">
-          {time(at)}
-          {w >= 9 && back}
-          {play(
-            "size-[2.67em] bg-(--card-accent) text-(--page-text) hover:opacity-85 active:opacity-70 [&>svg]:size-[1.25em]",
-          )}
-          {w >= 9 && next}
-          {time(song.length, true)}
-        </div>
+          {names(w < 13)}
+        </RecordRow>
+        <Seek song={song} at={at} onSeek={music.seek} />
+        {controls}
       </>
     );
   };

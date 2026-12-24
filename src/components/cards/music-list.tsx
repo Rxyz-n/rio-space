@@ -113,7 +113,7 @@ export function MusicList({
                     </span>
                   )}
                 </span>
-                {look === "waveform" && (
+                {look === "spectrum" && (
                   <Bars
                     wave={song.wave}
                     count={20}

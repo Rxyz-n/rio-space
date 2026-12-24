@@ -5,6 +5,7 @@ import {
   clockText,
   FLAT_WAVE,
   nameOfFile,
+  spectrumOf,
   WAVE_PARTS,
   waveOf,
 } from "./music";
@@ -43,4 +44,31 @@ it("nameOfFile", () => {
     "song",
     "Song",
   ]);
+});
+
+describe("spectrumOf", () => {
+  /** Notes 10 Hz apart, silent but for one. */
+  const only = (hz: number) => {
+    const notes = new Uint8Array(2048);
+    notes[hz / 10] = 255;
+    return notes;
+  };
+  const tallest = (hz: number) => {
+    const bars = spectrumOf(only(hz), 10, 48);
+    return bars.indexOf(Math.max(...bars));
+  };
+
+  it("is flat without sound", () => {
+    expect(spectrumOf(new Uint8Array(2048), 10, 48)).toEqual(Array(48).fill(0));
+  });
+  it("puts low notes on the left and high ones on the right", () => {
+    expect(tallest(50)).toBeLessThan(4);
+    expect(tallest(750)).toBeGreaterThan(20);
+    expect(tallest(750)).toBeLessThan(28);
+    expect(tallest(13900)).toBe(47);
+  });
+  it("misses no note where a bar has many", () => {
+    for (let hz = 2000; hz < 13900; hz += 10)
+      expect(Math.max(...spectrumOf(only(hz), 10, 48))).toBeGreaterThan(1);
+  });
 });

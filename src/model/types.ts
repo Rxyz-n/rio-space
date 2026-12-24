@@ -304,8 +304,8 @@ export interface Habit {
   days: string[];
 }
 
-/** A record sliding out of its sleeve, or the wave of the song itself. */
-export type MusicLook = "record" | "waveform";
+/** A record sliding out of its sleeve, or bars that move with the sound. */
+export type MusicLook = "record" | "spectrum";
 /** A sound file from the computer. */
 export interface Song {
   /** Also of its file: see services/music.ts. */

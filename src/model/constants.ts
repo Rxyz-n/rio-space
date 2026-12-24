@@ -260,7 +260,7 @@ export const HABITS_LOOKS: Record<HabitsLook, string> = {
 
 export const MUSIC_LOOKS: Record<MusicLook, string> = {
   record: "Record",
-  waveform: "Waveform",
+  spectrum: "Spectrum",
 };
 
 export const AIRING_LOOKS: Record<AiringLook, string> = {

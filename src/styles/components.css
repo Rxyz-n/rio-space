@@ -217,20 +217,32 @@ hex-alpha-color-picker {
     background: var(--card-accent);
   }
 }
-/* The same without a look of its own, over something that shows where the song is. */
-@utility seek-over {
-  appearance: none;
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-  /* Or a press near the ends would miss by half of it. */
+/* The same as a thin line for bars to stand on: 24px to press, 3px to see. */
+@utility seek-line {
+  @apply seek;
+  position: relative;
+  height: 24px;
+  margin-block: -8px -7px;
+  &::-webkit-slider-runnable-track {
+    height: 3px;
+    border-radius: 0;
+  }
   &::-webkit-slider-thumb {
-    appearance: none;
-    width: 1px;
+    margin-top: -4.5px;
+    scale: 0;
+    transition: scale 150ms var(--ease-out);
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+  &:is(:hover, :focus-visible, :active) {
+    &::-webkit-slider-runnable-track {
+      height: 5px;
+    }
+    &::-webkit-slider-thumb {
+      margin-top: -3.5px;
+      scale: 1;
+    }
   }
 }
 /* A record: grooves, and light on two sides of it. */
