@@ -38,6 +38,12 @@ export function colorAndOpacity(c: string) {
 export const toRgb = (hex: string): Three =>
   [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as Three;
 
+/** Whether a color is closer to black, so it is meant for light cards. */
+export function isDark(hex: string) {
+  const [r, g, b] = toRgb(hex);
+  return 0.299 * r + 0.587 * g + 0.114 * b < 128;
+}
+
 export const fromRgb = (rgb: number[]) =>
   `#${rgb
     .map((n) =>

@@ -1,6 +1,7 @@
 import { useNow } from "@/hooks/use-now";
 import type { CardData, Style } from "@/model/types";
-import { clsx, isDark } from "@/utils";
+import { clsx } from "@/utils";
+import { isDark } from "@/utils/color";
 import { SkyScene } from "./sky-scene";
 import { TRIM } from "./styles";
 

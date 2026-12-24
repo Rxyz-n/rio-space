@@ -1,6 +1,5 @@
 import { obj, safeUrl } from "@/utils";
-import { daysBetween } from "./countdown";
-import { isDay } from "./todo";
+import { daysBetween, isDay } from "./todo";
 
 /** A game being given away. */
 export interface Game {

@@ -15,6 +15,7 @@ import {
 import type { CardOf, CpuRamLook, CpuRamRow } from "@/model/types";
 import { clamp, clsx } from "@/utils";
 import { ALERT, LED_TRIM, ONE_LINE, SECONDARY, TRIM } from "./styles";
+import { WarningSign } from "./warning-sign";
 
 /** Percent from which numbers and drawings take the page's Alert color. */
 const HIGH = 90;
@@ -111,7 +112,9 @@ export function CpuRam({ card }: Props) {
           text.trim && TRIM,
         )}
       >
-        {colorOf(id) === ALERT && shape !== "low" && <Warning />}
+        {colorOf(id) === ALERT && shape !== "low" && (
+          <WarningSign class="mr-[0.3em] inline-block size-[1em] align-[-0.12em]" />
+        )}
         {ROW_NAMES[id]}
       </span>
     );
@@ -340,22 +343,6 @@ const Percent = ({ value, size, color, led, trim }: PercentProps) => (
       </>
     )}
   </div>
-);
-
-/** Beside a name, so that a high number doesn't show by its color only. */
-const Warning = () => (
-  <svg
-    class="mr-[0.3em] inline-block size-[1em] align-[-0.12em]"
-    viewBox="0 0 16 16"
-    fill="none"
-    stroke="currentColor"
-    stroke-width="1.8"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-    aria-hidden="true"
-  >
-    <path d="M8 2l7 12H1ZM8 6.5v3.4M8 12h0" />
-  </svg>
 );
 
 interface GraphProps {

@@ -18,7 +18,13 @@ import {
 import type { CardData, CardOf, Task, TodoFilter } from "@/model/types";
 import { writeData } from "@/store/actions";
 import { clsx, newId } from "@/utils";
-import { AddBox, DeleteButton, ItemEditor, ScrollList } from "./list-parts";
+import {
+  AddBox,
+  DeleteButton,
+  ItemEditor,
+  ScrollList,
+  TitleRow,
+} from "./list-parts";
 import { Message } from "./message";
 import {
   ALERT,
@@ -207,10 +213,7 @@ export function Todo({ card }: Props) {
     <div class="flex size-full flex-col [justify-content:safe_var(--ay)] gap-[var(--gy,0.7em)] text-[length:calc(15px*var(--ts))] leading-[calc(1.35*var(--lh))]">
       {showTitle && (
         // Short cards leave the room to the list.
-        <div class="flex flex-none items-center gap-[0.6em] text-[0.87em] font-bold [@container(height<150px)]:hidden">
-          <span class="card-accent [&>svg]:size-[1.23em]">
-            <Icon name="todo" />
-          </span>
+        <TitleRow icon="todo" class="[@container(height<150px)]:hidden">
           <span class={TRIMMED}>To-do</span>
           {tasks.length > 0 && (
             <>
@@ -228,7 +231,7 @@ export function Todo({ card }: Props) {
               </span>
             </>
           )}
-        </div>
+        </TitleRow>
       )}
       <div class="flex flex-none gap-[var(--gx,0.4em)] text-[0.93em]">
         <AddBox

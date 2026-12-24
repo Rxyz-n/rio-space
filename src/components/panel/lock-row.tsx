@@ -3,6 +3,7 @@ import { useState } from "preact/hooks";
 
 import { FieldGroup } from "@/components/ui/field-group";
 import { IconButton } from "@/components/ui/icon-button";
+import { Heading, ResetButton } from "@/components/ui/section";
 
 interface Props {
   title: string;
@@ -38,23 +39,8 @@ export function LockRow({
   return (
     <div class="flex flex-col gap-2">
       <div class="flex h-7 items-center gap-1">
-        <h3 class="m-0 flex flex-1 items-center gap-1.5 text-[13px] font-semibold">
-          {title}
-          {onReset && (
-            <span
-              class="size-1.5 rounded-full bg-accent"
-              role="img"
-              aria-label="changed on this card"
-            />
-          )}
-        </h3>
-        {onReset && (
-          <IconButton
-            icon="reset"
-            label={`Reset ${title.toLowerCase()} to the component's`}
-            onClick={onReset}
-          />
-        )}
+        <Heading title={title} onReset={onReset} class="flex-1" />
+        <ResetButton title={title} onReset={onReset} />
         {short && <div class="flex w-24">{one}</div>}
         <IconButton
           icon={locked ? "lock" : "unlock"}

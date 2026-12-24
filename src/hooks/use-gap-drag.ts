@@ -4,9 +4,8 @@ import type { Seam } from "@/layout/gap";
 import { dragGap, sameSeam, seamAt, seamsOf } from "@/layout/gap";
 import type { Card, Frame } from "@/model/types";
 import { loadUi } from "@/services/platform";
-import { holdDrag, undo } from "@/store";
 import { setSpacing } from "@/store/actions";
-import { useDrag } from "./use-drag";
+import { useSpacingDrag } from "./use-spacing-drag";
 
 /** The gap lock of the frame panel. */
 const isLocked = () => loadUi("gapLocked", true);
@@ -18,14 +17,14 @@ export interface GapGrab {
   dragging: boolean;
 }
 
-/** The gap between two cards under the pointer in edit mode, and dragging it. Each change goes to the layout at once so cards follow; the drag is one undo step. */
+/** The gap between two cards under the pointer in edit mode, and dragging it. */
 export function useGapDrag(
   cards: Card[],
   frame: Frame,
   editing: boolean,
   onSelect: (id: null) => void,
 ) {
-  const start = useDrag();
+  const start = useSpacingDrag();
   const [grab, setGrab] = useState<GapGrab | null>(null);
 
   /** The frame's own area is under the pointer, in a gap: neither a card nor anything on it. */
@@ -57,12 +56,8 @@ export function useGapDrag(
     onSelect(null);
     const { seam, locked } = found;
     start(e, () => {
-      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-      holdDrag();
       const from = { gapX: frame.gapX, gapY: frame.gapY };
       const key = locked ? "gap" : seam.axis === "x" ? "gapX" : "gapY";
-      let changed = false;
-      let dropped = false;
       setGrab({ ...found, dragging: true });
       return {
         onMove(ev) {
@@ -72,14 +67,8 @@ export function useGapDrag(
             dragGap(from, seam.axis, d, { shift: ev.shiftKey, locked }),
             key,
           );
-          changed = true;
-        },
-        onDrop() {
-          dropped = true;
         },
         onEnd() {
-          // Esc: back to where the drag began.
-          if (changed && !dropped) undo();
           setGrab(null);
         },
       };

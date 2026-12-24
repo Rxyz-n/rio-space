@@ -196,7 +196,10 @@ const Rounds = ({ step, rounds, done }: RoundsProps) => {
   const label = `Round ${roundOf(step)} of ${rounds}`;
   return (
     <span
-      class={clsx("ml-auto flex min-w-0 shrink-1000 gap-[min(0.3em,1.5cqw)]", ROOMY)}
+      class={clsx(
+        "ml-auto flex min-w-0 shrink-1000 gap-[min(0.3em,1.5cqw)]",
+        ROOMY,
+      )}
       role="img"
       aria-label={label}
       title={label}

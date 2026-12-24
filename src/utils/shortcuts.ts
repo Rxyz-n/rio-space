@@ -7,6 +7,14 @@ export interface Shortcut {
   shift?: boolean | "any";
 }
 
+/** Which way each arrow key goes: right and down are 1. */
+export const ARROWS: Partial<Record<string, [x: number, y: number]>> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+};
+
 /** Every keyboard shortcut. All but `edit` only work in edit mode. Change keys here: the tooltips follow. Several in a list do the same thing; the first one is shown. Keys that belong to one field or menu, like Enter, stay with it. */
 export const SHORTCUTS = {
   /** Enters edit mode, or leaves it. */
@@ -26,7 +34,7 @@ export const SHORTCUTS = {
   delete: { keys: ["Delete", "Backspace"] },
   /** Farther with Shift. */
   nudge: {
-    keys: ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"],
+    keys: Object.keys(ARROWS),
     shift: "any",
   },
 } satisfies Record<string, Shortcut | Shortcut[]>;

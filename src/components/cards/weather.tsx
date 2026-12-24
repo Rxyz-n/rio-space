@@ -12,7 +12,8 @@ import {
   sunArc,
   upcoming,
 } from "@/model/weather";
-import { clsx, isDark } from "@/utils";
+import { clsx } from "@/utils";
+import { isDark } from "@/utils/color";
 import { SkyIcon } from "./sky-icon";
 import {
   LED_TRIM,

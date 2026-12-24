@@ -12,7 +12,7 @@ import { trackPointer } from "@/components/ui/track-pointer";
 import { useUi } from "@/hooks/use-ui";
 import { holdDrag } from "@/store";
 import { clamp, clsx } from "@/utils";
-import { isShortcut, SHORTCUTS, shortcutText } from "@/utils/shortcuts";
+import { ARROWS, isShortcut, SHORTCUTS, shortcutText } from "@/utils/shortcuts";
 
 const WIDTH = 272;
 /** Space always kept between the panel and the bottom of the window, same as the toolbar's. */
@@ -107,12 +107,7 @@ export function Panel({ title, children }: Props) {
     );
   };
   const moveByKey = (e: TargetedKeyboardEvent<HTMLElement>) => {
-    const dir = {
-      ArrowLeft: [-1, 0],
-      ArrowRight: [1, 0],
-      ArrowUp: [0, -1],
-      ArrowDown: [0, 1],
-    }[e.key];
+    const dir = ARROWS[e.key];
     if (!dir) return;
     e.preventDefault();
     mover()(dir[0] * KEY_PX, dir[1] * KEY_PX);

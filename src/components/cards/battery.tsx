@@ -8,6 +8,7 @@ import type { BatteryLook, CardOf } from "@/model/types";
 import { clamp, clsx } from "@/utils";
 import { Message } from "./message";
 import { ALERT, LED_TRIM, POSITIVE, SECONDARY, TRIM } from "./styles";
+import { WarningSign } from "./warning-sign";
 
 /** The page's Positive color while plugged in, Alert when low, otherwise the card's accent color. */
 const COLORS: Record<BatteryState, string> = {
@@ -226,7 +227,7 @@ const Note = ({ battery, state, size, text, bolt, plain }: NoteProps) => (
     style={{ fontSize: `${size}px` }}
   >
     {state === "charging" && bolt && <Bolt />}
-    {state === "low" && <Warning />}
+    {state === "low" && <WarningSign class="block size-[1em] flex-none" />}
     {text && batteryText(battery)}
   </div>
 );
@@ -253,21 +254,6 @@ const Bolt = ({ big }: BoltProps) => (
       stroke-linejoin="round"
       paint-order="stroke"
     />
-  </svg>
-);
-
-const Warning = () => (
-  <svg
-    class="block size-[1em] flex-none"
-    viewBox="0 0 16 16"
-    fill="none"
-    stroke="currentColor"
-    stroke-width="1.8"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-    aria-hidden="true"
-  >
-    <path d="M8 2l7 12H1ZM8 6.5v3.4M8 12h0" />
   </svg>
 );
 

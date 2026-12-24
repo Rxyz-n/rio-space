@@ -13,7 +13,13 @@ import {
 import type { CardData, CardOf, ProgressItem } from "@/model/types";
 import { writeData } from "@/store/actions";
 import { clsx, newId } from "@/utils";
-import { AddBox, DeleteButton, ItemEditor, ScrollList } from "./list-parts";
+import {
+  AddBox,
+  DeleteButton,
+  ItemEditor,
+  ScrollList,
+  TitleRow,
+} from "./list-parts";
 import { Message } from "./message";
 import { ONE_LINE, POSITIVE, SECONDARY, TRIMMED } from "./styles";
 
@@ -97,17 +103,14 @@ export function Progress({ card }: Props) {
     <div class="flex size-full flex-col [justify-content:safe_var(--ay)] gap-[var(--gy,0.7em)] text-[length:calc(15px*var(--ts))] leading-[calc(1.35*var(--lh))]">
       {showTitle && (
         // Short cards leave the room to the list. "Up next" needs more of it.
-        <div
-          class={clsx(
-            "flex flex-none items-center gap-[0.6em] text-[0.87em] font-bold",
+        <TitleRow
+          icon="progress"
+          class={
             current
               ? "[@container(height<200px)]:hidden"
-              : "[@container(height<150px)]:hidden",
-          )}
+              : "[@container(height<150px)]:hidden"
+          }
         >
-          <span class="card-accent [&>svg]:size-[1.23em]">
-            <Icon name="progress" />
-          </span>
           <span class={clsx("flex-1", TRIMMED)}>Progress</span>
           {finished > 0 && (
             <span
@@ -121,7 +124,7 @@ export function Progress({ card }: Props) {
               <span class={TRIMMED}>{finished}</span>
             </span>
           )}
-        </div>
+        </TitleRow>
       )}
       {current ? (
         <UpNext

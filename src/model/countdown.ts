@@ -1,14 +1,10 @@
-import { toDate } from "./todo";
+import { daysBetween, toDate } from "./todo";
 import type { CountdownDate } from "./types";
 
 /** A date to show. `days`: from today, negative once it has passed. */
 export interface Upcoming extends CountdownDate {
   days: number;
 }
-
-/** Rounded, because a day is 23 or 25 hours long when the clocks change. */
-export const daysBetween = (from: string, to: string) =>
-  Math.round((toDate(to).getTime() - toDate(from).getTime()) / 86_400_000);
 
 /** The nearest first, then the ones that have passed, latest first. `now`: today, YYYY-MM-DD. */
 export const upcoming = (dates: CountdownDate[], now: string): Upcoming[] =>

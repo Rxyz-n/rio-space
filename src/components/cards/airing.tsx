@@ -19,7 +19,7 @@ import {
 import type { CardOf } from "@/model/types";
 import { loadEpisodes, savedEpisodes } from "@/services/airing";
 import { clsx, timeText } from "@/utils";
-import { ScrollList } from "./list-parts";
+import { ScrollList, TitleRow } from "./list-parts";
 import { ACTION, Message } from "./message";
 import { ONE_LINE, SECONDARY, TRIMMED } from "./styles";
 
@@ -100,12 +100,9 @@ export function Airing({ card }: Props) {
   return (
     <div class="flex size-full flex-col text-[length:calc(15px*var(--ts))] leading-[calc(1.35*var(--lh))]">
       {showTitle && (
-        <div class="mb-[0.92em] flex flex-none items-center gap-[0.6em] text-[0.87em] font-bold">
-          <span class="card-accent [&>svg]:size-[1.23em]">
-            <Icon name="tv" />
-          </span>
+        <TitleRow icon="tv" class="mb-[0.92em]">
           <span class={TRIMMED}>Airing</span>
-        </div>
+        </TitleRow>
       )}
       {/* A container of its own, so that its parts follow the room left under the title, if it shows. */}
       <div class="relative min-h-0 flex-1 [container-type:size]">

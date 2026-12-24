@@ -3,7 +3,7 @@ import { useLayoutEffect } from "preact/hooks";
 import { freeCards } from "@/model/lock";
 import { getDoc, redo, undo } from "@/store";
 import { duplicate, moveCards, remove } from "@/store/actions";
-import { isShortcut, SHORTCUTS } from "@/utils/shortcuts";
+import { ARROWS, isShortcut, SHORTCUTS } from "@/utils/shortcuts";
 
 interface Options {
   editing: boolean;
@@ -59,12 +59,7 @@ export function useShortcuts({
           onSelect([]);
         });
       }
-      const dir = {
-        ArrowLeft: [-1, 0],
-        ArrowRight: [1, 0],
-        ArrowUp: [0, -1],
-        ArrowDown: [0, 1],
-      }[e.key];
+      const dir = ARROWS[e.key];
       if (!dir || !isShortcut(e, SHORTCUTS.nudge)) return;
       const n = e.shiftKey ? 10 : 1;
       // Stickers locked to a card don't move.

@@ -11,7 +11,7 @@ import { toDay } from "@/model/todo";
 import type { CardOf } from "@/model/types";
 import { loadGames, savedGames } from "@/services/games";
 import { clsx } from "@/utils";
-import { ScrollList } from "./list-parts";
+import { ScrollList, TitleRow } from "./list-parts";
 import { ACTION, BUTTON, CardIconButton, Message } from "./message";
 import { ONE_LINE, SECONDARY, TRIMMED } from "./styles";
 
@@ -79,10 +79,10 @@ export function Games({ card }: Props) {
     <div class={clsx("flex size-full flex-col", TEXT)}>
       {showTitle && (
         // Short cards leave the room to the games.
-        <div class="mb-[0.92em] flex flex-none items-center gap-[0.6em] text-[0.87em] font-bold [@container(height<150px)]:hidden">
-          <span class="card-accent [&>svg]:size-[1.23em]">
-            <Icon name="gamepad" />
-          </span>
+        <TitleRow
+          icon="gamepad"
+          class="mb-[0.92em] [@container(height<150px)]:hidden"
+        >
           <span class={clsx("min-w-0 flex-1", ONE_LINE, TRIMMED)}>
             Free games
           </span>
@@ -92,7 +92,7 @@ export function Games({ card }: Props) {
           >
             {current.length}
           </span>
-        </div>
+        </TitleRow>
       )}
       {/* A container of its own, so that sizes in em follow the card's text size, and the room left under the title. */}
       <div class="min-h-0 flex-1 [container-type:size]">

@@ -54,16 +54,6 @@ export const escapeHtml = (text: string) =>
     .replaceAll("<", "&lt;")
     .replaceAll('"', "&quot;");
 
-/** Plain text as HTML, one <div> per line. */
-export const textToHtml = (text: string) =>
-  text &&
-  escapeHtml(text)
-    // HTML shows several spaces, or one that starts a line, as if they weren't there.
-    .replace(/^ | (?= )/gm, "&nbsp;")
-    .split(/\r?\n/)
-    .map((line) => `<div>${line || "<br>"}</div>`)
-    .join("");
-
 /** Without accents, capitals and spaces: "coccoc" finds "Cốc Cốc". */
 const plain = (text: string) =>
   text
@@ -74,9 +64,3 @@ const plain = (text: string) =>
 /** The keys whose name has this text in it; all of them for "". */
 export const findNames = (names: Record<string, string>, text: string) =>
   Object.keys(names).filter((key) => plain(names[key]).includes(plain(text)));
-
-/** Whether a color is closer to black, so it is meant for light cards. */
-export function isDark(hex: string) {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  return 0.299 * r + 0.587 * g + 0.114 * b < 128;
-}

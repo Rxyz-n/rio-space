@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { clsx, safeUrl, textToHtml, timeText, two } from ".";
+import { clsx, safeUrl, timeText, two } from ".";
 
 it("clsx: joins class names and skips empty ones", () => {
   expect(clsx("a b", false, undefined, "", "c")).toBe("a b c");
@@ -28,11 +28,4 @@ describe("safeUrl", () => {
     "",
     "   ",
   ])("blocks %j", (url) => expect(safeUrl(url)).toBe(""));
-});
-
-it("textToHtml: one block per line, special characters and spaces kept", () => {
-  expect(textToHtml("")).toBe("");
-  expect(textToHtml('<b> & "x"\n\n  a  b')).toBe(
-    "<div>&lt;b> &amp; &quot;x&quot;</div><div><br></div><div>&nbsp; a&nbsp; b</div>",
-  );
 });

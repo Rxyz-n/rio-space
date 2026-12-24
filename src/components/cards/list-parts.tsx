@@ -1,8 +1,32 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef } from "preact/hooks";
 
+import type { IconName } from "@/components/ui/icon";
 import { Icon } from "@/components/ui/icon";
 import { clsx } from "@/utils";
+
+interface TitleRowProps {
+  icon: IconName;
+  /** Its margin, and when it is hidden. */
+  class?: string;
+  /** The name, and what goes after it. */
+  children: ComponentChildren;
+}
+
+/** The title above a list, after its icon. */
+export const TitleRow = ({ icon, class: layout, children }: TitleRowProps) => (
+  <div
+    class={clsx(
+      "flex flex-none items-center gap-[0.6em] text-[0.87em] font-bold",
+      layout,
+    )}
+  >
+    <span class="card-accent [&>svg]:size-[1.23em]">
+      <Icon name={icon} />
+    </span>
+    {children}
+  </div>
+);
 
 interface ScrollListProps {
   class: string;

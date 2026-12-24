@@ -54,6 +54,10 @@ export const addDays = (day: string, n: number) => {
   return toDay(d);
 };
 
+/** Days from one day to another. Rounded, because a day is 23 or 25 hours long when the clocks change. */
+export const daysBetween = (from: string, to: string) =>
+  Math.round((toDate(to).getTime() - toDate(from).getTime()) / 86_400_000);
+
 /** Position of the name that starts with `text`, which needs at least 3 letters: "sun", "sept". */
 const indexOfName = (names: string[], text: string) =>
   text.length < 3 ? -1 : names.findIndex((name) => name.startsWith(text));
@@ -163,10 +167,7 @@ export function dueLabel(due: string, now: string) {
 /** "3 days late", or "" when it isn't late. */
 export function lateLabel(due: string, now: string) {
   if (!due || due >= now) return "";
-  // Rounded, as a day is 23 or 25 hours long when the clocks change.
-  const days = Math.round(
-    (toDate(now).getTime() - toDate(due).getTime()) / 86_400_000,
-  );
+  const days = daysBetween(due, now);
   return days === 1 ? "1 day late" : `${days} days late`;
 }
 

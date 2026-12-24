@@ -4,9 +4,8 @@ import type { Side } from "@/layout/padding";
 import { dragPadding, paddingAt, sidesOf } from "@/layout/padding";
 import type { Four } from "@/model/types";
 import { loadUi } from "@/services/platform";
-import { holdDrag, undo } from "@/store";
 import { setSpacing } from "@/store/actions";
-import { useDrag } from "./use-drag";
+import { useSpacingDrag } from "./use-spacing-drag";
 
 /** The padding lock of the frame panel. */
 const isLocked = () => loadUi("paddingLocked", true);
@@ -20,13 +19,13 @@ export interface Grab {
   dragging: boolean;
 }
 
-/** The padding band under the pointer in edit mode, and dragging it. A card or the scrollbar under the pointer comes first. Each change goes to the layout at once so cards follow; the drag is one undo step. */
+/** The padding band under the pointer in edit mode, and dragging it. A card or the scrollbar under the pointer comes first. */
 export function usePaddingDrag(
   padding: Four,
   editing: boolean,
   onSelect: (id: null) => void,
 ) {
-  const start = useDrag();
+  const start = useSpacingDrag();
   const [grab, setGrab] = useState<Grab | null>(null);
 
   /** The frame's own area is under the pointer: neither a card nor anything on it. */
@@ -65,11 +64,7 @@ export function usePaddingDrag(
     // The frame panel shows the numbers as they change.
     onSelect(null);
     start(e, () => {
-      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-      holdDrag();
       const locked = isLocked();
-      let changed = false;
-      let dropped = false;
       setGrab({ ...found, dragging: true });
       return {
         onMove(ev) {
@@ -85,14 +80,8 @@ export function usePaddingDrag(
             sides: sidesOf(found.side, keys),
             dragging: true,
           });
-          changed = true;
-        },
-        onDrop() {
-          dropped = true;
         },
         onEnd() {
-          // Esc: back to where the drag began.
-          if (changed && !dropped) undo();
           setGrab(null);
         },
       };
