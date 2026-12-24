@@ -584,6 +584,57 @@ describe("parseDoc", () => {
     });
   });
 
+  it("music: repairs songs, drops those without a file, and keeps their files", () => {
+    const wave = Array(60).fill(20);
+    const song = {
+      id: "s-1",
+      name: "Rain",
+      artist: "Mochi",
+      length: 95.5,
+      cover: "c-1",
+      wave,
+    };
+    const doc = parseDoc({
+      version: 5,
+      cards: [
+        {
+          type: "music",
+          data: {
+            look: "waveform",
+            resume: false,
+            songs: [
+              song,
+              song,
+              { id: "s-2", name: " ", length: -4, cover: 5, wave: [1, 2] },
+              { name: "No file" },
+              null,
+            ],
+          },
+        },
+        { type: "music", data: { look: "cassette", songs: "x" } },
+      ],
+    })!;
+    expect(doc.cards.map((c) => c.data)).toEqual([
+      {
+        look: "waveform",
+        resume: false,
+        songs: [
+          song,
+          {
+            id: "s-2",
+            name: "Song",
+            artist: "",
+            length: 1,
+            cover: "",
+            wave: Array(60).fill(50),
+          },
+        ],
+      },
+      { look: "record", songs: [], resume: true },
+    ]);
+    expect(imageIds(doc)).toEqual(["s-1", "c-1", "s-2"]);
+  });
+
   it("games: keeps a known look and the title", () => {
     const doc = parseDoc({
       version: 5,

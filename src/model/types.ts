@@ -304,6 +304,23 @@ export interface Habit {
   days: string[];
 }
 
+/** A record sliding out of its sleeve, or the wave of the song itself. */
+export type MusicLook = "record" | "waveform";
+/** A sound file from the computer. */
+export interface Song {
+  /** Also of its file: see services/music.ts. */
+  id: string;
+  name: string;
+  /** "" when the file doesn't tell. */
+  artist: string;
+  /** In seconds. */
+  length: number;
+  /** Id of the image that came with the file, "" for none. */
+  cover: string;
+  /** How loud each part of the song is, from 0 to 100: WAVE_PARTS of them. */
+  wave: number[];
+}
+
 /** A small picture beside each game, bigger pictures in a grid, or one game at a time. */
 export type GamesLook = "list" | "covers" | "spotlight";
 
@@ -395,6 +412,8 @@ export interface CardData {
     current: string;
     showTitle: boolean;
   };
+  /** songs: in the order they play, none twice. resume: a new tab goes on from where the music stopped, instead of from the first song. What is playing is not part of the layout: see services/music.ts. */
+  music: { look: MusicLook; songs: Song[]; resume: boolean };
   /** The games themselves are not part of the layout: see services/games.ts. showTitle: the line "Free games" at the top, not used by the "spotlight" look. */
   games: { look: GamesLook; showTitle: boolean };
   /** The episodes are not part of the layout: see services/airing.ts. showTitle: the line "Airing" at the top. countries and formats: those shown, in the order of AIRING_COUNTRIES and AIRING_FORMATS; none shows nothing. */

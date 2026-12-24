@@ -160,3 +160,71 @@
     transform: scale(1.14);
   }
 }
+/* A record turning, in the music player. Without "on" it stays as it is. */
+@utility turn {
+  animation: turn 4s linear infinite paused;
+  .on & {
+    animation-play-state: running;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* One of the small bars beside the buttons of the music player: its height goes up and down as if at random. Without "on" it stays as tall as it is. Each starts elsewhere and at its own pace, so that they never move together. */
+@utility sound-bar {
+  transform-origin: bottom;
+  animation: sound-bar 1.7s -0.45s ease-in-out infinite paused;
+  &:nth-child(2) {
+    animation-duration: 2.3s;
+    animation-delay: -1s;
+  }
+  &:nth-child(3) {
+    animation-duration: 1.9s;
+    animation-delay: -1.2s;
+  }
+  &:nth-child(4) {
+    animation-duration: 2.6s;
+    animation-delay: -1.95s;
+  }
+  .on & {
+    animation-play-state: running;
+    @media (prefers-reduced-motion: reduce) {
+      animation-play-state: paused;
+    }
+  }
+}
+@keyframes sound-bar {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  14% {
+    transform: scaleY(0.9);
+  }
+  28% {
+    transform: scaleY(0.5);
+  }
+  44% {
+    transform: scaleY(1);
+  }
+  60% {
+    transform: scaleY(0.25);
+  }
+  74% {
+    transform: scaleY(0.75);
+  }
+  88% {
+    transform: scaleY(0.45);
+  }
+}
+/* Still while a card or the panel is dragged, for the same reason as the effects: see effects.css. */
+body:has(.slot.dragging, .panel h2 button:active) {
+  :is(.turn, .sound-bar) {
+    animation-play-state: paused;
+  }
+}

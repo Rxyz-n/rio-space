@@ -11,6 +11,7 @@ import { Greeting } from "./greeting";
 import { Habits } from "./habits";
 import { LedBoard } from "./led-board";
 import { Marquee } from "./marquee";
+import { Music } from "./music";
 import { Note } from "./note";
 import { Pictures } from "./pictures";
 import { Progress } from "./progress";
@@ -49,6 +50,8 @@ export function CardContent({ card, onEdit }: Props) {
       return <Progress card={card} />;
     case "habits":
       return <Habits card={card} />;
+    case "music":
+      return <Music card={card} />;
     case "games":
       return <Games card={card} />;
     case "airing":

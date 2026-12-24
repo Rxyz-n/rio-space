@@ -57,6 +57,7 @@ import {
   MIN_EFFECT_SPEED,
   MIN_PX,
   MIN_SCALE,
+  MUSIC_LOOKS,
   OVERFLOWS,
   PATTERNS,
   PICTURES_EVERY,
@@ -68,6 +69,7 @@ import {
 } from "./constants";
 import { MAX_MINUTES, MAX_ROUNDS } from "./focus";
 import { settle } from "./lock";
+import { FLAT_WAVE, WAVE_PARTS } from "./music";
 import { MAX_COUNT } from "./progress";
 import { STICKER_NAMES } from "./stickers";
 import { isDay } from "./todo";
@@ -95,6 +97,7 @@ import type {
   Rect,
   Shadow,
   Site,
+  Song,
   Stop,
   Style,
   Task,
@@ -416,6 +419,27 @@ const cleanHabits = (raw: unknown): Habit[] =>
     };
   });
 
+function cleanSongs(raw: unknown): Song[] {
+  const songs = new Map<string, Song>();
+  for (const item of Array.isArray(raw) ? raw : []) {
+    const { id, name, artist, length, cover, wave } = obj(item);
+    // Without its id, there is no way back to the file.
+    if (!isId(id) || songs.has(id)) continue;
+    songs.set(id, {
+      id,
+      name: typeof name === "string" && name.trim() ? name : "Song",
+      artist: typeof artist === "string" ? artist : "",
+      length: num(length, 1, 1, Number.MAX_SAFE_INTEGER),
+      cover: isId(cover) ? cover : "",
+      wave:
+        Array.isArray(wave) && wave.length === WAVE_PARTS
+          ? wave.map((n) => int(n, 0, 0, 100))
+          : FLAT_WAVE,
+    });
+  }
+  return [...songs.values()];
+}
+
 function cleanPhrases(
   raw: unknown,
   fallback: MarqueePhrase[],
@@ -502,6 +526,7 @@ const CHOICES: {
   todo: { filter: TODO_FILTERS },
   progress: { look: PROGRESS_LOOKS },
   habits: { look: HABITS_LOOKS },
+  music: { look: MUSIC_LOOKS },
   games: { look: GAMES_LOOKS },
   airing: { look: AIRING_LOOKS, fans: AIRING_FANS },
   focus: { look: FOCUS_LOOKS },
@@ -547,6 +572,7 @@ function cleanData(raw: unknown, type: CardType): object {
   if (type === "todo") return { ...data, tasks: cleanTasks(src.tasks) };
   if (type === "progress") return { ...data, items: cleanItems(src.items) };
   if (type === "habits") return { ...data, habits: cleanHabits(src.habits) };
+  if (type === "music") return { ...data, songs: cleanSongs(src.songs) };
   if (type === "focus") {
     const { work, rest, longRest, rounds } = DEFAULT_DATA.focus;
     return {
@@ -683,11 +709,15 @@ export const shownImageIds = (fills: Fill[]): string[] =>
     f.type === "image" && f.visible && f.image ? [f.image] : [],
   );
 
-/** Ids of every image in use. */
+/** Ids of every image and sound file in use. */
 export const imageIds = (doc: Doc): string[] => [
   ...lookImageIds(doc),
   ...doc.cards.flatMap((c) =>
-    c.type === "pictures" ? c.data.images.map((p) => p.image) : [],
+    c.type === "pictures"
+      ? c.data.images.map((p) => p.image)
+      : c.type === "music"
+        ? c.data.songs.flatMap((s) => (s.cover ? [s.id, s.cover] : [s.id]))
+        : [],
   ),
 ];
 

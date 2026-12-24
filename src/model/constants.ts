@@ -38,6 +38,7 @@ import type {
   MarqueeDirection,
   MarqueePhrase,
   MarqueeSlant,
+  MusicLook,
   Overflow,
   Palette,
   PatternKind,
@@ -82,6 +83,7 @@ export const WIDGET_NAMES: Record<Exclude<CardType, "empty">, string> = {
   todo: "To-do",
   progress: "Progress",
   habits: "Habits",
+  music: "Music",
   games: "Free games",
   airing: "Airing",
   focus: "Focus timer",
@@ -256,6 +258,11 @@ export const HABITS_LOOKS: Record<HabitsLook, string> = {
   grid: "Grid",
 };
 
+export const MUSIC_LOOKS: Record<MusicLook, string> = {
+  record: "Record",
+  waveform: "Waveform",
+};
+
 export const AIRING_LOOKS: Record<AiringLook, string> = {
   covers: "Covers",
   week: "Week",
@@ -422,6 +429,7 @@ export const DEFAULT_DATA: CardData = {
   todo: { tasks: [], filter: "all", showTitle: true },
   progress: { look: "episodes", items: [], current: "", showTitle: true },
   habits: { look: "chain", habits: [], current: "", showTitle: true },
+  music: { look: "record", songs: [], resume: true },
   games: { look: "list", showTitle: true },
   airing: {
     look: "covers",
@@ -486,6 +494,7 @@ export const DEFAULT_SIZE: Record<CardType, Pick<Rect, "w" | "h">> = {
   todo: { w: 240, h: 252 },
   progress: { w: 240, h: 252 },
   habits: { w: 240, h: 252 },
+  music: { w: 366, h: 252 },
   games: { w: 240, h: 252 },
   airing: { w: 366, h: 252 },
   focus: { w: 240, h: 252 },
@@ -780,6 +789,7 @@ export const WIDGET_STYLE: Partial<Record<CardType, Partial<Style>>> = {
   todo: { text: placed("start"), gapX: 6, gapY: 8 },
   progress: { text: placed("start") },
   habits: { text: placed("start") },
+  music: { text: placed("center") },
   games: { text: placed("start") },
   airing: { text: placed("start") },
   weather: { text: placed("start") },

@@ -32,6 +32,7 @@ import type {
   Rect,
   Site,
   Size,
+  Song,
   Style,
 } from "@/model/types";
 import { resetRun } from "@/services/focus";
@@ -346,6 +347,14 @@ export const addPictures = (id: string, images: string[]) =>
             images: [...c.data.images, ...images.map(newPicture)],
           },
         }
+      : c,
+  );
+
+/** Adds songs to a card, after those it has by now: storing them takes a while. */
+export const addSongs = (id: string, songs: Song[]) =>
+  editCard(id, (c) =>
+    c.type === "music"
+      ? { ...c, data: { ...c.data, songs: [...c.data.songs, ...songs] } }
       : c,
   );
 

@@ -27,6 +27,7 @@ import { AiringFields } from "./airing-fields";
 import { CountdownFields } from "./countdown-fields";
 import { LedFields } from "./led-fields";
 import { MarqueeFields } from "./marquee-fields";
+import { MusicFields } from "./music-fields";
 import { PicturesFields } from "./pictures-fields";
 import { SearchIconField } from "./search-icon-field";
 import { ShortcutFields } from "./shortcut-fields";
@@ -146,6 +147,10 @@ export function ContentSection({ card, text }: Props) {
             onChange={(showTitle) => setData(card.id, { showTitle })}
           />
         </div>
+      )}
+      {card.type === "music" && (
+        // Keyed so a message about one card's files doesn't carry over to another card.
+        <MusicFields key={card.id} id={card.id} data={card.data} />
       )}
       {card.type === "games" && (
         <div class="grid gap-2">

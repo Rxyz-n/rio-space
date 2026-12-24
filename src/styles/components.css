@@ -189,3 +189,65 @@ hex-alpha-color-picker {
       0 1px 3px color-mix(in srgb, var(--color-shade) 40%, transparent);
   }
 }
+/* The bar to move in a song: --at is how much of it has played, in %. */
+@utility seek {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 12px;
+  margin: 0;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+  &::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(
+      90deg,
+      var(--card-accent) var(--at),
+      color-mix(in srgb, var(--card-accent) var(--soft), transparent) 0
+    );
+  }
+  &::-webkit-slider-thumb {
+    appearance: none;
+    width: 12px;
+    height: 12px;
+    margin-top: -4px;
+    border-radius: 50%;
+    background: var(--card-accent);
+  }
+}
+/* The same without a look of its own, over something that shows where the song is. */
+@utility seek-over {
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  /* Or a press near the ends would miss by half of it. */
+  &::-webkit-slider-thumb {
+    appearance: none;
+    width: 1px;
+  }
+}
+/* A record: grooves, and light on two sides of it. */
+@utility record {
+  background:
+    conic-gradient(
+      from 60deg,
+      transparent,
+      color-mix(in srgb, var(--page-card) var(--press), transparent) 30deg,
+      transparent 60deg 180deg,
+      color-mix(in srgb, var(--page-card) var(--press), transparent) 210deg,
+      transparent 240deg
+    ),
+    repeating-radial-gradient(
+      circle,
+      var(--card-accent) 0 4px,
+      color-mix(in srgb, var(--page-card) var(--hover), var(--card-accent)) 4px
+        5px
+    );
+}

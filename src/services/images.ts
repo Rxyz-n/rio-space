@@ -3,7 +3,7 @@ import type { Border, Four } from "@/model/types";
 import { newId } from "@/utils";
 import { roundFrame } from "@/utils/frame";
 
-// Images live in IndexedDB and the layout only keeps their ids, so typing one character in a note doesn't rewrite the images.
+// Images live in IndexedDB and the layout only keeps their ids, so typing one character in a note doesn't rewrite the images. Songs are kept with them, see music.ts: what nothing uses is cleaned up the same way.
 
 const STORE = "images";
 /** Longest side, enough for a 4K screen. */
@@ -95,13 +95,23 @@ export async function loadImage(id: string) {
   if (urls.has(id)) return;
   try {
     const frame = FRAMES[`../assets/border-images/${id}.svg`];
-    const blob = frame
-      ? await (await fetch(frame)).blob()
-      : await run<Blob | undefined>("readonly", (s) => s.get(id));
+    const blob = frame ? await (await fetch(frame)).blob() : await readFile(id);
     if (blob) await keep(id, blob);
   } catch (err) {
     console.error("Couldn't read the image", err);
   }
+}
+
+/** A stored file, or undefined if it is gone. */
+export const readFile = (id: string) =>
+  run<Blob | undefined>("readonly", (s) => s.get(id));
+
+/** Stores a file and returns its id. */
+export async function storeFile(blob: Blob): Promise<string> {
+  const id = newId();
+  await sharing;
+  await run("readwrite", (s) => s.put(blob, id));
+  return id;
 }
 
 /** Loads images before the page renders, so the background doesn't appear late. */
@@ -232,9 +242,7 @@ export async function addImage(
     throw new Error("Couldn't read this image file.");
   });
   if (!blob) throw new Error("Moving images can be up to 20 MB.");
-  const id = newId();
-  await sharing;
-  await run("readwrite", (s) => s.put(blob, id)).catch((err) => {
+  const id = await storeFile(blob).catch((err) => {
     console.error(err);
     throw new Error("Couldn't save the image. The disk may be full.");
   });
