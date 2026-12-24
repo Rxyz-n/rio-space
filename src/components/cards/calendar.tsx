@@ -331,6 +331,9 @@ function Item({ item, today, dated }: ItemProps) {
           type="button"
           class={clsx(
             tile,
+            late
+              ? "hover:bg-(--alert)/(--hover) active:bg-(--alert)/(--press)"
+              : "hover:bg-(--card-accent)/(--hover) active:bg-(--card-accent)/(--press)",
             "group cursor-pointer [font-size:inherit] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-current",
           )}
           title="Mark as done"

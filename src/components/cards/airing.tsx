@@ -162,8 +162,11 @@ const Covers = ({ episodes }: LookProps) => (
 const DAY_BUTTON =
   "min-w-0 cursor-pointer rounded-[6px] border-0 p-0 text-[0.8em] leading-[2em] focus-visible:outline-2 focus-visible:outline-current";
 /** The day shown. Apart from OTHER_DAY, as clsx doesn't settle two classes setting the same property. */
-const TODAY = "bg-current/(--soft) font-bold text-inherit";
-const OTHER_DAY = clsx("bg-transparent hover:bg-current/(--soft)", SECONDARY);
+const TODAY = "bg-current/(--hover) font-bold text-inherit";
+const OTHER_DAY = clsx(
+  "bg-transparent hover:bg-current/(--soft) active:bg-current/(--hover)",
+  SECONDARY,
+);
 
 /** The next 7 days, today first: a day at a time with buttons for the days, its episodes on a line through the day, or on wide cards all of them in columns of posters. */
 function Week({ episodes, now }: TimedProps) {

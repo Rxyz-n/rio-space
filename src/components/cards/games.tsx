@@ -123,7 +123,7 @@ const List = ({ games }: LookProps) => (
           )}
         >
           <Picture image={game.image} loading="lazy" />
-          <span class="absolute inset-0 bg-linear-to-r from-(--page-card)/90 from-45% to-(--page-card)/25 [@container(width<12em)]:to-(--page-card)/80" />
+          <span class="absolute inset-0 bg-linear-to-r from-(--page-card)/90 from-45% to-(--page-card)/(--hover) [@container(width<12em)]:to-(--page-card)/80" />
           <span class="relative min-w-0 flex-1 text-start [@container(width<12em)]:w-full [@container(width<12em)]:flex-none">
             <Title
               game={game}
