@@ -7,6 +7,8 @@ export interface Scene {
   sky: [string, string, string];
   /** Far, near. */
   hills: [string, string];
+  /** For dark text. */
+  pale: Pick<Scene, "sky" | "hills">;
   /** The sun or the moon. */
   orb: string;
   /** Half behind the hills. */
@@ -17,23 +19,39 @@ export interface Scene {
 export const DAWN: Scene = {
   sky: ["#2f3f7d", "#85507f", "#a2554f"],
   hills: ["#6b3f63", "#3d2a4c"],
+  pale: {
+    sky: ["#ced8f4", "#f7d8d6", "#ffe6c6"],
+    hills: ["#d9c8d6", "#c8b6ca"],
+  },
   orb: "#ffd9a0",
   low: true,
 };
 export const DAY: Scene = {
   sky: ["#0d4c80", "#125f94", "#176c99"],
   hills: ["#2f6b3c", "#1d4a2c"],
+  pale: {
+    sky: ["#aed6f3", "#c3e2f7", "#d7edf9"],
+    hills: ["#bfe0b8", "#aad2a9"],
+  },
   orb: "#ffc94d",
 };
 export const DUSK: Scene = {
   sky: ["#2b2f6e", "#8f3a63", "#ad4b2c"],
   hills: ["#63304f", "#371f3d"],
+  pale: {
+    sky: ["#cdc9ee", "#f4cacd", "#ffd9b8"],
+    hills: ["#d0bad3", "#bda9c6"],
+  },
   orb: "#ffb86b",
   low: true,
 };
 export const NIGHT: Scene = {
   sky: ["#0a0f2a", "#161f4a", "#2a3468"],
   hills: ["#1a2347", "#0f1530"],
+  pale: {
+    sky: ["#c3c8ee", "#d0d3f3", "#dedef7"],
+    hills: ["#c3c2e4", "#b5b3db"],
+  },
   orb: "#e9e4d4",
   night: true,
 };
@@ -119,11 +137,15 @@ interface Props {
   hour: number;
   /** Alignment of the text: the sun or moon goes on the other side. */
   align: Align;
+  /** For dark text. */
+  light: boolean;
 }
 
 /** A landscape that fills the whole card, padding included. */
-export function SkyScene({ hour, align }: Props) {
-  const { sky, hills, orb, low, night } = sceneAt(hour);
+export function SkyScene({ hour, align, light }: Props) {
+  const scene = sceneAt(hour);
+  const { orb, low, night } = scene;
+  const { sky, hills } = light ? scene.pale : scene;
   return (
     <div
       class={clsx("pointer-events-none", WHOLE_CARD)}

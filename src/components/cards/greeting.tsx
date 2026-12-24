@@ -1,6 +1,6 @@
 import { useNow } from "@/hooks/use-now";
 import type { CardData, Style } from "@/model/types";
-import { clsx } from "@/utils";
+import { clsx, isDark } from "@/utils";
 import { SkyScene } from "./sky-scene";
 import { TRIM } from "./styles";
 
@@ -27,7 +27,9 @@ export function Greeting({ data, text }: Props) {
     withName("Good afternoon").length * (text.weight < 600 ? 0.6 : 0.7);
   return (
     <>
-      {scene && <SkyScene hour={hour} align={text.align} />}
+      {scene && (
+        <SkyScene hour={hour} align={text.align} light={isDark(text.color)} />
+      )}
       <div
         class={clsx(
           "text-[length:calc(max(16px,min(100cqw/var(--w),62cqh))*var(--ts))] leading-[calc(1.2*var(--lh))] [overflow-wrap:anywhere]",

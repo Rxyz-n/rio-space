@@ -44,26 +44,13 @@ const SCENERIES: Record<Moment["sky"], Scenery> = {
   },
 };
 
-const PALE_DAY: Scenery = {
-  sky: ["#aed6f3", "#c3e2f7", "#d7edf9"],
-  hills: ["#bfe0b8", "#aad2a9"],
-};
 /** For dark text. The clouds are those above. */
 const PALE: Record<Moment["sky"] | "night", Scenery> = {
-  clear: PALE_DAY,
-  partly: PALE_DAY,
-  sunrise: {
-    sky: ["#ced8f4", "#f7d8d6", "#ffe6c6"],
-    hills: ["#d9c8d6", "#c8b6ca"],
-  },
-  sunset: {
-    sky: ["#cdc9ee", "#f4cacd", "#ffd9b8"],
-    hills: ["#d0bad3", "#bda9c6"],
-  },
-  night: {
-    sky: ["#c3c8ee", "#d0d3f3", "#dedef7"],
-    hills: ["#c3c2e4", "#b5b3db"],
-  },
+  clear: DAY.pale,
+  partly: DAY.pale,
+  sunrise: DAWN.pale,
+  sunset: DUSK.pale,
+  night: NIGHT.pale,
   cloudy: {
     sky: ["#cad9e6", "#d6e2ed", "#e2ebf2"],
     hills: ["#c2d8ca", "#b1cbbc"],
