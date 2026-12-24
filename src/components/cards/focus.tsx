@@ -6,22 +6,24 @@ import { LED_FONT } from "@/model/constants";
 import { columnsOf, isFocus, leftText, nameOf, roundOf } from "@/model/focus";
 import type { CardOf } from "@/model/types";
 import { clamp, clsx, timeText } from "@/utils";
-import { BUTTON, CardIconButton } from "./message";
+import { CardIconButton } from "./message";
 import { LED_TRIM, ONE_LINE, SECONDARY, TRIM, WHOLE_CARD } from "./styles";
 
-const ICON_BUTTON = clsx(
-  BUTTON,
-  "flex-none place-items-center p-0 [&>svg]:size-[1.07em]",
-);
+/** In the color of the step: see Focus. */
+const ICON_BUTTON =
+  "flex-none cursor-pointer place-items-center rounded-[0.5em] border-0 bg-(--step)/(--soft) p-0 hover:bg-(--step)/(--hover) active:bg-(--step)/(--press) focus-visible:outline-2 focus-visible:outline-current [&>svg]:size-[1.07em]";
 const SQUARE = "size-[max(24px,2.1em)]";
 /** The row of buttons, for cards with room for it; the others have a small button at the top. */
 const ROOMY =
   "[@container(width<11em)]:hidden [@container(height<10em)]:hidden";
 const TIGHT =
   "[@container(width>=11em)_and_(height>=10em)]:hidden [@container(height<5.4em)_and_(width<5.5em)]:hidden";
-/** As large as it fits. The shortest cards have everything on one line. */
+/** As large as it fits, with room for what is above and below. The shortest cards have everything on one line; --side is the room for the rest of it. */
 const LARGE =
-  "[@container(height<5.4em)]:flex-1 text-[length:calc(min(100cqw/var(--w),44cqh)*var(--ts))] [@container(height<5.4em)]:text-[length:calc(min((100cqw-2.7em)/var(--w),85cqh)*var(--ts))] [@container(height<5.4em)_and_(width<5.5em)]:text-[length:calc(min(100cqw/var(--w),85cqh)*var(--ts))]";
+  "text-[length:min(100cqw/var(--w)*var(--ts),50cqh*var(--ts),100cqh-5.8em-3*var(--gy,0px))] [@container(width<11em)]:text-[length:calc(min(100cqw/var(--w),44cqh)*var(--ts))] [@container(height<10em)]:text-[length:calc(min(100cqw/var(--w),44cqh)*var(--ts))] [@container(height<5.4em)]:text-[length:calc(min((100cqw-var(--side,2.7em))/var(--w),85cqh)*var(--ts))] [@container(height<5.4em)_and_(width<5.5em)]:text-[length:calc(min(100cqw/var(--w),85cqh)*var(--ts))]";
+/** Leaves room for the bar on the shortest cards, if they are wide. */
+const BESIDE_BAR =
+  "[@container(height<5.4em)_and_(width<15em)]:flex-1 [@container(height<5.4em)_and_(width>=15em)]:[--side:8.7em]";
 
 interface Props {
   card: CardOf<"focus">;
@@ -44,8 +46,14 @@ export function Focus({ card }: Props) {
       class={clsx(
         "leading-none whitespace-nowrap tabular-nums",
         look === "minutes"
-          ? "text-[1.75em] font-semibold [@container(width<11em)]:text-[length:min(1.4em,100cqw/var(--w))] [@container(height<10em)]:text-[length:min(1.4em,100cqw/var(--w))]"
-          : clsx(LARGE, !together && "my-auto"),
+          ? "text-[1.75em] font-semibold [@container(width>=18em)_and_(height>=10em)]:text-[2.5em] [@container(width<11em)]:text-[length:min(1.4em,100cqw/var(--w))] [@container(height<10em)]:text-[length:min(1.4em,100cqw/var(--w))]"
+          : clsx(
+              LARGE,
+              look === "digits"
+                ? BESIDE_BAR
+                : "[@container(height<5.4em)]:flex-1",
+              !together && "my-auto",
+            ),
         trim && TRIM,
         trim && font === LED_FONT && LED_TRIM,
       )}
@@ -79,7 +87,13 @@ export function Focus({ card }: Props) {
   );
   return (
     // A container of its own, so that sizes in em follow the card's text size.
-    <div class="flex size-full flex-col [justify-content:safe_var(--ay)] text-[length:calc(15px*var(--ts))] leading-[calc(1.35*var(--lh))] [container-type:size]">
+    <div
+      class="flex size-full flex-col [justify-content:safe_var(--ay)] text-[length:calc(15px*var(--ts))] leading-[calc(1.35*var(--lh))] [container-type:size]"
+      // Breaks have a color of their own.
+      style={{
+        "--step": isFocus(step) ? "var(--card-accent)" : "var(--positive)",
+      }}
+    >
       {look === "water" && <Water level={done} still={!running} />}
       <div
         class={clsx(
@@ -100,23 +114,23 @@ export function Focus({ card }: Props) {
         >
           <span
             class={clsx(
-              "min-w-0 flex-1 text-start font-semibold [@container(width<5em)]:sr-only [@container(height<5.4em)]:sr-only",
+              "flex-none text-(--step) [@container(width<5em)]:hidden [@container(height<5.4em)]:hidden [&>svg]:size-[1.2em]",
+              // Taller than the trimmed name, but the line stays as tall as the name.
+              trim && "-my-[0.25em]",
+            )}
+          >
+            <Icon name={isFocus(step) ? "target" : "cup"} />
+          </span>
+          <span
+            class={clsx(
+              "min-w-0 text-start font-semibold [@container(width<5em)]:sr-only [@container(height<5.4em)]:sr-only",
               ONE_LINE,
               trim && TRIM,
             )}
           >
             {nameOf(step, data.rounds)}
           </span>
-          <span
-            class={clsx(
-              "whitespace-nowrap tabular-nums",
-              dim,
-              ROOMY,
-              trim && TRIM,
-            )}
-          >
-            {roundOf(step)} of {data.rounds}
-          </span>
+          <Rounds step={step} rounds={data.rounds} done={done} />
           <Toggle mini running={running} onClick={timer.toggle} />
         </div>
         {look === "minutes" ? (
@@ -133,11 +147,11 @@ export function Focus({ card }: Props) {
             {time}
             {look === "digits" && (
               <div
-                class="h-[4px] flex-none overflow-hidden rounded-full bg-current/(--soft) [@container(height<5.4em)]:hidden"
+                class="h-[min(12px,10cqh)] flex-none overflow-hidden rounded-full bg-(--step)/(--soft) [@container(height<5.4em)]:h-[min(12px,40cqh)] [@container(height<5.4em)]:flex-1 [@container(height<5.4em)_and_(width<15em)]:hidden"
                 aria-hidden="true"
               >
                 <div
-                  class="card-accent h-full rounded-[inherit] bg-current"
+                  class="h-full rounded-[inherit] bg-(--step)"
                   style={{ width: `${done * 100}%` }}
                 />
               </div>
@@ -170,6 +184,44 @@ export function Focus({ card }: Props) {
   );
 }
 
+interface RoundsProps {
+  step: number;
+  rounds: number;
+  /** How much of the step is over, from 0 to 1. */
+  done: number;
+}
+
+/** A dot for each round of focus, the current one longer and filling up. They get narrower where there is little room. */
+const Rounds = ({ step, rounds, done }: RoundsProps) => {
+  const label = `Round ${roundOf(step)} of ${rounds}`;
+  return (
+    <span
+      class={clsx("ml-auto flex min-w-0 shrink-1000 gap-[min(0.3em,1.5cqw)]", ROOMY)}
+      role="img"
+      aria-label={label}
+      title={label}
+    >
+      {Array.from({ length: rounds }, (_, i) => {
+        const current = i * 2 === step;
+        return (
+          <span
+            key={i}
+            class={clsx(
+              "h-[0.6em] min-w-0 overflow-hidden rounded-full bg-(--card-accent)/(--soft)",
+              current ? "w-[1.5em]" : "w-[0.6em]",
+            )}
+          >
+            <span
+              class="block h-full bg-(--card-accent)"
+              style={{ width: `${(current ? done : +(i * 2 < step)) * 100}%` }}
+            />
+          </span>
+        );
+      })}
+    </span>
+  );
+};
+
 interface ToggleProps {
   running: boolean;
   /** The one at the top of small cards, with only the icon. */
@@ -186,7 +238,11 @@ const Toggle = ({ running, mini, onClick, children }: ToggleProps) => {
       class={clsx(
         ICON_BUTTON,
         mini
-          ? clsx("grid [@container(height<5.4em)]:order-last", SQUARE, TIGHT)
+          ? clsx(
+              "ml-auto grid [@container(height<5.4em)]:order-last",
+              SQUARE,
+              TIGHT,
+            )
           : clsx(
               "flex h-[max(24px,2.1em)] min-w-[max(24px,2.1em)] items-center justify-center gap-[0.45em] px-[0.5em] font-semibold [@container(width>=15.5em)]:px-[0.85em]",
               ROOMY,
@@ -225,10 +281,10 @@ function Blocks({ length, spent, together }: BlocksProps) {
       {Array.from({ length: minutes }, (_, i) => (
         <span
           key={i}
-          class="overflow-hidden rounded-[min(4px,1.6cqh)] bg-current/(--soft)"
+          class="overflow-hidden rounded-[min(4px,1.6cqh)] bg-(--step)/(--soft)"
         >
           <span
-            class="card-accent block h-full bg-current"
+            class="block h-full bg-(--step)"
             style={{ width: `${clamp(spent / 60_000 - i, 0, 1) * 100}%` }}
           />
         </span>
@@ -247,7 +303,7 @@ interface WaterProps {
 /** Fills the whole card, padding included, from the bottom up. */
 const Water = ({ level, still }: WaterProps) => (
   <div
-    class={clsx("card-accent pointer-events-none", WHOLE_CARD)}
+    class={clsx("pointer-events-none text-(--step)", WHOLE_CARD)}
     aria-hidden="true"
   >
     <div
