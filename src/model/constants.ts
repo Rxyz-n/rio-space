@@ -775,6 +775,8 @@ export const WIDGET_STYLE: Partial<Record<CardType, Partial<Style>>> = {
   focus: { text: placed("center") },
   "cpu-ram": { text: placed("center") },
   battery: { text: placed("center") },
+  // Up to the edges of the card.
+  pictures: { padding: [0, 0, 0, 0] },
   "led-board": { padding: [10, 10, 10, 10] },
   // A pill, like the browser's own search bar.
   search: {

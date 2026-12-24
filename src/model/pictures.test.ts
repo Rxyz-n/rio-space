@@ -270,7 +270,7 @@ it("openLength: the open strip and the others fill the accordion", () => {
 });
 
 it("gapBetween: the card's gap, but never more than half of the room", () => {
-  expect(gapBetween(null, 4, 400)).toBe(5);
+  expect(gapBetween(null, 4, 400)).toBe(4);
   expect(gapBetween(0, 4, 400)).toBe(0);
   expect(gapBetween(20, 4, 400)).toBe(20);
   expect(gapBetween(1000, 4, 400)).toBe(50);

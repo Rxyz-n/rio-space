@@ -156,18 +156,14 @@ export function mosaicOf(count: number, { w, h }: Size): Mosaic {
   return best;
 }
 
-/** Space between two tiles or two strips while the card's gap is automatic, px. */
-const GAP = 5;
+/** Space between two pictures while the card's gap is automatic, px. */
+const GAP = 4;
 
 type Gaps = Pick<Style, "gapX" | "gapY">;
 
-/** Space between `count` pictures that share this length, px: `gap`, or `usual` while it is automatic. The pictures keep at least half of the length. */
-export const gapBetween = (
-  gap: number | null,
-  count: number,
-  length: number,
-  usual = GAP,
-) => Math.min(gap ?? usual, length / (2 * count));
+/** Space between `count` pictures that share this length, px: `gap`, or GAP while it is automatic. The pictures keep at least half of the length. */
+export const gapBetween = (gap: number | null, count: number, length: number) =>
+  Math.min(gap ?? GAP, length / (2 * count));
 
 /** In px. */
 export interface Box extends Size {
@@ -225,9 +221,6 @@ export function ontoTile(
 
 export type Point = [x: number, y: number];
 
-/** Space between two panels while the card's gap is automatic, px. */
-const PANEL_GAP = 6;
-
 /** Cuts a card of this size, in px, into slanted panels like a page of manga: side by side on a wide card, stacked on a tall one, otherwise one over two. Never more than `count`. */
 export function panelsOf(
   count: number,
@@ -262,7 +255,7 @@ function strips(
   gap: number | null,
   fan = false,
 ): Point[][] {
-  const half = gapBetween(gap, panels, w, PANEL_GAP) / 2;
+  const half = gapBetween(gap, panels, w) / 2;
   const lean = Math.min(w * (panels === 2 ? 0.2 : 0.14), h * 0.3) / 2;
   const cuts = Array.from({ length: panels - 1 }, (_, i) => {
     const middle = (w * (i + 1)) / panels;
@@ -288,8 +281,8 @@ function page(
   gapX: number | null,
   gapY: number | null,
 ): Point[][] {
-  const halfX = gapBetween(gapX, 2, w, PANEL_GAP) / 2;
-  const halfY = gapBetween(gapY, 2, h, PANEL_GAP) / 2;
+  const halfX = gapBetween(gapX, 2, w) / 2;
+  const halfY = gapBetween(gapY, 2, h) / 2;
   const across = (x: number) => h * (0.6 - (0.13 * x) / w);
   const down = (y: number) => w * (0.62 - (0.18 * y) / h);
   const x = down(across(w / 2));

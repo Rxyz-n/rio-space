@@ -32,15 +32,13 @@ import { addPictures, setData } from "@/store/actions";
 import { clsx } from "@/utils";
 import { fillCss } from "@/utils/style";
 import { ACTION, CardIconButton, Message } from "./message";
-import { WHOLE_CARD } from "./styles";
+import { SECONDARY } from "./styles";
 
-/** In the page's colors, solid enough to read over any picture. */
+/** For a text over a picture: in the page's colors, solid enough to read over any of them. */
 const PLATE =
-  "h-7 rounded-lg bg-(--page-card)/80 font-ui text-xs text-(--page-text)";
-const PLATE_BUTTON =
-  "cursor-pointer border-0 p-0 hover:bg-(--page-card)/90 active:bg-(--page-card) focus-visible:outline-2 focus-visible:outline-(--page-text)";
+  "bg-(--page-card)/90 font-ui text-xs font-semibold text-(--page-text)";
 const TILE =
-  "relative block cursor-pointer overflow-hidden rounded-[var(--r)] border-0 bg-current/(--soft) p-0 active:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-current";
+  "relative block cursor-pointer overflow-hidden rounded-[var(--r)] border-0 bg-current/(--soft) p-0 active:opacity-70 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--page-text)";
 const ZOOM =
   "[&_[data-picture]]:transition-[scale] [&_[data-picture]]:duration-250 [&_[data-picture]]:ease-out hover:[&_[data-picture]]:scale-105 motion-reduce:[&_[data-picture]]:transition-none";
 
@@ -58,31 +56,14 @@ export function Pictures({ card }: Props) {
 
   if (!images.length)
     return (
-      <Message
-        icon="image"
-        title={busy || !status ? "No pictures yet" : status}
-        text="Photos or GIFs from your computer."
-        keepButton
-      >
-        {/* biome-ignore lint/a11y/noLabelWithoutControl: FileInput is its control */}
-        <label
-          class={clsx(
-            ACTION,
-            "has-focus-visible:outline-2 has-focus-visible:outline-current",
-          )}
-        >
-          {busy ? status : "Add pictures"}
-          <FileInput
-            accept="image/*"
-            multiple
-            disabled={busy}
-            onPick={async (files) => {
-              const ids = await add(files);
-              if (ids.length) addPictures(card.id, ids);
-            }}
-          />
-        </label>
-      </Message>
+      <Empty
+        busy={busy}
+        status={status}
+        onPick={async (files) => {
+          const ids = await add(files);
+          if (ids.length) addPictures(card.id, ids);
+        }}
+      />
     );
   if (!shown.length)
     return (
@@ -105,8 +86,18 @@ export function Pictures({ card }: Props) {
         </button>
       </Message>
     );
+  const tileRadius = tileRadiusOf(card.style);
   return (
-    <>
+    <div
+      class="relative size-full overflow-clip"
+      style={{
+        "--r": `${tileRadius}px`,
+        // Follows the card's corners, whatever its padding.
+        borderRadius: card.style.radius
+          .map((r) => `${Math.max(tileRadius, r - paddingOf(card.style))}px`)
+          .join(" "),
+      }}
+    >
       {look === "full" ? (
         <Full pictures={shown} edited={edited} step={step} seed={seed} />
       ) : (
@@ -117,7 +108,6 @@ export function Pictures({ card }: Props) {
           pictures={picturesAt(shown, step, seed)}
           edited={edited}
           style={card.style}
-          radius={Math.min(8, Math.max(...card.style.radius) / 2)}
         />
       )}
       {status && !busy && (
@@ -126,8 +116,7 @@ export function Pictures({ card }: Props) {
           type="button"
           class={clsx(
             PLATE,
-            PLATE_BUTTON,
-            "absolute top-0 left-0 flex max-w-full items-center gap-2 px-2",
+            "absolute top-2 left-2 flex h-7 max-w-[calc(100%-16px)] cursor-pointer items-center gap-2 rounded-lg border-0 px-2 hover:bg-(--page-card) focus-visible:outline-2 focus-visible:outline-(--page-text)",
           )}
           title={status}
           onClick={clear}
@@ -140,9 +129,77 @@ export function Pictures({ card }: Props) {
           </span>
         </button>
       )}
-    </>
+    </div>
   );
 }
+
+/** Its thinnest side. */
+const paddingOf = (style: Style) => Math.min(...style.padding);
+
+/** Radius of the corners of each picture, px: almost none when they reach the edges of the card, more as its padding grows. */
+const tileRadiusOf = (style: Style) =>
+  Math.min(
+    Math.max(3, Math.min(8, paddingOf(style))),
+    Math.max(...style.radius) / 2,
+  );
+
+interface EmptyProps {
+  busy: boolean;
+  /** What to say about the files being added, or about those that couldn't be. */
+  status: string;
+  onPick: (files: File[]) => void;
+}
+
+/** An album waiting for its pictures. The large place adds them; on a small card it is the only one. */
+const Empty = ({ busy, status, onPick }: EmptyProps) => (
+  <div class="grid size-full grid-cols-3 grid-rows-3 gap-x-[var(--gx,4px)] gap-y-[var(--gy,4px)] overflow-clip [@container(width<260px)_or_(height<180px)]:grid-rows-2 [@container(width<150px)_or_(height<70px)]:grid-cols-1">
+    {/* biome-ignore lint/a11y/noLabelWithoutControl: FileInput is its control */}
+    <label
+      class="col-span-2 row-span-2 flex min-w-0 cursor-pointer flex-col items-center justify-center gap-1 overflow-clip rounded-[3px] bg-(--card-accent)/(--soft) p-1 text-center hover:bg-(--card-accent)/(--hover) active:bg-(--card-accent)/(--press) has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-current [@container(width<150px)_or_(height<70px)]:col-span-1"
+      title={status || "Add pictures"}
+    >
+      <span class="mb-1 grid size-9 flex-none place-items-center rounded-full bg-(--card-accent) text-(--page-text) [@container(width<150px)]:mb-0 [@container(width>=150px)_and_(height<110px)]:hidden [@container(height<50px)]:size-6">
+        <Icon name="plus" />
+      </span>
+      <span
+        class="max-w-full truncate text-[length:calc(15px*var(--ts))] font-semibold [@container(width<150px)]:sr-only"
+        role="status"
+      >
+        {busy ? status : "Add pictures"}
+      </span>
+      {!busy && (
+        <span
+          class={clsx(
+            "line-clamp-2 max-w-full text-[length:calc(12px*var(--ts))] [@container(width<150px)]:sr-only",
+            SECONDARY,
+            // An error shows on small cards too.
+            !status &&
+              "[@container(width<260px)]:hidden [@container(height<140px)]:hidden",
+          )}
+          role="status"
+        >
+          {status || "Photos or GIFs"}
+        </span>
+      )}
+      <FileInput accept="image/*" multiple disabled={busy} onPick={onPick} />
+    </label>
+    {[0, 1, 2, 3, 4].map((i) => (
+      <svg
+        key={i}
+        class={clsx(
+          "size-full min-h-0 min-w-0 rounded-[3px] bg-(--card-accent)/(--faint) fill-(--card-accent)/(--soft) [@container(width<150px)_or_(height<70px)]:hidden",
+          i > 1 && "[@container(width<260px)_or_(height<180px)]:hidden",
+        )}
+        viewBox="0 0 100 70"
+        preserveAspectRatio="xMidYMax slice"
+        aria-hidden="true"
+      >
+        <circle cx="70" cy="22" r="8" />
+        <path d="M0 70 32 28 56 56 70 42 98 70Z" />
+      </svg>
+    ))}
+  </div>
+);
 
 interface FullProps {
   pictures: ImageFill[];
@@ -152,14 +209,14 @@ interface FullProps {
   seed: string;
 }
 
-/** One picture over the whole card, its padding included. */
+/** One picture at a time. */
 function Full({ pictures, edited, step, seed }: FullProps) {
   /** `turn`: the arrow presses, forward minus back. `side`: where the last one brings its picture from. */
   const [{ turn, side }, setTurn] = useState({ turn: 0, side: 0 });
   const go = (by: number) => setTurn({ turn: turn + by, side: by });
   const at = step + turn;
   return (
-    <div class={clsx("group [container-type:size]", WHOLE_CARD)}>
+    <div class="group absolute inset-0">
       <Changing
         picture={
           pictures.find((p) => p.image === edited) ??
@@ -167,35 +224,77 @@ function Full({ pictures, edited, step, seed }: FullProps) {
         }
         side={side}
       />
-      {pictures.length > 1 && (
-        <div class="absolute right-3 bottom-3 flex gap-1 opacity-0 transition-opacity duration-150 ease-out group-hover:opacity-100 has-focus-visible:opacity-100 motion-reduce:transition-none [@container(width<90px)]:hidden [@container(height<56px)]:hidden">
-          <span
-            class={clsx(
-              PLATE,
-              "grid place-items-center px-2 font-semibold tabular-nums [@container(width<220px)]:hidden",
-            )}
-          >
-            {placeOf(at, pictures.length) + 1} / {pictures.length}
-          </span>
-          <CardIconButton
-            icon="left"
-            label="Previous picture"
-            class={ARROW}
-            onClick={() => go(-1)}
-          />
-          <CardIconButton
-            icon="right"
-            label="Next picture"
-            class={ARROW}
-            onClick={() => go(1)}
-          />
-        </div>
-      )}
+      <Turn
+        at={placeOf(at, pictures.length)}
+        count={pictures.length}
+        onTurn={go}
+      />
     </div>
   );
 }
 
-const ARROW = clsx(PLATE, PLATE_BUTTON, "grid w-7 place-items-center");
+interface TurnProps {
+  /** Place of the picture that shows, from 0. */
+  at: number;
+  count: number;
+  /** 1 for the next picture, -1 for the one before. */
+  onTurn: (by: number) => void;
+}
+
+/** More of them don't fit beside each other on a small card: numbers instead. */
+const MAX_DOTS = 12;
+
+const TURN =
+  "opacity-0 transition-opacity duration-150 ease-out group-hover:opacity-100 group-has-focus-visible:opacity-100 motion-reduce:transition-none";
+const ARROW = clsx(
+  TURN,
+  "absolute top-1/2 grid size-8 -translate-y-1/2 cursor-pointer place-items-center rounded-full border-0 bg-(--page-card)/80 p-0 text-(--page-text) hover:bg-(--page-card)/90 active:bg-(--page-card) focus-visible:outline-2 focus-visible:outline-(--page-text) [@container(width<90px)]:hidden [@container(height<56px)]:hidden",
+);
+
+/** An arrow on each side and which picture it is, under the pointer or with the keyboard. In a `group`. */
+function Turn({ at, count, onTurn }: TurnProps) {
+  if (count < 2) return null;
+  const dots = count <= MAX_DOTS;
+  return (
+    <>
+      <CardIconButton
+        icon="left"
+        label="Previous picture"
+        class={clsx(ARROW, "left-2.5")}
+        onClick={() => onTurn(-1)}
+      />
+      <CardIconButton
+        icon="right"
+        label="Next picture"
+        class={clsx(ARROW, "right-2.5")}
+        onClick={() => onTurn(1)}
+      />
+      <span
+        class={clsx(
+          TURN,
+          "pointer-events-none absolute bottom-2.5 left-1/2 flex h-5 -translate-x-1/2 items-center gap-[5px] rounded-full px-[9px] tabular-nums [@container(width<160px)]:hidden [@container(height<92px)]:hidden",
+          dots ? "bg-(--page-card)/80" : PLATE,
+        )}
+        role="img"
+        aria-label={`Picture ${at + 1} of ${count}`}
+      >
+        {dots
+          ? Array.from({ length: count }, (_, i) => (
+              <span
+                key={i}
+                class={clsx(
+                  "h-1.5 rounded-full transition-[width] duration-150 ease-out motion-reduce:transition-none",
+                  i === at
+                    ? "w-[18px] bg-(--card-accent)"
+                    : "w-1.5 bg-(--page-text)/(--soft)",
+                )}
+              />
+            ))
+          : `${at + 1} / ${count}`}
+      </span>
+    </>
+  );
+}
 
 interface ManyProps {
   look: Exclude<PicturesLook, "full">;
@@ -205,16 +304,14 @@ interface ManyProps {
   edited: string;
   /** The card's look. */
   style: Style;
-  /** Of the corners of each picture, px. */
-  radius: number;
 }
 
 /** The looks that show several pictures at once, as many as fit in the card. */
-function Many({ look, pictures, edited, style, radius }: ManyProps) {
+function Many({ look, pictures, edited, style }: ManyProps) {
   const { ref, size } = useSize();
   const Look = { grid: Grid, panels: Panels, accordion: Accordion }[look];
   return (
-    <div ref={ref} class="relative size-full" style={{ "--r": `${radius}px` }}>
+    <div ref={ref} class="relative size-full">
       {size && size.w > 0 && size.h > 0 && (
         <Look pictures={pictures} edited={edited} style={style} size={size} />
       )}
@@ -235,8 +332,9 @@ function Grid({ pictures, edited, style, size }: LookProps) {
   const { cols, rows, tiles } = mosaic;
   const shown = bringIn(pictures, edited, tiles.length);
   /** The picture shown large. It stays, no longer open, until it is back in its tile. */
-  const [large, setLarge] = useState({ image: "", open: false });
+  const [large, setLarge] = useState({ image: "", open: false, side: 0 });
   const at = shown.findIndex((p) => p.image === large.image);
+  const more = shown.length - tiles.length;
   const opener = useRef<HTMLElement>(null);
   /** The picture just sent back: its tile doesn't zoom on hover until the pointer leaves one, so that it lands without moving again. */
   const [still, setStill] = useState("");
@@ -264,28 +362,46 @@ function Grid({ pictures, edited, style, size }: LookProps) {
             onPointerLeave={() => setStill("")}
             onClick={(e) => {
               opener.current = e.currentTarget;
-              setLarge({ image: shown[i].image, open: true });
+              setLarge({ image: shown[i].image, open: true, side: 0 });
             }}
           >
             <Picture picture={shown[i]} />
+            {more > 0 && i === tiles.length - 1 && (
+              <span
+                class={clsx(
+                  PLATE,
+                  "absolute right-1.5 bottom-1.5 grid h-6 place-items-center rounded-full px-2 tabular-nums",
+                )}
+                title={`${more} more: show large, then use the arrows`}
+              >
+                +{more}
+              </span>
+            )}
           </button>
         ))}
       </div>
       {/* Not over the one being edited. */}
       {large.image && !edited && (
         <Large
-          key={large.image}
-          picture={shown[at]}
+          pictures={shown}
+          at={at}
+          side={large.side}
           tile={tiles[at] && tileBox(mosaic, tiles[at], size, style)}
           size={size}
           open={large.open}
+          onTurn={(by) =>
+            setLarge({
+              image: shown[placeOf(at + by, shown.length)].image,
+              open: true,
+              side: by,
+            })
+          }
           onClose={() => {
             opener.current?.focus();
             setStill(large.image);
-            // The card may have become too small to have a tile for it.
-            setLarge({ image: tiles[at] ? large.image : "", open: false });
+            setLarge({ ...large, open: false });
           }}
-          onClosed={() => setLarge({ image: "", open: false })}
+          onClosed={() => setLarge({ image: "", open: false, side: 0 })}
         />
       )}
     </>
@@ -293,91 +409,160 @@ function Grid({ pictures, edited, style, size }: LookProps) {
 }
 
 interface LargeProps {
-  picture: ImageFill;
-  /** Place of its tile. Missing when there is no room for it anymore. */
+  pictures: ImageFill[];
+  /** Place of the one to show. */
+  at: number;
+  /** Where it comes from: -1 left, 1 right, 0 its tile. */
+  side: number;
+  /** Place of its tile. Missing when it has none: it then fades out. */
   tile?: Box;
   size: Size;
   /** Goes back to its tile when this turns false. */
   open: boolean;
+  onTurn: (by: number) => void;
   onClose: () => void;
   onClosed: () => void;
 }
 
-/** The whole picture, not cropped, over the others dimmed. */
-function Large({ picture, tile, size, open, onClose, onClosed }: LargeProps) {
+interface Whole {
+  picture: ImageFill;
+  /** 0 × 0 when it can't be read. */
+  natural: Size;
+  side: number;
+}
+
+/** The whole picture, not cropped, over the others dimmed. The arrows go on to every other one, those without a tile too. */
+function Large(props: LargeProps) {
+  const { pictures, at, side, tile, size, open } = props;
+  const { onTurn, onClose, onClosed } = props;
+  const picture = pictures[at];
+  const box = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
-  const [natural, setNatural] = useState<Size | null>(null);
+  /** The last one shows, those before it are on their way out. */
+  const [stack, setStack] = useState<Whole[]>([]);
+  const ready = stack.length > 0;
   useEffect(() => {
     let active = true;
-    imageSize(picture.image).then((found) => active && setNatural(found));
+    imageSize(picture.image).then((natural) => {
+      if (!active) return;
+      setStack((all) => [
+        // Turned back to one still on its way out: it comes in again.
+        ...all.filter((w) => w.picture.image !== picture.image),
+        { picture, natural, side },
+      ]);
+    });
     return () => {
       active = false;
     };
-  }, []);
+  }, [picture.image]);
   useEffect(() => {
-    if (!button.current) return;
-    if (open) return button.current.focus();
+    if (!box.current) return;
+    if (open) return button.current?.focus();
     // None if it had no time to grow, or when motion is reduced. Opened again meanwhile: they are cancelled.
-    const moves = button.current.getAnimations({ subtree: true });
+    const moves = box.current.getAnimations({ subtree: true });
     Promise.all(moves.map((m) => m.finished)).then(onClosed, () => {});
-  }, [open, natural]);
-  if (!natural) return null;
-  const whole = wholeBox(natural, size);
-  const from = tile && ontoTile(whole, tile, picture);
+  }, [open, ready]);
+  if (!ready) return null;
+  const last = stack.at(-1)!;
   const speed = open ? "duration-250" : "duration-200";
   return (
-    <button
-      ref={button}
-      type="button"
-      class="absolute inset-0 cursor-pointer overflow-hidden rounded-[var(--r)] border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-current"
-      title="Back to all pictures"
-      aria-label="Back to all pictures"
-      // On its way back, the tiles can already be clicked.
-      inert={!open}
-      onClick={onClose}
-    >
-      <span
-        class={clsx(
-          "absolute inset-0 bg-(--page-card)/90 transition-opacity ease-out motion-reduce:transition-none starting:opacity-0",
-          speed,
-          !open && "opacity-0",
-        )}
-      />
-      {natural.w ? (
-        // Not draggable: dragging the image would break press and hold.
-        <img
-          class={clsx(
-            "absolute origin-top-left transition-[transform,clip-path] ease-out motion-reduce:transition-none starting:transform-(--from) starting:[clip-path:var(--cut)]",
-            speed,
-            open
-              ? "[clip-path:inset(0_round_0px)]"
-              : "transform-(--from) [clip-path:var(--cut)]",
-          )}
-          style={{
-            left: `${whole.x}px`,
-            top: `${whole.y}px`,
-            width: `${whole.w}px`,
-            height: `${whole.h}px`,
-            ...(from && {
-              "--from": `translate(${from.x}px, ${from.y}px) scale(${from.scale})`,
-              "--cut": `inset(${from.cut.map((c) => `${c}px`).join(" ")} round calc(var(--r) / ${from.scale}))`,
-            }),
-          }}
-          src={imageUrl(picture.image)}
-          alt=""
-          draggable={false}
-        />
-      ) : (
+    // On its way back, the tiles can already be clicked.
+    <div ref={box} class="group absolute inset-0" inert={!open}>
+      <button
+        ref={button}
+        type="button"
+        class="absolute inset-0 cursor-pointer overflow-hidden rounded-[var(--r)] border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--page-text)"
+        title="Back to all pictures"
+        aria-label="Back to all pictures"
+        onClick={onClose}
+      >
         <span
           class={clsx(
-            "absolute inset-0 grid place-items-center",
-            !open && "hidden",
+            "absolute inset-0 bg-(--page-card)/90 transition-opacity ease-out motion-reduce:transition-none starting:opacity-0",
+            speed,
+            !open && "opacity-0",
           )}
-        >
-          <Icon name="image" />
-        </span>
+        />
+        {stack.map((whole) => (
+          <span
+            key={whole.picture.image}
+            class={clsx(
+              "absolute inset-0 transition-opacity ease-out motion-reduce:transition-none",
+              speed,
+              whole.side !== 0 && "bring-in",
+              (whole !== last || (!open && !tile)) && "opacity-0",
+            )}
+            style={{ "--side": whole.side }}
+            onAnimationEnd={() =>
+              setStack((all) => all.slice(all.indexOf(whole)))
+            }
+          >
+            <WholePicture
+              {...whole}
+              tile={whole === last ? tile : undefined}
+              size={size}
+              open={open}
+            />
+          </span>
+        ))}
+      </button>
+      {open && <Turn at={at} count={pictures.length} onTurn={onTurn} />}
+    </div>
+  );
+}
+
+interface WholeProps
+  extends Whole,
+    Pick<LargeProps, "tile" | "size" | "open"> {}
+
+/** Grows out of its tile, unless it came from a side, and goes back to it. */
+function WholePicture({
+  picture,
+  natural,
+  side,
+  tile,
+  size,
+  open,
+}: WholeProps) {
+  if (!natural.w)
+    return (
+      <span
+        class={clsx(
+          "absolute inset-0 grid place-items-center",
+          !open && "hidden",
+        )}
+      >
+        <Icon name="image" />
+      </span>
+    );
+  const whole = wholeBox(natural, size);
+  const from = tile && ontoTile(whole, tile, picture);
+  return (
+    // Not draggable: dragging the image would break press and hold.
+    <img
+      class={clsx(
+        "absolute origin-top-left transition-[transform,clip-path] ease-out motion-reduce:transition-none",
+        side === 0 &&
+          "starting:transform-(--from) starting:[clip-path:var(--cut)]",
+        open ? "duration-250" : "duration-200",
+        open || !from
+          ? "[clip-path:inset(0_round_0px)]"
+          : "transform-(--from) [clip-path:var(--cut)]",
       )}
-    </button>
+      style={{
+        left: `${whole.x}px`,
+        top: `${whole.y}px`,
+        width: `${whole.w}px`,
+        height: `${whole.h}px`,
+        ...(from && {
+          "--from": `translate(${from.x}px, ${from.y}px) scale(${from.scale})`,
+          "--cut": `inset(${from.cut.map((c) => `${c}px`).join(" ")} round calc(var(--r) / ${from.scale}))`,
+        }),
+      }}
+      src={imageUrl(picture.image)}
+      alt=""
+      draggable={false}
+    />
   );
 }
 
