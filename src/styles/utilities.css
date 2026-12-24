@@ -4,16 +4,17 @@
     outline: 2px solid var(--color-accent);
   }
 }
-/* Unlit segments of a digital display: fine dots in the text's color, so they don't compete with the lit digits. */
+/* Unlit segments of a digital display: slanted dashes in the text's color, so they don't compete with the lit digits. */
 @utility unlit {
-  /* At least 3px apart: any closer and the dots vanish between the pixels. */
-  --gap: max(3px, 0.0375em);
+  --gap: max(4px, 0.07em);
   /* The digits are taller than the background's box. */
   padding-block: 0.3em;
-  opacity: var(--soft);
-  background:
-    radial-gradient(circle, currentcolor 25%, transparent 34%) 0 0 / var(--gap)
-    var(--gap);
+  opacity: var(--faint);
+  background: repeating-linear-gradient(
+    135deg,
+    currentcolor 0 calc(var(--gap) / 2),
+    transparent 0 var(--gap)
+  );
   background-clip: text;
   -webkit-text-fill-color: transparent;
 }
