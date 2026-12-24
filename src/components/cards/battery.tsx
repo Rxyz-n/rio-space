@@ -7,7 +7,7 @@ import { batteryText, litParts, stateOf } from "@/model/battery";
 import type { BatteryLook, CardOf } from "@/model/types";
 import { clamp, clsx } from "@/utils";
 import { Message } from "./message";
-import { ALERT, LED_TRIM, ONE_LINE, POSITIVE, SECONDARY, TRIM } from "./styles";
+import { ALERT, LED_TRIM, POSITIVE, SECONDARY, TRIM } from "./styles";
 
 /** The page's Positive color while plugged in, Alert when low, otherwise the card's accent color. */
 const COLORS: Record<BatteryState, string> = {
@@ -15,8 +15,8 @@ const COLORS: Record<BatteryState, string> = {
   low: ALERT,
   usual: "card-accent",
 };
-/** The empty part of a drawing, in the text color. */
-const OFF = "bg-current/(--soft)";
+/** The empty part of a drawing. */
+const OFF = "bg-(--card-accent)/(--soft)";
 const LIGHTS = 10;
 const HEARTS = 5;
 /** A pixel heart, 7 × 6. */
@@ -29,15 +29,11 @@ interface Shape {
   state: BatteryState;
   /** Taller than wide: the drawing stands up. */
   tall: boolean;
-  /** Only the percent and the drawing. */
-  small: boolean;
   /** The card's room, px. */
   w: number;
   h: number;
-  /** Size of the percent, px. */
-  em: number;
-  /** Text and drawing kept together by the card's gap, instead of at opposite ends. */
-  together: boolean;
+  /** The card's Text size, 1 for 100%. */
+  scale: number;
   trim: boolean;
 }
 
@@ -47,8 +43,7 @@ interface Props {
 
 /** The battery's level, and whether it is plugged in. */
 export function Battery({ card }: Props) {
-  const { look } = card.data;
-  const { gapY, text } = card.style;
+  const { text } = card.style;
   const battery = useBattery();
   // Measures the element below, so it is there in every case.
   const { ref, size } = useSize();
@@ -65,33 +60,7 @@ export function Battery({ card }: Props) {
         />
       </div>
     );
-  let content: ComponentChildren = null;
-  if (battery && size) {
-    const { w, h } = size;
-    const tall = h > w;
-    const small = tall ? w < 80 : h < 64;
-    const base = tall
-      ? small
-        ? clamp(w * 0.3, 14, 40)
-        : clamp(Math.min(w * 0.22, h * 0.14), 16, 72)
-      : small
-        ? clamp(h * 0.48, 14, 40)
-        : clamp(Math.min(w * 0.14, h * 0.3), 18, 72);
-    const Look = LOOKS[look];
-    content = (
-      <Look
-        battery={battery}
-        state={stateOf(battery)}
-        tall={tall}
-        small={small}
-        w={w}
-        h={h}
-        em={(base * text.size) / 100}
-        together={gapY !== null}
-        trim={text.trim}
-      />
-    );
-  }
+  const Look = LOOKS[card.data.look];
   return (
     <div
       ref={ref}
@@ -102,429 +71,421 @@ export function Battery({ card }: Props) {
           : undefined
       }
     >
-      {content}
+      {battery && size && (
+        <Look
+          battery={battery}
+          state={stateOf(battery)}
+          tall={size.h > size.w}
+          {...size}
+          scale={text.size / 100}
+          trim={text.trim}
+        />
+      )}
     </div>
   );
 }
 
+/** Roughly, with its icon, px. */
+const noteWidth = (letters: number, size: number) =>
+  (letters * 0.56 + 1.3) * size;
+
 interface LayoutProps {
   shape: Shape;
+  /** After the number. */
+  unit?: string;
+  led?: boolean;
+  /** The drawing already shows that it is charging. */
+  bolt?: boolean;
+  /** The drawing, in the room that the words leave. */
   children: ComponentChildren;
 }
 
-/** The words above the drawing; on small wide cards, beside it. */
-function Layout({ shape, children }: LayoutProps) {
-  const { tall, small, together, em } = shape;
+/** The percent, large, over the drawing; beside it on long cards. How long is left goes where there is room for it. */
+function Layout({ shape, unit = "%", led, bolt, children }: LayoutProps) {
+  const { battery, state, tall, w, h, scale, trim } = shape;
+  const long = w > 3 * h;
+  const em =
+    scale *
+    (long
+      ? clamp(Math.min(h * (h < 56 ? 0.8 : 0.52), w * 0.15), 14, 72)
+      : clamp(Math.min(w * (tall ? 0.28 : 0.22), h * 0.4), 18, 80));
+  const small = Math.max(12, em * 0.3);
+  // Room for "Full in 1h 12m", so that the words don't move as the text changes.
+  const beside = !long && 2.7 * em + noteWidth(14, small) < w;
+  const below =
+    !beside &&
+    noteWidth(batteryText(battery).length, small) < w &&
+    h - em - small > (long ? 8 : 40);
   return (
     <div
       class={clsx(
         "flex size-full",
-        small && !tall
-          ? "items-center [justify-content:var(--ax)] gap-[var(--gx,0.4em)]"
-          : together
-            ? "flex-col [justify-content:var(--ay)] gap-(--gy)"
-            : "flex-col justify-between gap-[0.45em]",
+        long
+          ? "items-center gap-[var(--gx,16px)]"
+          : "flex-col gap-[var(--gy,10px)]",
       )}
-      style={{ fontSize: `${em}px` }}
     >
-      {children}
+      <div
+        class={clsx(
+          "flex flex-none",
+          below
+            ? "flex-col gap-[4px] [align-items:var(--ax)]"
+            : "items-center justify-between gap-[6px]",
+        )}
+      >
+        <Percent
+          battery={battery}
+          size={em}
+          unit={unit}
+          trim={trim}
+          led={led}
+          // Positive may be too pale for text.
+          color={led && state !== "charging" ? COLORS[state] : undefined}
+        />
+        <Note
+          battery={battery}
+          state={state}
+          size={small}
+          text={beside || below}
+          bolt={!bolt}
+        />
+      </div>
+      <div class="min-h-0 min-w-0 flex-1 self-stretch">{children}</div>
     </div>
   );
 }
 
-/** The percent, as large as the card allows. `hp`: out of 100, like health in a game; only the number on small cards. */
-const Percent = ({ battery, trim, small, hp }: Shape & { hp?: boolean }) => (
-  <div
-    class={clsx("leading-none whitespace-nowrap tabular-nums", trim && TRIM)}
-  >
-    {battery.level}
-    {hp ? (
-      !small && <span class={clsx("text-[0.5em]", SECONDARY)}>/100</span>
-    ) : (
-      <span class="ml-[0.04em] text-[0.55em]">%</span>
-    )}
-  </div>
-);
-
-interface LineProps {
+interface PercentProps {
   battery: Reading;
-  /** Not dimmed, over a fill. */
-  bright?: boolean;
+  /** Px. */
+  size: number;
+  unit: string;
+  trim: boolean;
+  led?: boolean;
+  color?: string;
+  /** All in the text color, over a fill. */
+  plain?: boolean;
 }
 
-/** How long is left, with a lightning bolt while plugged in. */
-const Line = ({ battery, bright }: LineProps) => (
+const Percent = ({
+  battery,
+  size,
+  unit,
+  trim,
+  led,
+  color,
+  plain,
+}: PercentProps) => (
   <div
     class={clsx(
-      "mt-[0.3em] flex min-w-0 items-center [justify-content:var(--ax)] gap-[0.3em] text-[length:max(11px,0.42em)] leading-[calc(1.3*var(--lh))]",
-      !bright && SECONDARY,
+      "leading-none whitespace-nowrap tabular-nums",
+      color,
+      trim && clsx(TRIM, led && LED_TRIM),
     )}
+    style={{ fontSize: `${size}px` }}
   >
-    {battery.charging && <Bolt />}
-    <span class={ONE_LINE}>{batteryText(battery)}</span>
+    <span
+      class={clsx(
+        led && "relative inline-block font-led leading-none font-normal",
+        // These digits stand on the line and fill it to the top.
+        led && !trim && "top-[0.085em]",
+      )}
+    >
+      {battery.level}
+    </span>
+    <span
+      class={clsx(
+        "ml-[0.08em] text-[length:max(11px,0.45em)]",
+        !plain && SECONDARY,
+      )}
+    >
+      {unit}
+    </span>
   </div>
 );
 
-const Words = (shape: Shape & { bright?: boolean; hp?: boolean }) => (
-  <div class="flex-none">
-    <Percent {...shape} />
-    {!shape.small && <Line battery={shape.battery} bright={shape.bright} />}
+interface NoteProps {
+  battery: Reading;
+  state: BatteryState;
+  /** Px. */
+  size: number;
+  /** Otherwise only the sign. */
+  text: boolean;
+  bolt: boolean;
+  /** In the text color, over a fill. */
+  plain?: boolean;
+}
+
+/** How long is left, after a bolt while plugged in, or a warning sign when low. */
+const Note = ({ battery, state, size, text, bolt, plain }: NoteProps) => (
+  <div
+    class={clsx(
+      "flex items-center gap-[0.3em] leading-[calc(1.2*var(--lh))] whitespace-nowrap",
+      !plain && (state === "low" ? ALERT : SECONDARY),
+    )}
+    style={{ fontSize: `${size}px` }}
+  >
+    {state === "charging" && bolt && <Bolt />}
+    {state === "low" && <Warning />}
+    {text && batteryText(battery)}
   </div>
 );
 
 interface BoltProps {
-  /** Px, inside a drawing; otherwise as large as the text. */
-  size?: number;
-  /** Outline, to stand out over the fill. */
-  stroke?: string;
+  /** On the drawing: as large as fits, outlined to stand out over the fill. */
+  big?: boolean;
 }
 
-const Bolt = ({ size, stroke }: BoltProps) => (
+const Bolt = ({ big }: BoltProps) => (
   <svg
     aria-hidden="true"
-    class={clsx("block flex-none overflow-visible", !size && "size-[0.95em]")}
-    width={size}
-    height={size}
+    class={clsx(
+      "block flex-none overflow-visible",
+      big ? "absolute inset-0 m-auto h-[60%] max-h-[64px]" : "size-[1em]",
+    )}
     viewBox="0 0 24 24"
   >
     <path
       d="M13 2 4 14h7l-1 8 9-12h-7z"
       fill="currentColor"
-      stroke={stroke ?? "none"}
-      stroke-width="3"
+      stroke={big ? "var(--page-card)" : "none"}
+      stroke-width="4"
       stroke-linejoin="round"
       paint-order="stroke"
     />
   </svg>
 );
 
-/** The battery drawn big, standing up in tall cards; the lightning bolt on it while plugged in. */
-function Cell(shape: Shape) {
-  const { battery, state, tall, small, w, h, em } = shape;
-  /** Height of a lying battery, width of a standing one. */
-  const thick = tall
-    ? small
-      ? clamp(w * 0.5, 14, 48)
-      : clamp(Math.min(w * 0.58, h * 0.45), 20, 160)
-    : small
-      ? em
-      : clamp(h * 0.32, 16, 64);
-  const border = Math.max(1.5, thick * 0.06);
-  const body = (
-    <div
-      class="relative box-border min-h-0 flex-1 self-stretch border-solid border-current/(--edge)"
-      style={{
-        borderWidth: `${border}px`,
-        borderRadius: `${thick * 0.22}px`,
-        padding: `${thick * 0.075}px`,
-      }}
-    >
-      <div class={clsx("flex size-full", tall ? "items-end" : "items-stretch")}>
-        <i
-          class={clsx("block bg-current", COLORS[state])}
-          style={{
-            borderRadius: `${thick * 0.12}px`,
-            [tall ? "height" : "width"]: `${battery.level}%`,
-            [tall ? "width" : "height"]: "100%",
-          }}
-        />
-      </div>
-      {battery.charging && (
-        <div class="absolute inset-0 grid place-items-center">
-          <Bolt size={thick * 0.6} stroke="var(--page-card)" />
-        </div>
-      )}
-    </div>
-  );
-  const nub = (
-    <Nub
-      tall={tall}
-      long={`${thick * 0.35}px`}
-      thin={thick * (tall ? 0.07 : 0.1)}
-    />
-  );
-  const drawing = tall ? (
-    <div
-      class="flex min-h-0 flex-1 flex-col items-center self-center"
-      style={{ width: `${thick}px` }}
-    >
-      {nub}
-      {body}
-    </div>
-  ) : (
-    <div
-      class={clsx("flex flex-none items-center", !small && "self-stretch")}
-      style={{
-        height: `${thick}px`,
-        width: small ? `${thick * 1.85}px` : undefined,
-      }}
-    >
-      {body}
-      {nub}
-    </div>
-  );
+const Warning = () => (
+  <svg
+    class="block size-[1em] flex-none"
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.8"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M8 2l7 12H1ZM8 6.5v3.4M8 12h0" />
+  </svg>
+);
+
+interface ShellProps {
+  shape: Shape;
+  /** Over the fill. */
+  children?: ComponentChildren;
+}
+
+/** A battery as large as its box, filled up to the level: the tip on top when it stands, at the right when it lies. */
+function Shell({ shape, children }: ShellProps) {
+  const { battery, state, tall } = shape;
+  const { ref, size } = useSize();
+  const thick = size ? Math.min(size.w, size.h) : 0;
+  const pad = clamp(thick * 0.07, 2, 6);
+  const radius = clamp(thick * 0.2, 4, 18);
+  const tip = clamp(thick * 0.08, 3, 7);
+  const level = `${battery.level}%`;
   return (
-    <Layout shape={shape}>
-      {/* Small tall cards: the number under the battery. */}
-      {tall && small ? (
-        <div class="flex size-full flex-col items-center gap-[0.3em]">
-          {drawing}
-          <Percent {...shape} />
-        </div>
-      ) : (
-        <>
-          <Words {...shape} />
-          {drawing}
-        </>
+    <div
+      ref={ref}
+      class={clsx(
+        "flex size-full items-center gap-[2px]",
+        tall && "flex-col-reverse",
       )}
-    </Layout>
+    >
+      <div
+        class={clsx("relative min-h-0 min-w-0 flex-1 self-stretch", OFF)}
+        style={{ borderRadius: `${radius}px`, padding: `${pad}px` }}
+      >
+        <div class="flex size-full items-end">
+          <i
+            class={clsx("block bg-current", COLORS[state])}
+            style={{
+              borderRadius: `${radius - pad}px`,
+              width: tall ? "100%" : level,
+              height: tall ? level : "100%",
+              [tall ? "minHeight" : "minWidth"]: `${radius - pad}px`,
+            }}
+          />
+        </div>
+        {children}
+      </div>
+      <i
+        class={clsx("block flex-none", OFF)}
+        style={
+          tall
+            ? {
+                width: "36%",
+                height: `${tip}px`,
+                borderRadius: `${tip}px ${tip}px 0 0`,
+              }
+            : {
+                width: `${tip}px`,
+                height: "36%",
+                borderRadius: `0 ${tip}px ${tip}px 0`,
+              }
+        }
+      />
+    </div>
   );
 }
 
-/** Digits and ten lights, like the LED look of CPU & RAM. While charging, the next light blinks. */
+/** The battery drawn big, standing up in tall cards; the lightning bolt on it while plugged in. */
+const Cell = (shape: Shape) => (
+  <Layout shape={shape} bolt>
+    <div
+      class="mx-auto h-full"
+      style={{ maxWidth: shape.tall ? `${shape.h * 0.4}px` : undefined }}
+    >
+      <Shell shape={shape}>{shape.battery.charging && <Bolt big />}</Shell>
+    </div>
+  </Layout>
+);
+
+/** Digits and ten slanted lights, lying in tall cards. While charging, the next light blinks. */
 function Led(shape: Shape) {
-  const { battery, state, tall, small, h, trim } = shape;
+  const { battery, state, tall } = shape;
   const lit = litParts(battery.level, LIGHTS);
   /** Blinks while charging. */
   const next = battery.charging && battery.level < 100 && lit;
-  const gap = clamp(Math.min(shape.w, h) * 0.025, 2, 5);
-  const digits = (
-    <div class={clsx("flex items-start whitespace-nowrap", COLORS[state])}>
-      <span
-        class={clsx(
-          "font-led leading-none font-normal",
-          trim ? clsx(TRIM, LED_TRIM) : "relative top-[0.085em]",
-        )}
-        style={{ fontSize: small ? "1em" : "1.25em" }}
-      >
-        {battery.level}
-      </span>
-      {!small && (
-        <span class="ml-[0.2em] text-[length:max(11px,0.4em)] leading-none">
-          %
-        </span>
-      )}
-    </div>
-  );
-  const lights = (
-    <div
-      class={clsx(
-        "flex",
-        tall ? "min-h-0 flex-1 flex-col-reverse" : "flex-none",
-      )}
-      style={{
-        gap: `${gap}px`,
-        height: tall
-          ? undefined
-          : `${small ? clamp(h * 0.16, 5, 10) : clamp(h * 0.15, 6, 28)}px`,
-      }}
-    >
-      {Array.from({ length: LIGHTS }, (_, i) => (
-        <i
-          key={i}
-          class={clsx(
-            "block min-h-0 min-w-0 flex-1",
-            i < lit || i === next
-              ? clsx("bg-current", COLORS[state], i === next && "blink")
-              : OFF,
-          )}
-          style={{ borderRadius: `${small ? 2 : 3}px` }}
-        />
-      ))}
-    </div>
-  );
   return (
-    <Layout shape={shape}>
-      {small && !tall ? (
-        <div class="flex w-full flex-col gap-[0.3em]">
-          {digits}
-          {lights}
-        </div>
-      ) : (
-        <>
-          <div
+    <Layout shape={shape} led>
+      <div
+        class={clsx(
+          "flex size-full",
+          tall ? "flex-col-reverse gap-[4px]" : "gap-[2.2%] px-[2%]",
+        )}
+      >
+        {Array.from({ length: LIGHTS }, (_, i) => (
+          <i
+            key={i}
             class={clsx(
-              "flex min-w-0 flex-none",
-              tall
-                ? "flex-col [align-items:var(--ax)]"
-                : "items-start justify-between gap-[var(--gx,0.5em)]",
+              "block min-h-0 min-w-0 flex-1 rounded-[3px]",
+              !tall && "-skew-x-8",
+              i < lit || i === next ? clsx("bg-current", COLORS[state]) : OFF,
+              i === next && "blink motion-reduce:opacity-(--soft)",
             )}
-          >
-            {digits}
-            {!small && <Line battery={battery} />}
-          </div>
-          {lights}
-        </>
-      )}
+          />
+        ))}
+      </div>
     </Layout>
   );
 }
 
 /** Five pixel hearts, 20% each, like a health bar in a game. While charging, the heart that fills beats; when low, the last one blinks. */
-function Hp(shape: Shape) {
-  const { battery, state, tall, small, w, h, em } = shape;
-  const gap = clamp(Math.min(w, h) * 0.03, 2, 8);
-  /** Room the words take, roughly. */
-  const words = small ? em * 1.3 : em * 2;
-  // Each heart as large as it fits.
-  const size = tall
-    ? Math.max(4, Math.min((h - words - 4 * gap) / HEARTS, (w * 0.35 * 6) / 7))
-    : Math.max(
-        4,
-        Math.min(((w - 4 * gap) / HEARTS) * (6 / 7), (h - words) * 0.95),
-      );
+const Hp = (shape: Shape) => (
+  <Layout shape={shape} unit={Math.min(shape.w, shape.h) < 56 ? "" : "/100"}>
+    <Hearts battery={shape.battery} state={shape.state} />
+  </Layout>
+);
+
+/** In one row, two rows or a column: whichever has the largest hearts. */
+function Hearts({ battery, state }: Pick<Shape, "battery" | "state">) {
+  const { ref, size } = useSize();
+  const { w, h } = size ?? { w: 0, h: 0 };
+  const gap = clamp(Math.min(w, h) * 0.06, 2, 8);
+  const [cols, px] = [5, 3, 1]
+    .map((n) => {
+      const rows = Math.ceil(HEARTS / n);
+      // A pixel of the hearts.
+      return [
+        n,
+        Math.min(
+          (w - (n - 1) * gap) / n / 7,
+          (h - (rows - 1) * gap) / rows / 6,
+        ),
+      ];
+    })
+    .reduce((a, b) => (b[1] > a[1] ? b : a));
   const filling =
     battery.charging && battery.level < 100 && Math.floor(battery.level / 20);
   const lastLit = state === "low" && litParts(battery.level, HEARTS) - 1;
-  const hearts = (
-    <div
-      class={clsx(
-        "flex",
-        tall
-          ? "min-h-0 flex-1 flex-col-reverse justify-between [align-items:var(--ax)]"
-          : "flex-none [justify-content:var(--ax)]",
-      )}
-      style={{ gap: `${gap}px` }}
-    >
-      {Array.from({ length: HEARTS }, (_, i) => {
-        const full = clamp(battery.level / 20 - i, 0, 1);
-        const part = tall
-          ? { y: 6 * (1 - full), width: 7, height: 6 * full }
-          : { y: 0, width: 7 * full, height: 6 };
-        return (
-          <svg
-            key={i}
-            aria-hidden="true"
-            class={clsx(
-              "block flex-none",
-              i === filling && "beat",
-              i === lastLit && "blink",
-            )}
-            viewBox="0 0 7 6"
-            shape-rendering="crispEdges"
-            style={{ height: `${size}px`, width: `${(size * 7) / 6}px` }}
-          >
-            <path class="opacity-(--soft)" d={HEART} fill="currentColor" />
-            {full > 0 && (
-              // Cuts the heart to the part that is full.
-              <svg
-                aria-hidden="true"
-                y={part.y}
-                width={part.width}
-                height={part.height}
-                viewBox={`0 ${part.y} ${part.width} ${part.height}`}
-              >
-                <path class={COLORS[state]} d={HEART} fill="currentColor" />
-              </svg>
-            )}
-          </svg>
-        );
-      })}
-    </div>
-  );
   return (
-    <Layout shape={shape}>
-      {small && !tall ? (
-        <div class="flex w-full flex-col [align-items:var(--ax)] gap-[0.25em]">
-          <Percent {...shape} hp />
-          {hearts}
-        </div>
-      ) : (
-        <>
-          <Words {...shape} hp />
-          {hearts}
-        </>
-      )}
-    </Layout>
-  );
-}
-
-/** The battery fills the card, the words inside it. Words over the fill take the page's text color. */
-function Inside(shape: Shape) {
-  const { battery, state, tall, small, em } = shape;
-  const border = small ? 2 : 2.5;
-  const level = `${battery.level}%`;
-  /** The part of the room that is empty. */
-  const empty = `calc(100% - ${level})`;
-  const words = (filled: boolean) => (
-    <div
-      class="absolute inset-0 flex flex-col [align-items:var(--ax)] [justify-content:var(--ay)]"
-      style={{
-        padding: small ? "0.2em 0.3em" : "0.3em 0.35em",
-        color: filled ? "var(--page-text)" : undefined,
-        clipPath: filled
-          ? `inset(${tall ? `${empty} 0 0 0` : `0 ${empty} 0 0`})`
-          : undefined,
-      }}
-    >
-      <Words {...shape} bright={filled} />
-    </div>
-  );
-  return (
-    <div
-      class={clsx("flex size-full items-center", tall && "flex-col-reverse")}
-      style={{ fontSize: `${em}px` }}
-    >
+    <div ref={ref} class="relative size-full">
+      {/* Out of the flow, so it never keeps its box from shrinking. */}
       <div
-        class="relative box-border min-h-0 w-full min-w-0 flex-1 self-stretch border-solid border-current/(--edge)"
+        class={clsx(
+          "absolute inset-0 grid content-center",
+          cols === 1 ? "justify-center" : "[justify-content:var(--ax)]",
+        )}
         style={{
-          borderWidth: `${border}px`,
-          borderRadius: `${small ? 9 : 12}px`,
-          padding: `${small ? 3 : 4}px`,
+          gap: `${gap}px`,
+          gridTemplateColumns: `repeat(${cols}, auto)`,
         }}
       >
-        <div
-          class="relative size-full overflow-hidden"
-          style={{ borderRadius: `${small ? 5 : 7}px` }}
-        >
-          <i
-            class={clsx(
-              "absolute bottom-0 left-0 block bg-current",
-              COLORS[state],
-            )}
-            style={
-              tall ? { right: 0, height: level } : { top: 0, width: level }
-            }
-          />
-          {words(false)}
-          {words(true)}
-        </div>
+        {px > 0 &&
+          Array.from({ length: HEARTS }, (_, i) => (
+            <svg
+              key={i}
+              aria-hidden="true"
+              class={clsx(
+                "block",
+                i === filling && "beat",
+                i === lastLit && "blink",
+              )}
+              viewBox="0 0 7 6"
+              shape-rendering="crispEdges"
+              style={{
+                width: `${px * 7}px`,
+                height: `${px * 6}px`,
+                // A column fills from the bottom.
+                order: cols === 1 ? -i : undefined,
+              }}
+            >
+              <path
+                class="opacity-(--soft)"
+                d={HEART}
+                fill="var(--card-accent)"
+              />
+              {/* Cut between two pixels. */}
+              <path
+                class={COLORS[state]}
+                d={HEART}
+                fill="currentColor"
+                style={{
+                  clipPath: `inset(0 ${7 - Math.ceil(clamp(battery.level / 20 - i, 0, 1) * 7)}px 0 0)`,
+                }}
+              />
+            </svg>
+          ))}
       </div>
-      <Nub tall={tall} long={tall ? "34%" : "30%"} thin={small ? 3 : 5} />
     </div>
   );
 }
 
-interface NubProps {
-  tall: boolean;
-  /** Along the battery's end, px or a share of it. */
-  long: string;
-  /** Px. */
-  thin: number;
-}
-
-/** The battery's tip: on top when it stands, at the right when it lies. */
-function Nub({ tall, long, thin }: NubProps) {
-  const r = `${thin * 0.6}px`;
+/** The battery fills the card, the words inside it. */
+function Inside(shape: Shape) {
+  const { battery, state, tall, w, h, scale, trim } = shape;
+  const em = scale * clamp(Math.min(w * (tall ? 0.3 : 0.25), h * 0.46), 14, 96);
+  const small = Math.max(12, em * 0.3);
+  const pad = clamp(Math.min(w, h) * 0.12, 7, 18);
+  const text = batteryText(battery);
+  const room =
+    h - 2 * pad - em > 1.4 * small &&
+    noteWidth(text.length, small) < w - 2 * pad - 8;
   return (
-    <i
-      class="block flex-none bg-current/(--edge)"
-      style={
-        tall
-          ? {
-              width: long,
-              height: `${thin}px`,
-              marginBottom: `${thin * 0.4}px`,
-              borderRadius: `${r} ${r} 0 0`,
-            }
-          : {
-              width: `${thin}px`,
-              height: long,
-              marginLeft: `${thin * 0.4}px`,
-              borderRadius: `0 ${r} ${r} 0`,
-            }
-      }
-    />
+    <Shell shape={shape}>
+      <div
+        class={clsx(
+          "absolute inset-0 flex [justify-content:var(--ay)]",
+          room
+            ? "flex-col gap-[4px] [align-items:var(--ax)]"
+            : "items-center justify-between",
+        )}
+        style={{ padding: `${pad}px` }}
+      >
+        <Percent battery={battery} size={em} unit="%" trim={trim} plain />
+        <Note
+          battery={battery}
+          state={state}
+          size={small}
+          text={room}
+          bolt
+          plain
+        />
+      </div>
+    </Shell>
   );
 }
 
