@@ -21,9 +21,11 @@ export function useWeather(city: string): Result {
     load();
     // Only downloads when the saved forecast is old; also retries after being offline.
     const timer = setInterval(load, 10 * 60_000);
+    addEventListener("online", load);
     return () => {
       active = false;
       clearInterval(timer);
+      removeEventListener("online", load);
     };
   }, [city]);
   if (loaded?.city === city) return loaded.result;
