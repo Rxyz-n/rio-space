@@ -48,7 +48,7 @@ export const isDay = (v: unknown): v is string =>
   !Number.isNaN(toDate(v).getTime()) &&
   toDay(toDate(v)) === v;
 
-const addDays = (day: string, n: number) => {
+export const addDays = (day: string, n: number) => {
   const d = toDate(day);
   d.setDate(d.getDate() + n);
   return toDay(d);

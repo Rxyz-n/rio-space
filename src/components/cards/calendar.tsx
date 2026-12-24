@@ -7,7 +7,7 @@ import { useDoc } from "@/hooks/use-doc";
 import { useNow } from "@/hooks/use-now";
 import { useSize } from "@/hooks/use-size";
 import type { CalendarItem } from "@/model/calendar";
-import { calendarItems, isLate, monthDays } from "@/model/calendar";
+import { calendarItems, isLate, monthDays, WEEKDAYS } from "@/model/calendar";
 import { dueLabel, lateLabel, toDate, toDay } from "@/model/todo";
 import { writeData } from "@/store/actions";
 import { clsx } from "@/utils";
@@ -22,7 +22,6 @@ import {
   TRIM_START,
 } from "./styles";
 
-const WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 const monthFormat = new Intl.DateTimeFormat("en-US", {
   month: "long",
   year: "numeric",

@@ -1,4 +1,4 @@
-import { DateInput } from "@/components/ui/date-input";
+import { DateField } from "@/components/ui/date-field";
 import { FieldGroup } from "@/components/ui/field-group";
 import { FieldInput } from "@/components/ui/field-input";
 import { IconButton } from "@/components/ui/icon-button";
@@ -54,8 +54,7 @@ export function CountdownFields({ id, data: { look, dates } }: Props) {
               />
             </div>
             <Separator />
-            <DateInput
-              class="h-7 text-dim"
+            <DateField
               label="Date"
               value={date.day}
               onChange={(day) => set({ day })}

@@ -1,4 +1,4 @@
-import { toDay } from "./todo";
+import { toDate, toDay } from "./todo";
 import type { Card } from "./types";
 
 /** A task's due date or a countdown's date, as shown on a calendar. */
@@ -39,11 +39,22 @@ export const calendarItems = (cards: Card[]): CalendarItem[] =>
 export const isLate = ({ type, day }: CalendarItem, now: string) =>
   type === "todo" && day < now;
 
-/** The days of whole weeks, Monday first, that cover a month. `month` counts from 0 and may go past either end of the year. */
-export function monthDays(year: number, month: number) {
+export const WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
+
+/** The same day in another month, or the last one of a month too short for it. */
+export function addMonths(day: string, n: number) {
+  const d = toDate(day);
+  const last = new Date(d.getFullYear(), d.getMonth() + n + 1, 0);
+  last.setDate(Math.min(d.getDate(), last.getDate()));
+  return toDay(last);
+}
+
+/** The days of whole weeks, Monday first, that cover a month: as many weeks as it needs, unless given. `month` counts from 0 and may go past either end of the year. */
+export function monthDays(year: number, month: number, weeks?: number) {
   const blanks = (new Date(year, month, 1).getDay() + 6) % 7;
   const days = new Date(year, month + 1, 0).getDate();
-  return Array.from({ length: Math.ceil((blanks + days) / 7) * 7 }, (_, i) =>
-    toDay(new Date(year, month, i - blanks + 1)),
+  return Array.from(
+    { length: (weeks ?? Math.ceil((blanks + days) / 7)) * 7 },
+    (_, i) => toDay(new Date(year, month, i - blanks + 1)),
   );
 }
