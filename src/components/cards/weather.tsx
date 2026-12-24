@@ -263,7 +263,7 @@ function Forecast({
             stroke-linecap="round"
             aria-hidden="true"
           >
-            <path d={ARC} stroke-opacity="0.18" />
+            <path d={ARC} class="opacity-(--soft)" />
             <path
               d={ARC}
               class="card-accent"

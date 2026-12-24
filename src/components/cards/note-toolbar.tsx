@@ -5,7 +5,10 @@ import { Button } from "@/components/ui/button";
 import { FieldBox } from "@/components/ui/field-box";
 import { Icon } from "@/components/ui/icon";
 import { Popover, PopoverItem } from "@/components/ui/popover";
-import { clsx, escapeHtml, isDark, safeUrl } from "@/utils";
+import { PALETTE_NAMES } from "@/model/constants";
+import { clsx, escapeHtml, safeUrl } from "@/utils";
+import type { TextColors } from "@/utils/rich-text";
+import { TEXT_COLORS } from "@/utils/rich-text";
 import { PAGE_COLORS } from "./styles";
 
 /** Formatting where the caret is. */
@@ -25,23 +28,7 @@ export interface Marks {
 type Run = (command: string, value?: string, target?: Element) => void;
 
 const TOOL =
-  "inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 opacity-75 hover:bg-current/10 hover:opacity-100 active:bg-current/25 aria-pressed:bg-current/20 aria-pressed:opacity-100 focus-visible:outline-2 focus-visible:outline-current [&_svg]:size-3.5";
-
-/** Text colors, readable on the light or the dark cards they are offered for. */
-const ON_LIGHT = {
-  Red: "#9c1c10",
-  Orange: "#7a3d00",
-  Green: "#1d5a24",
-  Blue: "#114a94",
-  Purple: "#6a22a8",
-};
-const ON_DARK = {
-  Red: "#ffb3a8",
-  Orange: "#ffc58a",
-  Green: "#a5e3a8",
-  Blue: "#a9d0ff",
-  Purple: "#dcbcff",
-};
+  "inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 opacity-70 hover:bg-current/(--soft) hover:opacity-100 active:bg-current/(--hover) aria-pressed:bg-current/(--hover) aria-pressed:opacity-100 focus-visible:outline-2 focus-visible:outline-current [&_svg]:size-3.5";
 
 /** Sizes of the <font> tag, the ones editing commands use. */
 const SIZES = { Small: "2", Normal: "3", Large: "5" };
@@ -52,17 +39,18 @@ interface Props {
   marks: Marks;
   /** The card's text color. */
   textColor: string;
+  /** The page's colors that text can have. */
+  colors: TextColors;
   run: Run;
 }
 
-export function NoteToolbar({ marks, textColor, run }: Props) {
-  const colors = isDark(textColor) ? ON_LIGHT : ON_DARK;
+export function NoteToolbar({ marks, textColor, colors, run }: Props) {
   return (
     // biome-ignore lint/a11y/useSemanticElements: a fieldset can't be laid out like this
     <div
       role="group"
       aria-label="Text formatting"
-      class="mt-[calc(-1*var(--pt))] mr-[calc(-1*var(--pr))] mb-2 ml-[calc(-1*var(--pl))] flex flex-none items-center self-stretch border-0 border-b border-solid border-current/15 px-1.5 py-0.5 @max-[170px]:hidden [@container(max-height:80px)]:hidden [-webkit-text-stroke-width:0]"
+      class="mt-[calc(-1*var(--pt))] mr-[calc(-1*var(--pr))] mb-2 ml-[calc(-1*var(--pl))] flex flex-none items-center self-stretch border-0 border-b border-solid border-current/(--soft) px-1.5 py-0.5 @max-[170px]:hidden [@container(max-height:80px)]:hidden [-webkit-text-stroke-width:0]"
       // Keeps the text selected while clicking the buttons.
       onMouseDown={(e) =>
         !(e.target as Element).closest("input") && e.preventDefault()
@@ -122,23 +110,24 @@ export function NoteToolbar({ marks, textColor, run }: Props) {
         class={clsx("p-1", PAGE_COLORS)}
       >
         {(close) =>
-          Object.entries({ Default: textColor, ...colors }).map(
-            ([name, color]) => (
-              <PopoverItem
-                key={name}
-                onClick={() => {
-                  close();
-                  run("foreColor", color);
-                }}
-              >
-                <span
-                  class="size-3.5 rounded-full border border-solid border-ink/40"
-                  style={{ background: color }}
-                />
-                {name}
-              </PopoverItem>
-            ),
-          )
+          [
+            ["Default", textColor],
+            ...TEXT_COLORS.map((key) => [PALETTE_NAMES[key], colors[key]]),
+          ].map(([name, color]) => (
+            <PopoverItem
+              key={name}
+              onClick={() => {
+                close();
+                run("foreColor", color);
+              }}
+            >
+              <span
+                class="size-3.5 rounded-full border border-solid border-line"
+                style={{ background: color }}
+              />
+              {name}
+            </PopoverItem>
+          ))
         }
       </Popover>
       <Popover

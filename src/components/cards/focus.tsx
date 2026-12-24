@@ -133,7 +133,7 @@ export function Focus({ card }: Props) {
             {time}
             {look === "digits" && (
               <div
-                class="h-[4px] flex-none overflow-hidden rounded-full bg-current/16 [@container(height<5.4em)]:hidden"
+                class="h-[4px] flex-none overflow-hidden rounded-full bg-current/(--soft) [@container(height<5.4em)]:hidden"
                 aria-hidden="true"
               >
                 <div
@@ -225,7 +225,7 @@ function Blocks({ length, spent, together }: BlocksProps) {
       {Array.from({ length: minutes }, (_, i) => (
         <span
           key={i}
-          class="overflow-hidden rounded-[min(4px,1.6cqh)] bg-current/16"
+          class="overflow-hidden rounded-[min(4px,1.6cqh)] bg-current/(--soft)"
         >
           <span
             class="card-accent block h-full bg-current"
@@ -254,9 +254,9 @@ const Water = ({ level, still }: WaterProps) => (
       class={clsx("water absolute inset-0", still && "still")}
       style={{ "--level": level }}
     >
-      {/* Two layers, so that the waves never look the same. Fainter on light cards, where --tint is lower. */}
-      <div class="wave opacity-[calc(var(--tint)*0.1+8%)] [--time:11s] [--wave:290px]" />
-      <div class="wave opacity-[calc(var(--tint)*0.12+10%)] [--time:7s] [--wave:210px]" />
+      {/* Two layers, so that the waves never look the same. */}
+      <div class="wave opacity-(--soft) [--time:11s] [--wave:290px]" />
+      <div class="wave opacity-(--soft) [--time:7s] [--wave:210px]" />
     </div>
   </div>
 );

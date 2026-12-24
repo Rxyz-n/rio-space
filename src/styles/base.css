@@ -25,6 +25,15 @@
 
 :root {
   color-scheme: dark;
+  /* How strong a color shows where it is see-through: every widget uses these steps and no others, the same on light and dark backgrounds. Pressable things go one step up under the pointer, and one more while pressed. */
+  /* Large quiet boxes: days, rows. */
+  --faint: 8%;
+  /* Fields, buttons, badges, tracks, and what is off. Also SOFT in utils/style.ts. */
+  --soft: 16%;
+  --hover: 24%;
+  --press: 32%;
+  /* Outlines that have to stand out. */
+  --edge: 48%;
 }
 html,
 body {

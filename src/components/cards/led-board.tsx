@@ -14,6 +14,7 @@ import {
 import type { CardData, CardOf, Style } from "@/model/types";
 import { clsx } from "@/utils";
 import { withAlpha } from "@/utils/color";
+import { SOFT } from "@/utils/style";
 
 /** A pixel font, drawn at its own size so that one of its pixels is one dot: see styles/fonts.css. */
 const FONT = '"Fusion Pixel 10px"';
@@ -144,7 +145,7 @@ export function LedBoard({ card }: Props) {
         cv.height = h * ratio;
         const g = cv.getContext("2d")!;
         g.scale(ratio, ratio);
-        const off = withAlpha(text.color, 10);
+        const off = withAlpha(text.color, SOFT);
         const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
         const start = performance.now();
         let shown: Dots = [];
@@ -168,7 +169,7 @@ export function LedBoard({ card }: Props) {
       ref={box.ref}
       class={clsx(
         "absolute inset-0",
-        !data.phrases.some((p) => p.text.trim()) && "opacity-60",
+        !data.phrases.some((p) => p.text.trim()) && "opacity-50",
       )}
     >
       <canvas ref={canvas} class="absolute inset-0 size-full" />

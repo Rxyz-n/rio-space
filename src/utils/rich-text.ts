@@ -28,10 +28,34 @@ const TAGS: Record<string, string> = {
   TD: "td",
   TH: "td",
 };
+/** Colors of the page that text can have, saved by name so that it follows them. */
+export const TEXT_COLORS = ["accent", "alert", "warning", "positive"] as const;
+/** "#rrggbb" for each. */
+export type TextColors = Record<(typeof TEXT_COLORS)[number], string>;
+const COLOR = new RegExp(`^(#[\\da-f]{6}|${TEXT_COLORS.join("|")})$`);
+
 /** Their text isn't content. */
 const SKIP = "script, style, title, template, noscript, textarea, select";
 
-function copy(from: Node, to: Node, plainColor: string) {
+/** A color in lower case, "#rrggbb" or a name → what to write instead; "" for the card's text color. */
+type Recolor = (color: string) => string;
+
+/** For saving: the page's colors by name. Text in the card's text color goes back to following the card. */
+export const toNames =
+  (colors: TextColors, plainColor: string): Recolor =>
+  (color) =>
+    color === plainColor.toLowerCase()
+      ? ""
+      : (TEXT_COLORS.find((key) => colors[key].toLowerCase() === color) ??
+        color);
+
+/** For showing: names back to the page's colors. */
+export const toColors =
+  (colors: TextColors): Recolor =>
+  (color) =>
+    colors[color as keyof TextColors] ?? color;
+
+function copy(from: Node, to: Node, recolor: Recolor) {
   for (const node of from.childNodes) {
     if (node instanceof Text) to.appendChild(new Text(node.data));
     if (!(node instanceof HTMLElement) || node.matches(SKIP)) continue;
@@ -41,10 +65,9 @@ function copy(from: Node, to: Node, plainColor: string) {
       if (url) el.setAttribute("href", url);
     }
     if (el.tagName === "FONT") {
-      const color = node.getAttribute("color") ?? "";
+      const color = recolor((node.getAttribute("color") ?? "").toLowerCase());
       const size = node.getAttribute("size") ?? "";
-      if (/^#[\da-f]{6}$/i.test(color) && color !== plainColor)
-        el.setAttribute("color", color);
+      if (COLOR.test(color)) el.setAttribute("color", color);
       if (/^[25]$/.test(size)) el.setAttribute("size", size);
     }
     // Bold turned off in a heading.
@@ -60,21 +83,17 @@ function copy(from: Node, to: Node, plainColor: string) {
       (/^(A|FONT)$/.test(el.tagName) && !el.hasAttributes()) ||
       // Google Docs wraps everything it copies in a <b> that isn't bold.
       (el.tagName === "B" && node.style.fontWeight === "normal");
-    copy(node, drop ? to : to.appendChild(el), plainColor);
+    copy(node, drop ? to : to.appendChild(el), recolor);
   }
 }
 
 /**
  * Rebuilds HTML from the tags above only, so nothing in it can run or load: pasted pages and imported files aren't trusted.
- * `plainColor`: the card's text color; text set to it goes back to following the card.
+ * `recolor`: changes the colors of text, see toNames and toColors.
  */
-export function cleanHtml(html: string, plainColor = ""): string {
+export function cleanHtml(html: string, recolor: Recolor = (c) => c): string {
   const box = document.createElement("div");
-  copy(
-    new DOMParser().parseFromString(html, "text/html").body,
-    box,
-    plainColor.toLowerCase(),
-  );
+  copy(new DOMParser().parseFromString(html, "text/html").body, box, recolor);
   // What the browser leaves behind when everything has been deleted.
   return /^(<(div|h2)>)?(<br>)?(<\/(div|h2)>)?$/.test(box.innerHTML)
     ? ""

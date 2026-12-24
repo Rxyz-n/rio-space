@@ -98,7 +98,7 @@ export function SiteIcon({ site, color, among }: Props) {
     <span
       class={clsx(
         "grid size-[1em] place-items-center overflow-clip leading-none whitespace-nowrap",
-        color === "tiles" && "rounded-[24%] bg-current/12",
+        color === "tiles" && "rounded-[24%] bg-current/(--soft)",
       )}
     >
       <span

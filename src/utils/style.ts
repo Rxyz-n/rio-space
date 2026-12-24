@@ -10,7 +10,6 @@ import type {
   Stop,
   Style,
 } from "@/model/types";
-import { isDark } from "@/utils";
 import { splitAlpha, toRgb, withAlpha } from "@/utils/color";
 
 export const FLEX = {
@@ -186,6 +185,9 @@ export function insideBorder({ W, H }: Size, borders: Border[]): Size {
   return { W: W - left - right, H: H - top - bottom };
 }
 
+/** The --soft level in %, for what can't read CSS variables: see base.css. */
+export const SOFT = 16;
+
 /** `s`: with its colors taken from the page's, see withPalette. `cut`: whether the card has an outline of its own, from its cuts or a slanted marquee. */
 export function cardCss(
   s: Style,
@@ -229,8 +231,6 @@ export function cardCss(
     ...(s.gapX !== null && { "--gx": `${s.gapX}px` }),
     ...(s.gapY !== null && { "--gy": `${s.gapY}px` }),
     "--ts": text.size / 100,
-    // How strong the water of a Focus timer is. Less on light cards, where the digits would be hard to read.
-    "--tint": isDark(text.color) ? "35%" : "70%",
     // Mixed with transparent, so the color space makes no difference.
     "--secondary":
       text.secondary || `color-mix(in srgb, ${text.color} 70%, transparent)`,

@@ -3,6 +3,7 @@ import type { ComponentChildren } from "preact";
 import { Dialog } from "@/components/ui/dialog";
 import { FileField } from "@/components/ui/file-field";
 import { Icon } from "@/components/ui/icon";
+import { CHECKS } from "@/components/ui/swatch";
 import { useAddImages } from "@/hooks/use-add-images";
 import { useDoc } from "@/hooks/use-doc";
 import { recolor, STICKERS } from "@/model/stickers";
@@ -124,10 +125,6 @@ interface ChoiceProps {
   onClick: () => void;
 }
 
-/** Light checks, as under a see-through image: dark lines with nothing filled in (the faces) and cream shapes both show on them. */
-const CHECKS =
-  "repeating-conic-gradient(#e6e7eb 0 25%, #cfd1d7 0 50%) 0 0 / 12px 12px";
-
 /** One sticker: its picture on checks, then its name. */
 const Choice = ({ name, url, pressed, onClick }: ChoiceProps) => (
   <button
@@ -138,7 +135,7 @@ const Choice = ({ name, url, pressed, onClick }: ChoiceProps) => (
   >
     <span
       class="grid size-12 place-items-center rounded-md"
-      style={{ background: CHECKS }}
+      style={{ background: `${CHECKS} 0 0 / 12px 12px` }}
     >
       <img
         class="size-10 object-contain"

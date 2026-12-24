@@ -207,7 +207,7 @@ function Row({ item, actions }: RowProps) {
       ) : (
         <button
           type="button"
-          class="grid size-[max(24px,1.85em)] flex-none cursor-pointer place-items-center rounded-[0.5em] border-0 bg-(--card-accent)/18 p-0 text-(--card-accent) hover:bg-(--card-accent)/30 active:bg-(--card-accent)/40 focus-visible:outline-2 focus-visible:outline-current [&>svg]:size-[1.15em]"
+          class="grid size-[max(24px,1.85em)] flex-none cursor-pointer place-items-center rounded-[0.5em] border-0 bg-(--card-accent)/(--soft) p-0 text-(--card-accent) hover:bg-(--card-accent)/(--hover) active:bg-(--card-accent)/(--press) focus-visible:outline-2 focus-visible:outline-current [&>svg]:size-[1.15em]"
           title="One more"
           aria-label={`One more: ${title}`}
           onClick={() => actions.onMore(item)}
@@ -293,8 +293,8 @@ function Meter({ item }: ItemProps) {
               i < done
                 ? "bg-(--card-accent)"
                 : i === done
-                  ? "bg-(--card-accent)/45"
-                  : "bg-current/16",
+                  ? "bg-(--card-accent)/(--edge)"
+                  : "bg-current/(--soft)",
             )}
           />
         ))}
@@ -305,7 +305,7 @@ function Meter({ item }: ItemProps) {
       class={clsx(
         // The same shape as the blocks of the other rows.
         "h-[0.5em] overflow-hidden rounded-[1.5px]",
-        total > 0 && "bg-current/16",
+        total > 0 && "bg-current/(--soft)",
       )}
       aria-hidden="true"
     >
@@ -345,7 +345,7 @@ function Ring({ item }: ItemProps) {
       stroke-width="9"
       aria-hidden="true"
     >
-      <circle cx="50" cy="50" r="42" class="stroke-current opacity-15" />
+      <circle cx="50" cy="50" r="42" class="stroke-current/(--soft)" />
       {done > 0 && (
         <circle
           cx="50"

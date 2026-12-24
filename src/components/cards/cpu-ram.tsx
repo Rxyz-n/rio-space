@@ -416,14 +416,14 @@ const Graph = ({ lines }: GraphProps) => (
     aria-hidden="true"
   >
     <path
-      class="opacity-15 [stroke:var(--text)]"
+      class="opacity-(--soft) [stroke:var(--text)]"
       d="M0 0H60M0 50H60M0 100H60"
       vector-effect="non-scaling-stroke"
     />
     {lines.map((line, i) => (
       <Fragment key={i}>
         <polygon
-          class="opacity-20"
+          class="opacity-(--soft)"
           points={`${line[0][0]},100 ${line.join(" ")} ${line.at(-1)![0]},100`}
           fill="currentColor"
           stroke="none"
@@ -462,7 +462,7 @@ const Tiles = ({ values }: TilesProps) => (
           value >= HIGH && ALERT,
         )}
         style={{
-          backgroundColor: `color-mix(in srgb, currentcolor ${Math.round(14 + 0.86 * value)}%, transparent)`,
+          backgroundColor: `color-mix(in srgb, currentcolor calc(var(--soft) + (100% - var(--soft)) * ${value / 100}), transparent)`,
         }}
       />
     ))}
@@ -485,9 +485,9 @@ const Blocks = ({ used, count }: BlocksProps) => (
     aria-hidden="true"
   >
     {Array.from({ length: count }, (_, i) => (
-      <span key={i} class="overflow-hidden bg-current/16">
+      <span key={i} class="overflow-hidden bg-current/(--soft)">
         <span
-          class="block h-full bg-current/80"
+          class="block h-full bg-current"
           style={{
             width: `${clamp((used * count) / 100 - i, 0, 1) * 100}%`,
           }}
@@ -553,7 +553,10 @@ function Lights({ id, samples, value, pitch, line }: LightsProps) {
         stroke-linecap="round"
         stroke-dasharray={`0 ${pitch}`}
       >
-        <path class="opacity-12 [stroke:var(--text)]" d={path(() => rows)} />
+        <path
+          class="opacity-(--soft) [stroke:var(--text)]"
+          d={path(() => rows)}
+        />
         <path d={path((i) => (hot[i] ? 0 : columns[i]))} />
         <path class={ALERT} d={path((i) => (hot[i] ? columns[i] : 0))} />
       </svg>
@@ -606,14 +609,12 @@ function Fan({ value }: PictureProps) {
             width="97"
             height="97"
             rx="15"
-            fill-opacity="0.07"
-            stroke="currentColor"
-            stroke-opacity="0.35"
+            class="fill-current/(--faint) stroke-current/(--edge)"
             stroke-width="2"
           />
-          <circle cx="50" cy="50" r="44.5" fill-opacity="0.07" />
+          <circle cx="50" cy="50" r="44.5" class="fill-current/(--faint)" />
           <path
-            class="opacity-45"
+            class="opacity-(--edge)"
             d="M11 11h0M89 11h0M11 89h0M89 89h0"
             stroke="currentColor"
             stroke-width="6.4"
@@ -670,16 +671,13 @@ const Sticks = ({ value = 0, align }: SticksProps) => (
     {[0, 1].map((stick) => (
       <g key={stick} transform={`translate(0 ${stick * 52})`}>
         <path
-          class="[color:var(--text)]"
+          class="fill-current/(--faint) stroke-current/(--edge) [color:var(--text)]"
           d="M2 2H128V17a4 4 0 0 0 0 8V42H70V38H64V42H2V25a4 4 0 0 0 0-8Z"
-          fill-opacity="0.09"
-          stroke="currentColor"
-          stroke-opacity="0.4"
           stroke-width="1.5"
         />
         {/* The contacts. */}
         <path
-          class="opacity-40 [color:var(--text)]"
+          class="opacity-(--edge) [color:var(--text)]"
           d="M6 37H62M72 37H126"
           stroke="currentColor"
           stroke-width="6"
@@ -695,7 +693,7 @@ const Sticks = ({ value = 0, align }: SticksProps) => (
           return (
             <g key={i}>
               <rect
-                class="opacity-16"
+                class="opacity-(--soft)"
                 x={x}
                 y="8"
                 width="11.6"
@@ -704,7 +702,6 @@ const Sticks = ({ value = 0, align }: SticksProps) => (
               />
               {full > 0 && (
                 <rect
-                  class="opacity-85"
                   x={x}
                   y={8 + 21 * (1 - full)}
                   width="11.6"

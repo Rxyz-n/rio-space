@@ -26,7 +26,7 @@ export const POSITIVE = "text-(--positive)";
 
 /** For a popover of a widget: the page's palette instead of the app's own colors. */
 export const PAGE_COLORS =
-  "[--color-panel:var(--page-card)] [--color-ink:var(--page-text)] [--color-line:color-mix(in_srgb,var(--page-text)_20%,var(--page-card))] [--color-field:color-mix(in_srgb,var(--page-text)_10%,var(--page-card))] [--color-dim:var(--page-secondary)] [--color-accent:var(--page-accent)] [--color-on-accent:var(--page-text)] [--card-accent:var(--page-accent)] [--secondary:var(--page-secondary)]";
+  "[--color-panel:var(--page-card)] [--color-ink:var(--page-text)] [--color-line:color-mix(in_srgb,var(--page-text)_var(--hover),var(--page-card))] [--color-field:color-mix(in_srgb,var(--page-text)_var(--soft),var(--page-card))] [--color-dim:var(--page-secondary)] [--color-accent:var(--page-accent)] [--color-on-accent:var(--page-text)] [--card-accent:var(--page-accent)] [--secondary:var(--page-secondary)]";
 
 /** For what is beside the main text: see cardCss. */
 export const SECONDARY = "text-(--secondary)";

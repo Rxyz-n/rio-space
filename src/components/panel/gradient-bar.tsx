@@ -1,13 +1,10 @@
 import type { TargetedPointerEvent } from "preact";
 
+import { CHECKS } from "@/components/ui/swatch";
 import { trackPointer } from "@/components/ui/track-pointer";
 import type { Stop } from "@/model/types";
 import { clamp, clsx } from "@/utils";
 import { stopsCss } from "@/utils/style";
-
-/** Shows through where the gradient is transparent. */
-const CHECKER =
-  "repeating-conic-gradient(var(--color-dim) 0 25%, var(--color-line) 0 50%) 0 0 / 12px 12px";
 
 interface Props {
   stops: Stop[];
@@ -38,7 +35,7 @@ export function GradientBar({ stops, selected, onSelect, onMove }: Props) {
     <div
       class="col-span-2 h-7 px-2.5"
       style={{
-        background: `linear-gradient(90deg, ${stopsCss(stops)}), ${CHECKER}`,
+        background: `linear-gradient(90deg, ${stopsCss(stops)}), ${CHECKS} 0 0 / 12px 12px`,
       }}
     >
       <div class="relative h-full">

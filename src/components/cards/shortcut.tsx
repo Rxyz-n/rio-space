@@ -200,7 +200,7 @@ const List = ({ data, style: { gapX, gapY } }: LookProps) => (
           <li key={site.id} class="min-w-0">
             <a
               class={clsx(
-                "flex items-center gap-[0.7em] rounded-[0.5em] text-inherit no-underline hover:bg-current/10 active:bg-current/20 focus-visible:-outline-offset-2 [@container(width<6em)]:justify-center",
+                "flex items-center gap-[0.7em] rounded-[0.5em] text-inherit no-underline hover:bg-current/(--soft) active:bg-current/(--hover) focus-visible:-outline-offset-2 [@container(width<6em)]:justify-center",
                 gapX === null && "px-[0.35em]",
                 // No taller than the icon, whatever the line height.
                 gapY === null

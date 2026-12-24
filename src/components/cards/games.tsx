@@ -159,7 +159,7 @@ const Covers = ({ games }: LookProps) => (
               short
               class="absolute top-[0.4em] left-[0.4em] [@container(height<3.2em)]:hidden"
             />
-            <span class="absolute inset-x-0 bottom-0 bg-linear-to-t from-(--page-card)/92 from-45% to-transparent px-[0.5em] pt-[0.9em] pb-[0.25em] text-start">
+            <span class="absolute inset-x-0 bottom-0 bg-linear-to-t from-(--page-card)/90 from-45% to-transparent px-[0.5em] pt-[0.9em] pb-[0.25em] text-start">
               <Title game={game} class="text-[0.87em] font-semibold" />
             </span>
           </Frame>
@@ -345,7 +345,7 @@ const Days = ({ game: { days }, short, class: place }: DaysProps) => (
   <span
     class={clsx(
       "inline-flex flex-none items-center gap-[0.27em] rounded-full px-[0.55em] text-[0.73em] leading-[1.64em] font-bold whitespace-nowrap text-(--page-text) tabular-nums [&>svg]:size-[1em] [&>svg]:stroke-[2.6]",
-      days <= SOON ? "bg-(--warning)" : "bg-(--page-card)/88",
+      days <= SOON ? "bg-(--warning)" : "bg-(--page-card)/90",
       place,
     )}
     title={leftText(days)}
@@ -363,7 +363,7 @@ interface FrameProps {
 const Frame = ({ class: size, children }: FrameProps) => (
   <span
     class={clsx(
-      "relative block aspect-[460/215] overflow-hidden bg-current/10",
+      "relative block aspect-[460/215] overflow-hidden bg-current/(--soft)",
       size,
     )}
   >
@@ -383,7 +383,7 @@ function Picture({ image, loading, class: motion }: PictureProps) {
   return (
     <span
       class={clsx(
-        "absolute inset-0 grid place-items-center [&>svg]:h-auto [&>svg]:max-h-[70%] [&>svg]:w-[min(40%,44px)] [&>svg]:opacity-55 [&>svg]:[stroke-width:1.4]",
+        "absolute inset-0 grid place-items-center [&>svg]:h-auto [&>svg]:max-h-[70%] [&>svg]:w-[min(40%,44px)] [&>svg]:opacity-50 [&>svg]:[stroke-width:1.4]",
         motion,
       )}
     >

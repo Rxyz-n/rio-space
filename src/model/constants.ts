@@ -446,9 +446,9 @@ export const DEFAULT_DATA: CardData = {
   "led-board": {
     phrases: [
       newPhrase("level-up", "LEVEL UP"),
-      { ...newPhrase("gg", "GG"), color: "#ffd36e" },
+      newPhrase("gg", "GG"),
       newPhrase("stay-cute", "STAY CUTE"),
-      { ...newPhrase("daikichi", "大吉"), color: "#ffd36e" },
+      newPhrase("daikichi", "大吉"),
     ],
     separator: "✦",
     speed: 50,
@@ -777,12 +777,7 @@ export const WIDGET_STYLE: Partial<Record<CardType, Partial<Style>>> = {
   focus: { text: placed("center") },
   "cpu-ram": { text: placed("center") },
   battery: { text: placed("center") },
-  // A board of dots: dark, with pink lights that glow.
-  "led-board": {
-    fills: [solid("#1c1418")],
-    padding: [10, 10, 10, 10],
-    text: { ...CARD_STYLE.text, color: "#ff6a9e" },
-  },
+  "led-board": { padding: [10, 10, 10, 10] },
   // A pill, like the browser's own search bar.
   search: {
     radius: [999, 999, 999, 999],

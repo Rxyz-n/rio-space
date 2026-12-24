@@ -46,7 +46,7 @@ export function AddBox({ label, hint, placeholder, onAdd }: AddBoxProps) {
   };
   return (
     <form
-      class="flex h-[2.4em] min-w-0 flex-1 items-center gap-[0.5em] rounded-[0.6em] bg-current/10 px-[0.6em] [&>svg]:size-[1.3em] [&>svg]:flex-none [&>svg]:text-(--secondary)"
+      class="flex h-[2.4em] min-w-0 flex-1 items-center gap-[0.5em] rounded-[0.6em] bg-current/(--soft) px-[0.6em] [&>svg]:size-[1.3em] [&>svg]:flex-none [&>svg]:text-(--secondary)"
       onSubmit={onSubmit}
     >
       <Icon name="plus" />
@@ -76,7 +76,7 @@ export function ItemEditor({ label, text, onDone }: ItemEditorProps) {
   return (
     <input
       ref={input}
-      class="min-w-0 flex-1 rounded-sm border-0 bg-current/10 p-0 outline-none"
+      class="min-w-0 flex-1 rounded-sm border-0 bg-current/(--soft) p-0 outline-none"
       aria-label={label}
       defaultValue={text}
       autocomplete="off"
@@ -107,7 +107,7 @@ export const DeleteButton = ({
   <button
     type="button"
     class={clsx(
-      "grid size-[1.35em] flex-none cursor-pointer place-items-center rounded-sm border-0 bg-transparent p-0 opacity-0 group-hover:opacity-60 hover:bg-current/15 hover:opacity-100 active:bg-current/25 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-current [&>svg]:size-[1em]",
+      "grid size-[1.35em] flex-none cursor-pointer place-items-center rounded-sm border-0 bg-transparent p-0 opacity-0 group-hover:opacity-70 hover:bg-current/(--soft) hover:opacity-100 active:bg-current/(--hover) focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-current [&>svg]:size-[1em]",
       extra,
     )}
     title="Delete"

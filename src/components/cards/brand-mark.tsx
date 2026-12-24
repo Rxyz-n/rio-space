@@ -14,7 +14,7 @@ export const BrandMark = ({ brand, color }: Props) => (
       "grid size-[1em] place-items-center",
       color === "tiles"
         ? // The thin line keeps a tile apart from a card of the same color.
-          "rounded-[24%] inset-ring inset-ring-current/12"
+          "rounded-[24%] inset-ring inset-ring-current/(--soft)"
         : "card-accent",
     )}
     style={

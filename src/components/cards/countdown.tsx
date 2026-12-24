@@ -135,7 +135,7 @@ const Tiles = ({ text, label, solid, font }: TilesProps) => (
           "grid h-[calc(1.36em*var(--lh))] w-[0.88em] place-items-center rounded-[0.14em]",
           solid
             ? "bg-(--card-accent) text-(--page-text)"
-            : "card-accent bg-(--card-accent)/17",
+            : "card-accent bg-(--card-accent)/(--soft)",
           // Its digits are higher up in their line than those of other fonts.
           font === LED_FONT && "pt-[0.3em]",
         )}

@@ -143,7 +143,7 @@ export function CardSlot({
               ),
             )}
             {card.style.blur > 0 && (
-              <div class="pointer-events-none absolute inset-0 rounded-[inherit] border border-solid border-ink/16" />
+              <div class="pointer-events-none absolute inset-0 rounded-[inherit] border border-solid border-current/(--soft)" />
             )}
             <div
               class={clsx(

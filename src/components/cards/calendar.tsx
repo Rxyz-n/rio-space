@@ -142,13 +142,12 @@ export function Calendar({ trim }: Props) {
           <tbody class="contents">
             {Array.from({ length: weeks }, (_, week) => (
               <tr key={week} class="contents">
-                {days.slice(week * 7, week * 7 + 7).map((day, i) => (
+                {days.slice(week * 7, week * 7 + 7).map((day) => (
                   <Day
                     key={day}
                     day={day}
                     today={today}
                     outside={toDate(day).getMonth() !== first.getMonth()}
-                    weekend={i > 4}
                     // Six weeks in a small card leave little room above the number.
                     tight={weeks > 5}
                     // Nor is there any for icons in the shortest cards.
@@ -161,7 +160,9 @@ export function Calendar({ trim }: Props) {
           </tbody>
         </table>
       </div>
-      {below && <Separator class="mt-[0.75em] mb-[0.65em] bg-current/20" />}
+      {below && (
+        <Separator class="mt-[0.75em] mb-[0.65em] bg-current/(--soft)" />
+      )}
       {(beside || below) &&
         (next.length ? (
           <div class="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -195,21 +196,20 @@ export function Calendar({ trim }: Props) {
 }
 
 const MONTH_BUTTON =
-  "grid size-[1.7em] min-h-5 min-w-5 flex-none cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 opacity-70 hover:bg-current/15 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-current active:bg-current/25 [&>svg]:size-[1.1em]";
+  "grid size-[1.7em] min-h-5 min-w-5 flex-none cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 opacity-70 hover:bg-current/(--soft) hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-current active:bg-current/(--hover) [&>svg]:size-[1.1em]";
 
 interface DayProps {
   day: string;
   today: string;
   /** In the month before or after. */
   outside: boolean;
-  weekend: boolean;
   tight: boolean;
   icons: boolean;
   items: CalendarItem[];
 }
 
 /** A box with the number of the day and an icon for each item. Pressing a day that has some lists them. */
-function Day({ day, today, outside, weekend, tight, icons, items }: DayProps) {
+function Day({ day, today, outside, tight, icons, items }: DayProps) {
   const isToday = day === today;
   const late = items.some((i) => isLate(i, today));
   const filled = isToday && !outside;
@@ -229,13 +229,10 @@ function Day({ day, today, outside, weekend, tight, icons, items }: DayProps) {
           : outside
             ? SECONDARY
             : late
-              ? "bg-(--alert)/22"
+              ? "bg-(--alert)/(--soft)"
               : items.length
-                ? "bg-(--card-accent)/22"
-                : clsx(
-                    weekend ? "bg-current/3" : "bg-current/6",
-                    day < today && SECONDARY,
-                  ),
+                ? "bg-(--card-accent)/(--soft)"
+                : clsx("bg-current/(--faint)", day < today && SECONDARY),
       )}
       aria-current={isToday ? "date" : undefined}
     >
@@ -267,7 +264,7 @@ function Day({ day, today, outside, weekend, tight, icons, items }: DayProps) {
           }
           triggerClass={clsx(
             inside,
-            "cursor-pointer border-0 bg-transparent p-0 leading-none text-inherit [font:inherit] hover:bg-current/15 active:bg-current/25 focus-visible:outline-2 focus-visible:outline-current",
+            "cursor-pointer border-0 bg-transparent p-0 leading-none text-inherit [font:inherit] hover:bg-current/(--soft) active:bg-current/(--hover) focus-visible:outline-2 focus-visible:outline-current",
           )}
           class={clsx("w-60 p-3", PAGE_COLORS)}
         >
@@ -323,7 +320,9 @@ function Item({ item, today, dated }: ItemProps) {
   const late = isLate(item, today);
   const tile = clsx(
     "grid size-[1.6em] flex-none place-items-center rounded-[0.5em] border-0 p-0",
-    late ? `${ALERT} bg-(--alert)/18` : "card-accent bg-(--card-accent)/18",
+    late
+      ? `${ALERT} bg-(--alert)/(--soft)`
+      : "card-accent bg-(--card-accent)/(--soft)",
   );
   return (
     <li class="flex flex-none items-center gap-[0.6em] text-[0.93em]">

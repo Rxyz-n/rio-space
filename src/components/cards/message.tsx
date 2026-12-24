@@ -7,7 +7,7 @@ import { SECONDARY, TRIMMED } from "./styles";
 
 /** Look of a button on a card, in the card's text color. */
 export const BUTTON =
-  "cursor-pointer rounded-[0.5em] border-0 bg-current/12 hover:bg-current/22 active:bg-current/30 focus-visible:outline-2 focus-visible:outline-current";
+  "cursor-pointer rounded-[0.5em] border-0 bg-current/(--soft) hover:bg-current/(--hover) active:bg-current/(--press) focus-visible:outline-2 focus-visible:outline-current";
 /** A button with a text, or a link that looks like one. */
 export const ACTION = clsx(
   BUTTON,

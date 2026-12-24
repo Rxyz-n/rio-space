@@ -101,7 +101,7 @@ function Choices<T extends string>({
                 ? "border-solid border-line [border-width:0_0_0_1px]"
                 : "border-0",
               on
-                ? "bg-line font-semibold text-ink active:bg-line/70"
+                ? "bg-line font-semibold text-ink active:bg-line/50"
                 : "bg-transparent text-dim hover:bg-line/50 hover:text-ink active:bg-line",
             )}
             onClick={() =>

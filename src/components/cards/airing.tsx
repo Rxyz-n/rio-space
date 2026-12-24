@@ -28,15 +28,12 @@ import { ONE_LINE, SECONDARY, TRIMMED } from "./styles";
 /** Text sizes: 15px for the main text, 13px beside it, 11px on badges. */
 const PILL =
   "inline-block flex-none rounded-full px-[0.55em] text-[0.73em] leading-[1.64em] font-bold whitespace-nowrap tabular-nums";
-const PLAIN_PILL = clsx(PILL, "bg-current/12");
-const HOT_PILL = clsx(
-  PILL,
-  "bg-[color-mix(in_srgb,var(--card-accent)_30%,transparent)]",
-);
+const PLAIN_PILL = clsx(PILL, "bg-current/(--soft)");
+const HOT_PILL = clsx(PILL, "bg-(--card-accent)/(--soft)");
 const TAG = clsx(PILL, "tracking-[0.02em] text-(--page-text) uppercase");
 /** A line with a faint bar on its left. */
 const PLAIN_BAR =
-  "border-0 border-l-[3px] border-solid border-current/22 pl-[0.53em]";
+  "border-0 border-l-[3px] border-solid border-current/(--soft) pl-[0.53em]";
 /** Lines of a list that scrolls, with room for the accents of trimmed text: see ScrollList. */
 const LINES =
   "flex min-h-0 flex-1 flex-col [--in:4px] gap-y-[var(--gy,0.53em)]";
@@ -165,8 +162,8 @@ const Covers = ({ episodes }: LookProps) => (
 const DAY_BUTTON =
   "min-w-0 cursor-pointer rounded-[6px] border-0 p-0 text-[0.8em] leading-[2em] focus-visible:outline-2 focus-visible:outline-current";
 /** The day shown. Apart from OTHER_DAY, as clsx doesn't settle two classes setting the same property. */
-const TODAY = "bg-current/14 font-bold text-inherit";
-const OTHER_DAY = clsx("bg-transparent hover:bg-current/10", SECONDARY);
+const TODAY = "bg-current/(--soft) font-bold text-inherit";
+const OTHER_DAY = clsx("bg-transparent hover:bg-current/(--soft)", SECONDARY);
 
 /** The next 7 days, today first: a day at a time with buttons for the days, its episodes on a line through the day, or on wide cards all of them in columns of posters. */
 function Week({ episodes, now }: TimedProps) {
@@ -257,7 +254,7 @@ function Week({ episodes, now }: TimedProps) {
         ) : (
           <div
             class={clsx(
-              "flex flex-1 flex-col items-center justify-center gap-[0.4em] text-center text-[0.87em] [&>svg]:size-[1.6em] [&>svg]:opacity-70",
+              "flex flex-1 flex-col items-center justify-center gap-[0.4em] text-center text-[0.87em] [&>svg]:size-[1.6em] [&>svg]:opacity-50",
               SECONDARY,
             )}
           >
@@ -310,7 +307,7 @@ function Week({ episodes, now }: TimedProps) {
 /** Where a poster would be, in a day with fewer episodes than the busiest: fainter than a poster, and as tall as one with its time, so that the rows line up. */
 const EmptySlot = () => (
   <span aria-hidden="true" class="mb-[0.53em] block">
-    <span class="grid aspect-[2/3] place-items-center rounded-[4px] bg-current/6 [&>svg]:h-auto [&>svg]:w-[min(40%,32px)] [&>svg]:opacity-30">
+    <span class="grid aspect-[2/3] place-items-center rounded-[4px] bg-current/(--soft) [&>svg]:h-auto [&>svg]:w-[min(40%,32px)] [&>svg]:opacity-50">
       <Icon name="tv" />
     </span>
     <span
@@ -387,16 +384,20 @@ interface RailProps {
 /** A dot on the line through the day, filled in the accent for the next episode. The line stops at the dot, rather than going under it, so that the empty dots show the card through. It reaches into the gaps between lines, but not above the first or below the last. */
 const Rail = ({ hot, first, last }: RailProps) => (
   <span class="-my-[calc(var(--gy,0.53em)/2)] flex flex-col items-center self-stretch">
-    <span class={clsx("w-[2px] flex-1 bg-current/14", first && "invisible")} />
+    <span
+      class={clsx("w-[2px] flex-1 bg-current/(--soft)", first && "invisible")}
+    />
     <span
       class={clsx(
         "flex-none rounded-full",
         hot
-          ? "size-[0.73em] bg-(--card-accent) shadow-[0_0_0_3px_color-mix(in_srgb,var(--card-accent)_28%,transparent)]"
-          : "size-[0.6em] shadow-[inset_0_0_0_2px_color-mix(in_srgb,currentcolor_45%,transparent)]",
+          ? "size-[0.73em] bg-(--card-accent) shadow-[0_0_0_3px_color-mix(in_srgb,var(--card-accent)_var(--soft),transparent)]"
+          : "size-[0.6em] shadow-[inset_0_0_0_2px_color-mix(in_srgb,currentcolor_var(--edge),transparent)]",
       )}
     />
-    <span class={clsx("w-[2px] flex-1 bg-current/14", last && "invisible")} />
+    <span
+      class={clsx("w-[2px] flex-1 bg-current/(--soft)", last && "invisible")}
+    />
   </span>
 );
 
@@ -419,7 +420,7 @@ const Ring = ({ now, at }: RingProps) => (
         r="25"
         fill="none"
         stroke-width="4"
-        class="stroke-current/14"
+        class="stroke-current/(--soft)"
       />
       <circle
         cx="29"
@@ -489,12 +490,12 @@ function Poster({ src, class: size }: PosterProps) {
   return (
     <span
       class={clsx(
-        "relative block w-full overflow-hidden rounded-[6px] bg-current/10",
+        "relative block w-full overflow-hidden rounded-[6px] bg-current/(--soft)",
         size,
       )}
     >
       {!src || failed === src ? (
-        <span class="absolute inset-0 grid place-items-center opacity-55 [&>svg]:h-auto [&>svg]:max-h-[70%] [&>svg]:w-[min(40%,32px)]">
+        <span class="absolute inset-0 grid place-items-center opacity-50 [&>svg]:h-auto [&>svg]:max-h-[70%] [&>svg]:w-[min(40%,32px)]">
           <Icon name="tv" />
         </span>
       ) : (

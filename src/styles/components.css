@@ -58,7 +58,7 @@ body:has(.panel.editing) .selection {
     padding-left: 1.2em;
   }
   li::marker {
-    color: color-mix(in srgb, currentcolor 65%, transparent);
+    color: var(--secondary);
   }
   a {
     color: inherit;
@@ -72,7 +72,7 @@ body:has(.panel.editing) .selection {
   }
   td {
     padding: 0.15em 0.4em;
-    border: 1px solid color-mix(in srgb, currentcolor 35%, transparent);
+    border: 1px solid color-mix(in srgb, currentcolor var(--edge), transparent);
     vertical-align: top;
     overflow-wrap: anywhere;
   }
@@ -104,7 +104,8 @@ hex-alpha-color-picker {
     height: 168px;
     border: 0;
     border-radius: 6px;
-    box-shadow: inset 0 0 0 1px rgb(236 238 242 / 0.08);
+    box-shadow: inset 0 0 0 1px
+      color-mix(in srgb, var(--color-ink) 25%, transparent);
   }
   &::part(hue),
   &::part(alpha) {
@@ -115,7 +116,7 @@ hex-alpha-color-picker {
   }
   &::part(alpha) {
     margin-bottom: 2px;
-    background-color: #d4d6dc;
+    background-color: var(--color-ink);
   }
   &::part(saturation-pointer),
   &::part(hue-pointer),
@@ -125,7 +126,7 @@ hex-alpha-color-picker {
     border: 2px solid var(--color-ink);
     background: var(--color-ink);
     box-shadow:
-      0 0 0 1px rgb(17 18 21 / 0.35),
-      0 1px 3px rgb(17 18 21 / 0.4);
+      0 0 0 1px color-mix(in srgb, var(--color-shade) 40%, transparent),
+      0 1px 3px color-mix(in srgb, var(--color-shade) 40%, transparent);
   }
 }

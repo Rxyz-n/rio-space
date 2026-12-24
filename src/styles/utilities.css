@@ -10,7 +10,7 @@
   --gap: max(3px, 0.0375em);
   /* The digits are taller than the background's box. */
   padding-block: 0.3em;
-  opacity: 0.16;
+  opacity: var(--soft);
   background:
     radial-gradient(circle, currentcolor 25%, transparent 34%) 0 0 / var(--gap)
     var(--gap);

@@ -68,7 +68,7 @@ export function Marquee({ card }: Props) {
             <div
               key={i}
               ref={i === 0 ? round.ref : undefined}
-              class={clsx("flex flex-none", empty && "opacity-60")}
+              class={clsx("flex flex-none", empty && "opacity-50")}
               aria-hidden={i > 0 || undefined}
             >
               {phrases.map((phrase) => (

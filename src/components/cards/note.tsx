@@ -1,9 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 
+import { useDoc } from "@/hooks/use-doc";
 import type { CardOf } from "@/model/types";
 import { writeData } from "@/store/actions";
 import { clsx } from "@/utils";
-import { cleanHtml } from "@/utils/rich-text";
+import { splitAlpha } from "@/utils/color";
+import { cleanHtml, toColors, toNames } from "@/utils/rich-text";
 import type { Marks } from "./note-toolbar";
 import { NoteToolbar } from "./note-toolbar";
 import { TRIM } from "./styles";
@@ -25,18 +27,28 @@ interface Props {
 export function Note({ card }: Props) {
   const { html } = card.data;
   const { color, trim } = card.style.text;
+  const { palette } = useDoc().doc;
+  // The editing commands only know colors without opacity.
+  const colors = {
+    accent: splitAlpha(card.style.text.accent).hex,
+    alert: splitAlpha(palette.alert).hex,
+    warning: splitAlpha(palette.warning).hex,
+    positive: splitAlpha(palette.positive).hex,
+  };
+  /** Any other color changes what the editor has to show. */
+  const inks = [color, ...Object.values(colors)].join();
   const editor = useRef<HTMLDivElement>(null);
   /** What the editor shows. While typing it is already up to date, and filling it again would lose the caret. */
-  const shown = useRef({ html: "", color });
+  const shown = useRef({ html: "", inks });
   /** Last selection inside the editor, to return to after using the toolbar. */
   const range = useRef<Range | null>(null);
   const [marks, setMarks] = useState(NO_MARKS);
 
   useLayoutEffect(() => {
-    if (shown.current.html === html && shown.current.color === color) return;
-    shown.current = { html, color };
-    editor.current!.innerHTML = cleanHtml(html);
-  }, [html, color]);
+    if (shown.current.html === html && shown.current.inks === inks) return;
+    shown.current = { html, inks };
+    editor.current!.innerHTML = cleanHtml(html, toColors(colors));
+  }, [html, inks]);
 
   const readMarks = () => {
     const box = editor.current;
@@ -73,8 +85,8 @@ export function Note({ card }: Props) {
   }, []);
 
   const onInput = () => {
-    const next = cleanHtml(editor.current!.innerHTML, color);
-    shown.current = { html: next, color };
+    const next = cleanHtml(editor.current!.innerHTML, toNames(colors, color));
+    shown.current = { html: next, inks };
     writeData("note", card.id, () => ({ html: next }));
   };
 
@@ -108,7 +120,7 @@ export function Note({ card }: Props) {
 
   return (
     <>
-      <NoteToolbar marks={marks} textColor={color} run={run} />
+      <NoteToolbar marks={marks} textColor={color} colors={colors} run={run} />
       {/* biome-ignore lint/a11y/useSemanticElements: a textarea can't hold formatted text */}
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: with the keyboard, links open from the toolbar */}
       <div

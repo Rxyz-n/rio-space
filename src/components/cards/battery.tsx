@@ -16,7 +16,7 @@ const COLORS: Record<BatteryState, string> = {
   usual: "card-accent",
 };
 /** The empty part of a drawing, in the text color. */
-const OFF = "bg-current/14";
+const OFF = "bg-current/(--soft)";
 const LIGHTS = 10;
 const HEARTS = 5;
 /** A pixel heart, 7 × 6. */
@@ -212,7 +212,7 @@ function Cell(shape: Shape) {
   const border = Math.max(1.5, thick * 0.06);
   const body = (
     <div
-      class="relative box-border min-h-0 flex-1 self-stretch border-solid border-current/55"
+      class="relative box-border min-h-0 flex-1 self-stretch border-solid border-current/(--edge)"
       style={{
         borderWidth: `${border}px`,
         borderRadius: `${thick * 0.22}px`,
@@ -404,7 +404,7 @@ function Hp(shape: Shape) {
             shape-rendering="crispEdges"
             style={{ height: `${size}px`, width: `${(size * 7) / 6}px` }}
           >
-            <path class="opacity-14" d={HEART} fill="currentColor" />
+            <path class="opacity-(--soft)" d={HEART} fill="currentColor" />
             {full > 0 && (
               // Cuts the heart to the part that is full.
               <svg
@@ -466,7 +466,7 @@ function Inside(shape: Shape) {
       style={{ fontSize: `${em}px` }}
     >
       <div
-        class="relative box-border min-h-0 w-full min-w-0 flex-1 self-stretch border-solid border-current/55"
+        class="relative box-border min-h-0 w-full min-w-0 flex-1 self-stretch border-solid border-current/(--edge)"
         style={{
           borderWidth: `${border}px`,
           borderRadius: `${small ? 9 : 12}px`,
@@ -508,7 +508,7 @@ function Nub({ tall, long, thin }: NubProps) {
   const r = `${thin * 0.6}px`;
   return (
     <i
-      class="block flex-none bg-current/55"
+      class="block flex-none bg-current/(--edge)"
       style={
         tall
           ? {

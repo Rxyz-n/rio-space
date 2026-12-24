@@ -1,9 +1,9 @@
 import { clsx } from "@/utils";
 import { splitAlpha } from "@/utils/color";
 
-/** Shows under a see-through color. */
-const CHECKS =
-  "repeating-conic-gradient(#8a8d96 0 25%, #d4d6dc 0 50%) 0 0 / 8px 8px";
+/** Checks shown under anything see-through. Add their place and size. */
+export const CHECKS =
+  "repeating-conic-gradient(var(--color-dim) 0 25%, var(--color-ink) 0 50%)";
 
 interface Props {
   /** "#rrggbb" or "#rrggbbaa". */
@@ -23,12 +23,9 @@ export function Swatch({ color, split, class: size }: Props) {
       : `linear-gradient(${color} 0 0)`;
   return (
     <span
-      class={clsx(
-        "block flex-none rounded shadow-[inset_0_0_0_1px_rgb(236_238_242/0.25)]",
-        size,
-      )}
+      class={clsx("block flex-none rounded inset-ring inset-ring-ink/25", size)}
       // The shadow is drawn over the background, so the edge shows on any color.
-      style={{ background: `${layer}, ${CHECKS}` }}
+      style={{ background: `${layer}, ${CHECKS} 0 0 / 8px 8px` }}
     />
   );
 }

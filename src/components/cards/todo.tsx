@@ -99,15 +99,15 @@ export function Todo({ card }: Props) {
         class={clsx(
           // The two notches beside the stub are holes: the card shows through.
           "group flex h-[3.1em] flex-none rounded-[0.55em] [--notch:0.4em] [--stub:3.1em] [mask:radial-gradient(circle_at_var(--stub)_0,#0000_var(--notch),#000_calc(var(--notch)+0.5px))_top/100%_51%_no-repeat,radial-gradient(circle_at_var(--stub)_100%,#0000_var(--notch),#000_calc(var(--notch)+0.5px))_bottom/100%_51%_no-repeat]",
-          tone ? "bg-(--tone)/7" : "bg-current/8",
+          tone ? "bg-(--tone)/(--faint)" : "bg-current/(--faint)",
           done && "opacity-50",
         )}
         style={tone ? { "--tone": tone } : undefined}
       >
         <span
           class={clsx(
-            "grid w-(--stub) flex-none place-content-center justify-items-center border-0 border-r-[1.5px] border-dashed border-current/45 leading-none",
-            tone ? "bg-(--tone)/22 text-(--tone)" : SECONDARY,
+            "grid w-(--stub) flex-none place-content-center justify-items-center border-0 border-r-[1.5px] border-dashed border-current/(--edge) leading-none",
+            tone ? "bg-(--tone)/(--soft) text-(--tone)" : SECONDARY,
           )}
         >
           {due ? (
@@ -127,7 +127,7 @@ export function Todo({ card }: Props) {
               </b>
             </>
           ) : (
-            <span class="opacity-60 [&>svg]:size-[1.35em]">
+            <span class="opacity-50 [&>svg]:size-[1.35em]">
               <Icon name="calendar" />
             </span>
           )}
@@ -214,7 +214,7 @@ export function Todo({ card }: Props) {
           <span class={TRIMMED}>To-do</span>
           {tasks.length > 0 && (
             <>
-              <span class="ml-[0.4em] h-[0.3em] flex-1 overflow-hidden rounded-full bg-current/15">
+              <span class="ml-[0.4em] h-[0.3em] flex-1 overflow-hidden rounded-full bg-current/(--soft)">
                 <span
                   class="block h-full rounded-full bg-(--card-accent)"
                   style={{ width: `${(done / tasks.length) * 100}%` }}
@@ -241,7 +241,7 @@ export function Todo({ card }: Props) {
           label={`Filter: ${TODO_FILTERS[filter]}`}
           trigger={<Icon name="filter" />}
           triggerClass={clsx(
-            "grid size-[2.4em] flex-none cursor-pointer place-items-center rounded-[0.6em] border-0 bg-current/10 p-0 hover:bg-current/20 active:bg-current/25 focus-visible:outline-2 focus-visible:outline-current [&>svg]:size-[1.1em]",
+            "grid size-[2.4em] flex-none cursor-pointer place-items-center rounded-[0.6em] border-0 bg-current/(--soft) p-0 hover:bg-current/(--hover) active:bg-current/(--press) focus-visible:outline-2 focus-visible:outline-current [&>svg]:size-[1.1em]",
             // Filled in while filtering, so it doesn't only differ in color.
             filter === "all"
               ? "[&>svg]:text-(--secondary)"
@@ -295,7 +295,7 @@ const Check = ({ task, onChange }: CheckProps) => (
     <input
       type="checkbox"
       // The box is drawn smaller than the area that can be clicked.
-      class="peer m-0 block size-full cursor-pointer appearance-none rounded-[0.3em] border border-solid border-current/40 bg-transparent after:absolute after:-inset-1 hover:border-current/80 not-checked:active:bg-current/25 checked:active:opacity-80 checked:border-(--card-accent) checked:bg-(--card-accent) focus-visible:outline-2 focus-visible:outline-current"
+      class="peer m-0 block size-full cursor-pointer appearance-none rounded-[0.3em] border border-solid border-current/(--edge) bg-transparent after:absolute after:-inset-1 hover:border-current not-checked:active:bg-current/(--hover) checked:active:opacity-70 checked:border-(--card-accent) checked:bg-(--card-accent) focus-visible:outline-2 focus-visible:outline-current"
       aria-label={task.title}
       checked={task.done}
       onChange={(e) => onChange(e.currentTarget.checked)}

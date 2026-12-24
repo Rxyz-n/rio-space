@@ -26,7 +26,7 @@ export function StickerFields({ id, data }: Props) {
       <div class="flex gap-2">
         <button
           type="button"
-          class="grid size-16 flex-none cursor-pointer place-items-center rounded-md border border-dashed border-current/45 bg-transparent p-0 text-dim transition-colors hover:bg-line/50 hover:text-ink active:bg-line motion-reduce:transition-none focus-ring"
+          class="grid size-16 flex-none cursor-pointer place-items-center rounded-md border border-dashed border-dim bg-transparent p-0 text-dim transition-colors hover:bg-line/50 hover:text-ink active:bg-line motion-reduce:transition-none focus-ring"
           aria-haspopup="dialog"
           aria-label="Choose a sticker"
           title="Choose a sticker"

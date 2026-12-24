@@ -34,12 +34,13 @@ import { fillCss } from "@/utils/style";
 import { ACTION, CardIconButton, Message } from "./message";
 import { WHOLE_CARD } from "./styles";
 
-/** Dark whatever the card's colors, so that it reads over any picture. */
-const PLATE = "h-7 rounded-lg bg-shade/72 font-ui text-xs text-ink";
+/** In the page's colors, solid enough to read over any picture. */
+const PLATE =
+  "h-7 rounded-lg bg-(--page-card)/80 font-ui text-xs text-(--page-text)";
 const PLATE_BUTTON =
-  "cursor-pointer border-0 p-0 hover:bg-shade/90 active:bg-shade focus-visible:outline-2 focus-visible:outline-ink";
+  "cursor-pointer border-0 p-0 hover:bg-(--page-card)/90 active:bg-(--page-card) focus-visible:outline-2 focus-visible:outline-(--page-text)";
 const TILE =
-  "relative block cursor-pointer overflow-hidden rounded-[var(--r)] border-0 bg-current/10 p-0 active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-current";
+  "relative block cursor-pointer overflow-hidden rounded-[var(--r)] border-0 bg-current/(--soft) p-0 active:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-current";
 const ZOOM =
   "[&_[data-picture]]:transition-[scale] [&_[data-picture]]:duration-250 [&_[data-picture]]:ease-out hover:[&_[data-picture]]:scale-105 motion-reduce:[&_[data-picture]]:transition-none";
 
@@ -337,7 +338,7 @@ function Large({ picture, tile, size, open, onClose, onClosed }: LargeProps) {
     >
       <span
         class={clsx(
-          "absolute inset-0 bg-shade/85 transition-opacity ease-out motion-reduce:transition-none starting:opacity-0",
+          "absolute inset-0 bg-(--page-card)/90 transition-opacity ease-out motion-reduce:transition-none starting:opacity-0",
           speed,
           !open && "opacity-0",
         )}
@@ -429,7 +430,7 @@ function Panel({ points, onClick, children }: PanelProps) {
     height: `${Math.max(...ys) - top}px`,
     clipPath: `polygon(${corners.map(([x, y]) => `${x}px ${y}px`)})`,
   };
-  const shape = "absolute block bg-current/10 p-0";
+  const shape = "absolute block bg-current/(--soft) p-0";
   if (!onClick)
     return (
       <div class={shape} style={style}>
@@ -442,7 +443,7 @@ function Panel({ points, onClick, children }: PanelProps) {
       class={clsx(
         shape,
         ZOOM,
-        "group cursor-pointer border-0 outline-none active:opacity-80",
+        "group cursor-pointer border-0 outline-none active:opacity-70",
       )}
       style={style}
       title="Another picture"
@@ -452,7 +453,7 @@ function Panel({ points, onClick, children }: PanelProps) {
       {children}
       {/* An outline would be cut off with the corners. Only its inner half shows. */}
       <svg
-        class="absolute inset-0 hidden size-full fill-none stroke-ink stroke-[6] group-focus-visible:block"
+        class="absolute inset-0 hidden size-full fill-none stroke-(--page-text) stroke-[6] group-focus-visible:block"
         aria-hidden="true"
       >
         <polygon points={corners.join(" ")} />
