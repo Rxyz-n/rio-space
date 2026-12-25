@@ -117,7 +117,7 @@ export const WIDGET_GROUPS: Record<string, WidgetType[]> = {
   "Games & media": ["progress", "airing", "music", "stamina", "games"],
   "Web & computer": ["search", "shortcut", "cpu-ram", "battery"],
   Decoration: ["pictures", "greeting", "marquee", "led-board"],
-  // Unlike other cards: a sticker has no box, a pet leaves its card.
+  // Unlike other cards: a sticker has no box, a pet leaves its card. A card keeps one of these for good: no other widget takes its place, nor the other way round.
   Special: ["sticker", "pet"],
 };
 export const CARD_NAMES: Record<CardType, string> = {

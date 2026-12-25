@@ -36,32 +36,38 @@ import { StaminaFields } from "./stamina-fields";
 import { StickerFields } from "./sticker-fields";
 import { WorldClockFields } from "./world-clock-fields";
 
+/** The widgets that can take each other's place in a card. */
+const { Special, ...SWAPPED } = WIDGET_GROUPS;
+
 interface Props {
   card: Card;
   /** The card's text style as it shows, with its Auto colors taken from the page. */
   text: Style["text"];
 }
 
-/** The widget in a card, plus its settings. Calendars and pets have none; nor do notes, which are filled in right on the card. */
+/** The widget in a card, plus its settings. Calendars have none; nor do notes, which are filled in right on the card. */
 export function ContentSection({ card, text }: Props) {
+  const special = card.type !== "empty" && Special.includes(card.type);
   return (
     <Section
       title="Content"
       action={
-        <AddDelete
-          name="widget"
-          present={card.type !== "empty"}
-          onAdd={() => setWidget(card.id, "clock")}
-          onDelete={() => setWidget(card.id, "empty")}
-        />
+        !special && (
+          <AddDelete
+            name="widget"
+            present={card.type !== "empty"}
+            onAdd={() => setWidget(card.id, "clock")}
+            onDelete={() => setWidget(card.id, "empty")}
+          />
+        )
       }
     >
-      {card.type !== "empty" && (
+      {card.type !== "empty" && !special && (
         <Select
           label="Widget"
           value={card.type}
           options={WIDGET_NAMES}
-          groups={WIDGET_GROUPS}
+          groups={SWAPPED}
           onChange={(type) => setWidget(card.id, type)}
         />
       )}

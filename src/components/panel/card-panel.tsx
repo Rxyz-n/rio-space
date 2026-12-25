@@ -101,8 +101,13 @@ export function CardPanel({ doc, card, locking, onLock, onMark }: Props) {
       />
       <Separator />
 
-      <ContentSection card={card} text={shown} />
-      <Separator />
+      {/* A pet has nothing to set. */}
+      {card.type !== "pet" && (
+        <>
+          <ContentSection card={card} text={shown} />
+          <Separator />
+        </>
+      )}
 
       {box && (
         <>
