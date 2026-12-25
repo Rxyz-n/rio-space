@@ -302,6 +302,13 @@ const READY = [
   ".obbbooooooooooobbbo",
   "..oooo.........oooo.",
 ];
+// Over the edge it stands on, looking down.
+const HEAD_DOWN = face({
+  5: BLANK,
+  6: BLANK,
+  7: "obbbbebbbebbo",
+  8: "obbppebabeppo",
+});
 const TAIL_LOW_A = [
   "oo.....",
   "obo....",
@@ -579,6 +586,8 @@ export const FRAMES = {
   creep2: frame([TAIL_LOW_B, 0, 1], [CREEP_B, 6, 0], [HEAD_LOW, 18, 1]),
   ready1: frame([TAIL_LOW_A, 0, 3], [READY, 5, 0], [HEAD_LOW, 18, 0]),
   ready2: frame([TAIL_LOW_B, 1, 3], [READY, 6, 0], [HEAD_LOW, 18, 0]),
+  peek1: frame([TAIL_HIGH, 4, 7], [READY, 5, 0], [HEAD_DOWN, 18, -3]),
+  peek2: frame([TAIL_HIGH, 3, 7], [READY, 5, 0], [HEAD_DOWN, 19, -5]),
   run1: frame([RUN_LONG, 0, 2], [HEAD, 18, 7]),
   run2: frame([RUN_LAND, 0, 0], [HEAD, 18, 4]),
   run3: frame([RUN_ROUND, 1, 0], [HEAD, 18, 4]),
@@ -606,7 +615,9 @@ export const ACTS = {
     220,
   ],
   walk: [["walk1", "walk2", "walk3", "walk4"], 130],
-  hurry: [["walk1", "walk2", "walk3", "walk4"], 65],
+  // Its feet keep up with how fast it goes, see GAITS in pet-life.ts.
+  trot: [["walk1", "walk2", "walk3", "walk4"], 65],
+  lope: [["run1", "run2", "run3", "run4"], 120],
   crouch: [["crouch"], 1000],
   up: [["up"], 1000],
   down: [["down"], 1000],
@@ -618,23 +629,11 @@ export const ACTS = {
     220,
   ],
   nap: [["sleep1", "sleep2"], 1100],
-  look: [
-    [
-      "sit1",
-      "sit1",
-      "look1",
-      "look1",
-      "look1",
-      "look1",
-      "sit1",
-      "look2",
-      "look2",
-      "look2",
-      "sit1",
-      "blink",
-    ],
-    260,
-  ],
+  // Held for as long as it looks there.
+  lookBack: [["look1"], 1000],
+  lookUp: [["look2"], 1000],
+  blink: [["blink"], 1000],
+  peek: [["peek1", "peek2", "peek2", "peek2", "peek1", "peek2", "peek2"], 170],
   yawn: [
     [
       "sit1",

@@ -6,13 +6,13 @@ import type { Act, FrameName } from "./pet-frames";
 import { ACTS, FRAMES, W } from "./pet-frames";
 
 /** px a second, and px a second². */
-const WALK = 48;
-const RUN = 190;
 const FLY = 130;
 const GRAVITY = 2400;
-/** Pixels of the drawings a second. */
-const DASH = 105;
-const CREEP = 11;
+/** Pixels of the drawings a second. One that is faster needs its frames faster by as much, or its feet slide. */
+const GAITS = { walk: 16, trot: 32, lope: 65, run: 105, creep: 11 };
+/** How far it goes at a walk, and at a trot, px. */
+const NEAR = 260;
+const FAR = 520;
 
 /** At night it goes to bed this long after the page was opened, or it was clicked. */
 const UP_AT_NIGHT = 60e3;
@@ -26,9 +26,10 @@ export interface PetElements {
   cat: HTMLElement;
   lift: HTMLElement;
   sway: HTMLElement;
-  flip: HTMLElement;
   /** Every frame, side by side. */
   strip: SVGElement;
+  /** All that is drawn in `strip`, to mirror. */
+  flip: SVGElement;
   heart: SVGElement;
   zed: SVGElement;
 }
@@ -59,6 +60,7 @@ const NOWHERE = {
   did: "",
   opened: "",
   last: {} as Cat["last"],
+  trail: [] as string[],
 };
 
 /** Without a time, until something comes up. */
@@ -93,7 +95,7 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
   let { x, ledge: here } = scene.map.bed;
   let inBed = true;
   let cameFrom: Ledge | null = null;
-  let { did, opened, last } = saved;
+  let { did, opened, last, trail } = saved;
   let awake = 0;
   /** Where it was is out of sight, or gone: it has yet to come back. */
   let lost = false;
@@ -104,6 +106,8 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
     here,
     inBed,
     cameFrom,
+    facing,
+    trail,
     did,
     opened,
     awake,
@@ -133,17 +137,31 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
     el.cat.style.zIndex = `var(${inBed ? "--bed-z" : "--cat-z"})`;
   };
   const turnTo = (to: number, from = x) => {
+    const was = facing;
     if (Math.abs(to - from) > 1) facing = Math.sign(to - from);
-    el.flip.style.transform = `scaleX(${facing})`;
+    // Mirrored in the drawing: an element that is mirrored blurs now and then as it moves.
+    el.flip.setAttribute(
+      "transform",
+      facing > 0 ? "" : `translate(${NAMES.length * W} 0) scale(-1 1)`,
+    );
+    if (facing === was || !sprite) return;
+    // The frames are now in the opposite order. It goes on where it was in them.
+    const { currentTime } = sprite;
+    play(acting);
+    sprite.currentTime = currentTime;
   };
   let sprite: Animation | undefined;
+  let acting: Act = "sit";
   /** Shows an act over and over. Returns how long one round of it takes, ms. */
   function play(act: Act): number {
     const [names, ms]: [FrameName[], number] = ACTS[act];
+    acting = act;
     sprite?.cancel();
+    const nth = (name: FrameName) =>
+      facing > 0 ? NAMES.indexOf(name) : NAMES.length - 1 - NAMES.indexOf(name);
     // The last one twice: an animation is at its end only for a moment.
     const frames = [...names, names[names.length - 1]].map((name) => ({
-      transform: `translateX(${-NAMES.indexOf(name) * W * scene.dots}px)`,
+      transform: `translateX(${-nth(name) * W * scene.dots}px)`,
       easing: "step-end",
     }));
     const duration = names.length * ms;
@@ -217,6 +235,7 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
       did,
       opened,
       last,
+      trail,
     });
 
   const isLeft = () => x < scene.map.view.x + scene.map.view.w / 2;
@@ -252,7 +271,7 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
     deed.return();
   }
 
-  function* walk(to: number, act: Act, speed: number): Deed {
+  function* walk(to: number, act: keyof typeof GAITS): Deed {
     const from = x;
     const far = Math.abs(to - from);
     if (far < 2) return;
@@ -264,7 +283,7 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
         transform: `translateX(${snap(drawnX(x))}px)`,
       })),
       {
-        duration: (far / speed) * 1000,
+        duration: (far / (GAITS[act] * cell())) * 1000,
         easing: `steps(${Math.max(1, Math.round(Math.abs(snap(to) - snap(from)) * scene.dense))})`,
       },
     );
@@ -280,8 +299,10 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
       if (move.playState !== "idle") stop();
     }
   }
-  const go = (to: number, hurry = Math.abs(to - x) > 260) =>
-    walk(to, hurry ? "hurry" : "walk", hurry ? RUN : WALK);
+  function go(to: number, hurry = false) {
+    const far = Math.abs(to - x);
+    return walk(to, hurry || far > FAR ? "lope" : far > NEAR ? "trot" : "walk");
+  }
 
   /** From here to there through the air. It counts as there from the start. */
   function* air(
@@ -290,7 +311,10 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
     bed: boolean,
     animate: () => Animation[],
   ): Deed {
-    if (ledge !== here) cameFrom = here;
+    if (ledge !== here) {
+      cameFrom = here;
+      trail = mind.trail(me(), ledge);
+    }
     here = ledge;
     x = to;
     y = bed ? scene.map.bed.y : ledge.y;
@@ -313,19 +337,23 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
     }
   }
 
+  /** Before it goes down to the floor: from its place on the page to that in the window. */
+  function leavePage(to: Ledge) {
+    const { floor } = scene.map;
+    if (here === floor || to !== floor) return;
+    const { dx, dy } = slip();
+    x -= dx;
+    y -= dy;
+  }
+
   /** Along the curve of something thrown: evenly across, slowing down on the way up. rise: how far over the higher end, px. */
   function* jump(to: number, ledge = here, bed = false, rise = 26): Deed {
     turnTo(to);
     play("crouch");
     yield wait(170);
-    const { floor } = scene.map;
     // The card may be somewhere else by now.
-    if (here === floor && ledge !== floor && hasSlipped()) return;
-    if (here !== floor && ledge === floor) {
-      const { dx, dy } = slip();
-      x -= dx;
-      y -= dy;
-    }
+    if (onFloor() && ledge !== here && hasSlipped()) return;
+    leavePage(ledge);
     const [x0, y0] = [x, y];
     const y1 = bed ? scene.map.bed.y : ledge.y;
     const top = Math.min(y0, y1) - rise;
@@ -362,31 +390,34 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
     yield wait(130);
   }
   function* jumpTo(ledge: Ledge): Deed {
-    const way = mind.leap(here, ledge, x);
+    const way = mind.leap(here, ledge, x, facing);
     if (!way) return;
-    yield* go(way.off);
+    // Not for a step or two.
+    if (Math.abs(way.off - x) > 16) yield* go(way.off);
     turnTo(way.land);
-    // Now and then it thinks twice about a high one.
-    if (!mind.isLow(here, ledge) && Math.random() < 0.5)
-      yield wait(play("ready"));
-    yield* jump(way.land, ledge);
+    // Now and then it looks first where it will come down, or thinks twice about a high one. It looks over the end of a card: elsewhere its head would be in it.
+    const isHigh = !mind.isLow(here, ledge);
+    const isAtEnd = (facing > 0 ? here.x2 - x : x - here.x1) < 8 * cell();
+    if (ledge.y > here.y && isAtEnd && Math.random() < (isHigh ? 0.7 : 0.3))
+      yield wait(play("peek"));
+    else if (isHigh && Math.random() < 0.5) yield wait(play("ready"));
+    if (!mind.isDrop(here, ledge)) return yield* jump(way.land, ledge);
+    play("crouch");
+    yield wait(170);
+    leavePage(ledge);
+    yield* float(way.land, ledge, false, x, y);
   }
 
-  /** Out of sight by its nearest side, then down from above under an umbrella. */
-  function* fly(ledge: Ledge, to: number, bed = false): Deed {
-    const { view } = scene.map;
-    const right = view.x + view.w;
-    if (here !== scene.map.floor) yield* jumpTo(scene.map.floor);
-    yield* go(isLeft() ? view.x - 60 : right + 60, true);
-    yield wait(900);
-    if (hasSlipped()) return;
+  /** Down under an umbrella, from x0, y0. */
+  function* float(
+    to: number,
+    ledge: Ledge,
+    bed: boolean,
+    x0: number,
+    y0: number,
+  ): Deed {
     const y1 = bed ? scene.map.bed.y : ledge.y;
-    const x0 = clamp(
-      to + mind.pick([-1, 1]) * mind.random(80, 200),
-      view.x + 80,
-      Math.max(view.x + 80, right - 80),
-    );
-    const time = ((y1 - view.y + 60) / FLY) * 1000;
+    const time = ((y1 - y0 + 50) / FLY) * 1000;
     turnTo(to, x0);
     play("float");
     // Swinging from side to side, and straight again by the time it lands.
@@ -403,17 +434,33 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
     try {
       yield* air(to, ledge, bed, () => [
         el.cat.animate(
-          [x0, to].map((x) => ({ transform: `translateX(${x}px)` })),
+          [x0, to].map((x) => ({ transform: `translateX(${drawnX(x)}px)` })),
           { duration: time, easing: "ease-out" },
         ),
         el.lift.animate(
-          [view.y - 10, y1].map((y) => ({ transform: `translateY(${y}px)` })),
+          [y0, y1].map((y) => ({ transform: `translateY(${drawnY(y)}px)` })),
           time,
         ),
       ]);
     } finally {
       sway.cancel();
     }
+  }
+
+  /** Out of sight by its nearest side, then down from above under an umbrella. */
+  function* fly(ledge: Ledge, to: number, bed = false): Deed {
+    const { view } = scene.map;
+    const right = view.x + view.w;
+    if (here !== scene.map.floor) yield* jumpTo(scene.map.floor);
+    yield* go(isLeft() ? view.x - 60 : right + 60, true);
+    yield wait(900);
+    if (hasSlipped()) return;
+    const x0 = clamp(
+      to + mind.pick([-1, 1]) * mind.random(80, 200),
+      view.x + 80,
+      Math.max(view.x + 80, right - 80),
+    );
+    yield* float(to, ledge, bed, x0, view.y - 10);
     cameFrom = null;
   }
 
@@ -438,6 +485,7 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
       yield* go(clamp(x + side * (120 + by), floor.x1, floor.x2), true);
     }
     lost = false;
+    fresh = false;
   }
 
   function* outOfBed(): Deed {
@@ -449,12 +497,14 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
 
   // What it does, by the names in model.ts
 
-  /** Sits down first, for a moment, unless the page has just opened. */
+  /** For a moment, unless the page has just opened. */
+  function* sitDown(): Deed {
+    if (fresh) return;
+    play("sit");
+    yield { ...wait(mind.random(600, 1600)), idle: true };
+  }
   function* small(act: Act, times = 1): Deed {
-    if (!fresh) {
-      play("sit");
-      yield { ...wait(mind.random(600, 1600)), idle: true };
-    }
+    yield* sitDown();
     yield wait(play(act) * times);
   }
   const RESTING: Record<Rest, () => Deed> = {
@@ -462,7 +512,22 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
       play("sit");
       yield { ...wait(mind.sitting(me())), idle: true };
     },
-    look: () => small("look"),
+    // Two or three ways, in any order, each for as long as it likes.
+    *look() {
+      yield* sitDown();
+      const ways = ["lookBack", "lookUp", "round"] as const;
+      const first = mind.pick([0, 1, 2]);
+      const by = mind.pick([1, 2]);
+      const times = mind.pick([2, 3, 3]);
+      for (let i = 0; i < times; i++) {
+        const way = ways[(first + i * by) % 3];
+        if (way === "round") turnTo(x - facing * 9);
+        play(way === "round" ? "sit" : way);
+        yield wait(mind.random(500, 1700));
+        play(mind.pick(["blink", "sit"]));
+        yield wait(mind.random(150, 400));
+      }
+    },
     lick: () => small("lick"),
     scratch: () => small("scratch"),
     stretch: () => small("stretch"),
@@ -491,7 +556,7 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
     const far = Math.abs(to - x);
     const leap = Math.min(far, 52 * cell());
     turnTo(to);
-    yield* walk(to - side * leap, "creep", CREEP * cell());
+    yield* walk(to - side * leap, "creep");
     yield wait(play("ready"));
     yield* jump(to, here, false, 42);
     yield wait(250);
@@ -500,7 +565,7 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
     stroll: () => go(mind.stroll(me())),
     *roam() {
       yield* outOfBed();
-      const to = mind.roam(me());
+      const to = mind.roam(me(), Date.now());
       if (to) return yield* jumpTo(to);
       // The only way on is back, or there is none: it stays a while first.
       cameFrom = null;
@@ -516,8 +581,7 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
               mind.nextTo(here, bed.ledge));
         if (next) yield* jumpTo(next);
         else if (here === bed.ledge) {
-          const from = bed.x + (x < bed.x ? -80 : 80);
-          yield* go(clamp(from, here.x1, here.x2));
+          yield* go(clamp(x, bed.x - 80, bed.x + 80));
           yield* jump(bed.x, bed.ledge, true);
         } else yield* fly(bed.ledge, bed.x, true);
       }
@@ -534,7 +598,7 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
         turnTo(to);
         play("crouch");
         yield wait(300);
-        yield* walk(to, "run", DASH * cell());
+        yield* walk(to, "run");
         play("crouch");
         yield wait(160);
         play("sit");
@@ -577,9 +641,14 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
     }
     did = "nap";
     play("nap");
-    while (isNight()) {
-      showZed();
-      yield wait(2600);
+    let zed: Animation | undefined;
+    try {
+      while (isNight()) {
+        zed = showZed();
+        yield wait(2600);
+      }
+    } finally {
+      zed?.cancel();
     }
   }
   function* open(): Deed {
@@ -592,21 +661,26 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
     yield* rest("stretch");
   }
   function* day(): Deed {
-    yield* fresh ? open() : rest(mind.rest(me(), Date.now()));
-    const deed = mind.move(me(), Date.now());
-    last = { ...last, [deed]: Date.now() };
-    yield* MOVING[deed]();
-    fresh = false;
+    try {
+      yield* fresh ? open() : rest(mind.rest(me(), Date.now()));
+      const deed = mind.move(me(), Date.now());
+      last = { ...last, [deed]: Date.now() };
+      yield* MOVING[deed]();
+    } finally {
+      // Also when it is called away: a page opens only once.
+      fresh = false;
+    }
   }
   function next(): Deed {
     const asked = wish;
     wish = null;
     if (changed) {
-      const was = along();
       const scrolled = hasScrolled(changed);
       const stays = canStay(changed.map);
       const wasOnFloor = onFloor();
-      const { x: before } = scene.map.view;
+      const { x: before, w, h } = scene.map.view;
+      const { view } = changed.map;
+      const resized = view.w !== w || view.h !== h;
       scene = changed;
       changed = null;
       mind = petMind(Math.random, scene.map);
@@ -614,11 +688,13 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
       if (wasOnFloor) {
         here = scene.map.floor;
         y = here.y;
-        x += scene.map.view.x - before;
+        x += view.x - before;
       }
       const ledge = inBed ? undefined : find(here.key);
-      lost = scrolled ? !stays : !ledge && !seesBed(scene.map);
-      if (!lost) place(ledge, ledge && !scrolled ? spotOn(ledge, was) : x);
+      // Its card is gone: into its bed. When it is only out of sight, it comes back by itself.
+      const goesToBed = seesBed(scene.map) && (inBed || !resized);
+      lost = scrolled ? !stays : !ledge && !goesToBed;
+      if (!lost) place(ledge, ledge && clamp(x, ledge.x1, ledge.x2));
     }
     if (document.hidden) return forever();
     if (mustStayHome()) return home();

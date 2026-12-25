@@ -12,8 +12,15 @@ import { BED_FRONT } from "./pet-frames";
 const UP = 350;
 const LOW = 180;
 const HIGH_CHANCE = 0.1;
+/** The same once it has just been everywhere the low ones lead. */
+const HIGH_CHANCE_AGAIN = 0.25;
 const ACROSS = 200;
 const RESTS_BEFORE_NAP = 6;
+/** Where the only way on is farther down than it could jump up, it stays this long after it flew there, ms, and then leaves only now and then. */
+const STAY = 75e3;
+const LEAVE_CHANCE = 0.3;
+/** How many of the ledges it was last on it would rather not go to again. */
+const TRAIL = 5;
 
 type Span = [from: number, to: number];
 
@@ -124,13 +131,15 @@ export function petMap(
   };
 }
 
-/** The cat. did: how it last rested. opened: how it was last found, see OPENINGS. awake: rests since a nap. fresh: the page has just opened, and may be looked at for a few seconds only. last: when it did each thing, by the clock. */
+/** The cat. facing: 1 right, -1 left. trail: keys of the ledges it was last on, the latest first. did: how it last rested. opened: how it was last found, see OPENINGS. awake: rests since a nap. fresh: the page has just opened, and may be looked at for a few seconds only. last: when it did each thing, by the clock. */
 export interface Cat {
   x: number;
   here: Ledge;
   inBed: boolean;
   /** Where it last jumped from: it does not go straight back. */
   cameFrom: Ledge | null;
+  facing: number;
+  trail: string[];
   did: string;
   opened: string;
   awake: number;
@@ -206,16 +215,23 @@ export function petMind(rng: () => number, { ledges, floor, bed }: PetMap) {
   const random = (a: number, b: number) => a + rng() * (b - a);
   const pick = <T>(list: T[]): T => list[Math.floor(rng() * list.length)];
 
-  /** Where to take off from one ledge and come down on another, close to `x`; null when it is too far. */
-  function leap(from: Ledge, to: Ledge, x: number) {
+  /** Where to take off from one ledge and come down on another, close to `x`: on ahead the way it is `facing`, if there is room, and never back past `x` for a run-up. Null when it is too far. */
+  function leap(from: Ledge, to: Ledge, x: number, facing = 1) {
     const gap = Math.max(to.x1 - from.x2, from.x1 - to.x2, 0);
     if (from === to || gap > ACROSS || from.y - to.y > UP) return null;
     const near = clamp(x, to.x1, to.x2);
-    const side = Math.sign(near - x) || pick([-1, 1]);
-    const land = clamp(near + side * random(20, 90), to.x1, to.x2);
-    return { off: clamp(land - side * 90, from.x1, from.x2), land };
+    const ahead = facing > 0 ? to.x2 - x : x - to.x1;
+    const side =
+      Math.sign(near - x) ||
+      (ahead > Math.min(90, (to.x2 - to.x1) / 2) ? facing : -facing);
+    const by = Math.max(Math.abs(near - x) + random(20, 90), random(100, 160));
+    const land = clamp(x + side * by, to.x1, to.x2);
+    const run = Math.max(0, Math.abs(land - x) - 90);
+    return { off: clamp(x + side * run, from.x1, from.x2), land };
   }
   const isLow = (from: Ledge, to: Ledge) => Math.abs(from.y - to.y) <= LOW;
+  /** Too far down to jump: it takes its umbrella. */
+  const isDrop = (from: Ledge, to: Ledge) => to.y - from.y > UP;
   /** The next ledge on the way with the fewest jumps from one to another; null when no jumps, or no low ones, lead there. */
   function nextTo(from: Ledge, to: Ledge, low = false): Ledge | null {
     const first = new Map<Ledge, Ledge | null>([[from, null]]);
@@ -236,6 +252,9 @@ export function petMind(rng: () => number, { ledges, floor, bed }: PetMap) {
   /** Cards it can stay on, other than this one. */
   const cards = (me: Cat) =>
     ledges.filter((l) => l !== me.here && l !== floor && l.roomy.length);
+  /** More often a card it can stay on, and most of all one it has not been on for a while. */
+  const liking = (l: Ledge, me: Cat) =>
+    l === floor || !l.roomy.length ? 1 : me.trail.includes(l.key) ? 2 : 8;
   const cutOff = (me: Cat) => cards(me).filter((l) => !nextTo(me.here, l));
 
   function choose<T extends string>(
@@ -273,6 +292,7 @@ export function petMind(rng: () => number, { ledges, floor, bed }: PetMap) {
     nextTo,
     spot,
     isLow,
+    isDrop,
     /** Not as in the tab before. */
     opening: (me: Cat, now: number) =>
       choose<Opening>(OPENINGS, { ...me, did: me.opened }, now),
@@ -294,29 +314,37 @@ export function petMind(rng: () => number, { ledges, floor, bed }: PetMap) {
         : hasRoom(me)
           ? random(4000, 8000)
           : random(2000, 4000),
-    /** The ledge to jump to, more often a card it can stay on; null when it had better stay here for now. */
-    roam(me: Cat): Ledge | null {
+    /** The trail once it is on `l`. */
+    trail: (me: Cat, l: Ledge) =>
+      [l.key, ...me.trail.filter((key) => key !== l.key)].slice(0, TRAIL),
+    /** The ledge to jump to; null when it had better stay here for now. */
+    roam(me: Cat, now: number): Ledge | null {
       const ways = ledges.filter((l) => leap(me.here, l, me.x));
       // Not down to where no jumps lead home from, nor further down than it could jump up, while there is another way.
       const easy = ways.filter(
-        (l) =>
-          l.y - me.here.y <= UP && (l === bed.ledge || nextTo(l, bed.ledge)),
+        (l) => !isDrop(me.here, l) && (l === bed.ledge || nextTo(l, bed.ledge)),
       );
-      const open = easy.length ? easy : ways;
+      const near = ways.filter((l) => !isDrop(me.here, l));
+      const drops = ways.filter((l) => isDrop(me.here, l));
+      const leaves =
+        Math.abs(now - (me.last.fly ?? -Infinity)) > STAY &&
+        rng() < LEAVE_CHANCE;
+      const [first, second] = leaves ? [drops, near] : [near, drops];
+      const hard = first.length || me.here.roomy.length ? first : second;
+      const open = easy.length ? easy : hard;
       const low = open.filter((l) => isLow(me.here, l));
       const high = open.filter((l) => !isLow(me.here, l));
+      const chance = low.every((l) => me.trail.includes(l.key))
+        ? HIGH_CHANCE_AGAIN
+        : HIGH_CHANCE;
       const options =
-        low.length && (!high.length || rng() > HIGH_CHANCE) ? low : high;
+        low.length && (!high.length || rng() > chance) ? low : high;
       // Not straight back.
       const others = options.filter((l) => l !== me.cameFrom);
       if (!others.length && me.here.roomy.length) return null;
       const list = others.length ? others : options;
       return (
-        pick(
-          list.flatMap((l) =>
-            Array<Ledge>(l.roomy.length && l !== floor ? 4 : 1).fill(l),
-          ),
-        ) ?? null
+        pick(list.flatMap((l) => Array<Ledge>(liking(l, me)).fill(l))) ?? null
       );
     },
     /** Where to fly for fun. */

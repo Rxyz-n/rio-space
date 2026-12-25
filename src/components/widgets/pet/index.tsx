@@ -64,10 +64,11 @@ interface DrawingProps {
   class?: string;
   style?: Record<string, string | number>;
   svgRef?: (el: SVGSVGElement | null) => void;
+  pathsRef?: (el: SVGGElement | null) => void;
 }
 
 /** `dots`: pixels of the screen in one of the drawing. */
-const Drawing = ({ art, dots, svgRef, ...rest }: DrawingProps) => (
+const Drawing = ({ art, dots, svgRef, pathsRef, ...rest }: DrawingProps) => (
   <svg
     ref={svgRef}
     aria-hidden="true"
@@ -77,9 +78,11 @@ const Drawing = ({ art, dots, svgRef, ...rest }: DrawingProps) => (
     shape-rendering="crispEdges"
     {...rest}
   >
-    {art.paths.map(([color, d]) => (
-      <path key={color} d={d} fill={`var(--${color})`} />
-    ))}
+    <g ref={pathsRef}>
+      {art.paths.map(([color, d]) => (
+        <path key={color} d={d} fill={`var(--${color})`} />
+      ))}
+    </g>
   </svg>
 );
 
@@ -204,31 +207,30 @@ function Cat({ id, scene }: { id: string; scene: PetScene }) {
     >
       <div ref={hold("lift")} class={POINT}>
         <div ref={hold("sway")} class={POINT}>
-          <div ref={hold("flip")} class={POINT}>
-            <div class={POINT} style={toScreen}>
-              {/* Shows one frame of them all. */}
-              <div
-                class="absolute overflow-hidden"
-                style={{
-                  width: `${W * dots}px`,
-                  height: `${(H + BELOW) * dots}px`,
-                  left: `${(-W / 2) * dots}px`,
-                  bottom: `${-BELOW * dots}px`,
-                }}
-              >
-                {/* biome-ignore lint/a11y: a cat to play with, nothing to do or to read */}
-                <div onClick={() => life.current?.click()}>
-                  <Drawing
-                    art={strip}
-                    dots={dots}
-                    svgRef={hold("strip")}
-                    class={
-                      editing
-                        ? ""
-                        : "[&_path]:pointer-events-auto [&_path]:cursor-pointer"
-                    }
-                  />
-                </div>
+          <div class={POINT} style={toScreen}>
+            {/* Shows one frame of them all. */}
+            <div
+              class="absolute overflow-hidden"
+              style={{
+                width: `${W * dots}px`,
+                height: `${(H + BELOW) * dots}px`,
+                left: `${(-W / 2) * dots}px`,
+                bottom: `${-BELOW * dots}px`,
+              }}
+            >
+              {/* biome-ignore lint/a11y: a cat to play with, nothing to do or to read */}
+              <div onClick={() => life.current?.click()}>
+                <Drawing
+                  art={strip}
+                  dots={dots}
+                  svgRef={hold("strip")}
+                  pathsRef={hold("flip")}
+                  class={
+                    editing
+                      ? ""
+                      : "[&_path]:pointer-events-auto [&_path]:cursor-pointer"
+                  }
+                />
               </div>
             </div>
           </div>

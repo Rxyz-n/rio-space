@@ -171,6 +171,8 @@ function live(cards: Card[], seed: number, tabs = 500, open = [5e3, 20e3]) {
     here: bed.ledge,
     inBed: true,
     cameFrom: null,
+    facing: 1,
+    trail: [],
     did: "",
     opened: "",
     awake: 0,
@@ -180,7 +182,9 @@ function live(cards: Card[], seed: number, tabs = 500, open = [5e3, 20e3]) {
   let now = 0;
   const go = (x: number, ledge: Ledge) => {
     now += (Math.abs(x - me.x) / 48) * 1000 + 900;
-    if (ledge !== me.here) me.cameFrom = me.here;
+    if (ledge !== me.here)
+      Object.assign(me, { cameFrom: me.here, trail: mind.trail(me, ledge) });
+    if (x !== me.x) me.facing = Math.sign(x - me.x);
     Object.assign(me, { x, here: ledge, inBed: false });
     expect(x).toBeGreaterThanOrEqual(ledge.x1);
     expect(x).toBeLessThanOrEqual(ledge.x2);
@@ -204,8 +208,8 @@ function live(cards: Card[], seed: number, tabs = 500, open = [5e3, 20e3]) {
         return;
       }
       case "roam": {
-        const to = mind.roam(me);
-        if (to) return go(mind.leap(me.here, to, me.x)!.land, to);
+        const to = mind.roam(me, now);
+        if (to) return go(mind.leap(me.here, to, me.x, me.facing)!.land, to);
         me.cameFrom = null;
         return go(mind.spot(me.here), me.here);
       }
@@ -298,6 +302,24 @@ describe("petMind", () => {
     expect(flies(APART)).toBe(true);
   });
 
+  it("stays a while on a card it can only leave by a long way down", () => {
+    const map = mapOf(APART);
+    const mind = petMind(seeded(1), map);
+    const here = find(map, "far/0")!;
+    expect(mind.isDrop(here, map.floor)).toBe(true);
+    const me = {
+      x: 1400,
+      here,
+      cameFrom: null,
+      trail: [],
+      last: { fly: 0 },
+    } as unknown as Cat;
+    const goes = (now: number) =>
+      new Set(Array.from({ length: 100 }, () => mind.roam(me, now)));
+    expect(goes(60e3)).toEqual(new Set([null]));
+    expect(goes(90e3)).toEqual(new Set([null, map.floor]));
+  });
+
   it("sleeps where there is room when its bed is out of sight", () => {
     const cards = [
       bedAt([200, 100, 240, 120]),
@@ -313,6 +335,48 @@ describe("petMind", () => {
     const to = mind.shelter(me);
     expect(to.roomy.length).toBeGreaterThan(0);
     expect(mind.shelter({ ...me, here: to })).toBe(to);
+  });
+
+  it("jumps on the way it is going, and takes no run-up back", () => {
+    const [bed, wide, narrow, aside] = [
+      bedAt([0, 850, 240, 120]),
+      card("wide", [400, 400, 800, 100]),
+      card("narrow", [700, 250, 120, 50]),
+      card("aside", [1300, 400, 300, 100]),
+    ];
+    const map = mapOf([bed, wide, narrow, aside]);
+    const mind = petMind(seeded(1), map);
+    const from = find(map, "wide/0")!;
+    const leap = (to: Ledge, x: number, facing: number) => {
+      const { off, land } = mind.leap(from, to, x, facing)!;
+      // To the take-off and then on, never one way and then the other.
+      expect((off - x) * (land - off)).toBeGreaterThanOrEqual(0);
+      return Math.sign(land - x);
+    };
+    for (let i = 0; i < 100; i++) {
+      expect(leap(map.floor, 800, 1)).toBe(1);
+      expect(leap(map.floor, 800, -1)).toBe(-1);
+      // Not off the end of it.
+      expect(leap(find(map, "narrow/0")!, 790, 1)).toBe(-1);
+      expect(leap(find(map, "aside/0")!, 1000, -1)).toBe(1);
+    }
+  });
+
+  it("does not keep to the same few cards", () => {
+    const map = mapOf(FULL);
+    const mind = petMind(seeded(1), map);
+    const me = {
+      x: 800,
+      here: find(map, "c5/0")!,
+      cameFrom: null,
+      facing: 1,
+      trail: ["c4/0"],
+      last: {},
+    } as unknown as Cat;
+    const to = Array.from({ length: 300 }, () => mind.roam(me, 0)?.key);
+    const share = (key: string) => to.filter((k) => k === key).length / 300;
+    expect(to).toContain("c4/0");
+    expect(share("c4/0")).toBeLessThan(0.2);
   });
 
   it("jumps no farther up or across than it can", () => {
