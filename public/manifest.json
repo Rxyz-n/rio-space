@@ -13,6 +13,7 @@
   "action": { "default_title": "Rio Space", "default_popup": "popup.html" },
   "permissions": [
     "storage",
+    "unlimitedStorage",
     "search",
     "system.cpu",
     "system.memory",
