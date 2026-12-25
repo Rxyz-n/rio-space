@@ -1,6 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 
-import type { Battery } from "@/model/battery";
+import type { Battery } from "@/components/widgets/battery/model";
 import { watchBattery } from "@/services/platform";
 
 /** The battery, kept up to date as it charges or is unplugged. null until it is known; "none" where the browser doesn't tell. */

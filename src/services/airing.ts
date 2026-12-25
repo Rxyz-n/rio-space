@@ -1,5 +1,9 @@
-import type { Episode } from "@/model/airing";
-import { dayStart, parseEpisodes, startOfDay } from "@/model/airing";
+import type { Episode } from "@/components/widgets/airing/model";
+import {
+  dayStart,
+  parseEpisodes,
+  startOfDay,
+} from "@/components/widgets/airing/model";
 import { obj } from "@/utils";
 import { loadUi, saveUi } from "./platform";
 

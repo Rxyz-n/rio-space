@@ -8,11 +8,11 @@ import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { IconButton } from "@/components/ui/icon-button";
 import { Separator } from "@/components/ui/separator";
 import { SURFACE } from "@/components/ui/surface";
-import { trackPointer } from "@/components/ui/track-pointer";
 import { useUi } from "@/hooks/use-ui";
 import { holdDrag } from "@/store";
 import { clamp, clsx } from "@/utils";
 import { ARROWS, isShortcut, SHORTCUTS, shortcutText } from "@/utils/shortcuts";
+import { trackPointer } from "@/utils/track-pointer";
 
 const WIDTH = 272;
 /** Space always kept between the panel and the bottom of the window, same as the toolbar's. */

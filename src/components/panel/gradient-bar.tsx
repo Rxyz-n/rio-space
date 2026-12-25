@@ -1,10 +1,10 @@
 import type { TargetedPointerEvent } from "preact";
 
 import { CHECKS } from "@/components/ui/swatch";
-import { trackPointer } from "@/components/ui/track-pointer";
 import type { Stop } from "@/model/types";
 import { clamp, clsx } from "@/utils";
 import { stopsCss } from "@/utils/style";
+import { trackPointer } from "@/utils/track-pointer";
 
 interface Props {
   stops: Stop[];

@@ -1,5 +1,5 @@
-import type { Battery } from "@/model/battery";
-import type { Reading } from "@/model/cpu-ram";
+import type { Battery } from "@/components/widgets/battery/model";
+import type { Reading } from "@/components/widgets/cpu-ram/model";
 
 /** The only layer that touches browser APIs: chrome.* in the extension, localStorage on the web. */
 const isExtension = typeof chrome !== "undefined" && !!chrome.storage?.local;

@@ -6,6 +6,7 @@ import { Section } from "@/components/ui/section";
 import { Select } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { TextField } from "@/components/ui/text-field";
+import { MAX_MINUTES, MAX_ROUNDS } from "@/components/widgets/focus/model";
 import {
   BATTERY_LOOKS,
   CLOCK_FACES,
@@ -19,7 +20,6 @@ import {
   WEATHER_LOOKS,
   WIDGET_NAMES,
 } from "@/model/constants";
-import { MAX_MINUTES, MAX_ROUNDS } from "@/model/focus";
 import type { Card, CardData, CardType, Style } from "@/model/types";
 import { setData, setFocus, setWidget } from "@/store/actions";
 import { AddDelete } from "./add-delete";

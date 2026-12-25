@@ -1,5 +1,9 @@
-import { readTags } from "@/model/id3";
-import { FLAT_WAVE, nameOfFile, waveOf } from "@/model/music";
+import { readTags } from "@/components/widgets/music/id3";
+import {
+  FLAT_WAVE,
+  nameOfFile,
+  waveOf,
+} from "@/components/widgets/music/model";
 import type { Song } from "@/model/types";
 import { addImage, ICON_SIDE, readFile, storeFile } from "./images";
 import { loadUi, onUiChange, saveUi } from "./platform";

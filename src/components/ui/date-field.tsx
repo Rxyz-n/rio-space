@@ -1,9 +1,15 @@
 import type { TargetedKeyboardEvent } from "preact";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 
-import { addMonths, monthDays, WEEKDAYS } from "@/model/calendar";
-import { addDays, toDate, toDay } from "@/model/todo";
 import { clsx } from "@/utils";
+import {
+  addDays,
+  addMonths,
+  monthDays,
+  toDate,
+  toDay,
+  WEEKDAYS,
+} from "@/utils/date";
 import { Icon } from "./icon";
 import { IconButton } from "./icon-button";
 import { Popover } from "./popover";

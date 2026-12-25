@@ -1,7 +1,12 @@
 import { useEffect, useState } from "preact/hooks";
 
-import type { Reading, Sample } from "@/model/cpu-ram";
-import { addSample, cpuUsage, PERIOD, ramUsage } from "@/model/cpu-ram";
+import type { Reading, Sample } from "@/components/widgets/cpu-ram/model";
+import {
+  addSample,
+  cpuUsage,
+  PERIOD,
+  ramUsage,
+} from "@/components/widgets/cpu-ram/model";
 import { readSystem } from "@/services/platform";
 
 /** Processor usage needs two readings; the second comes sooner, to show a number right away. */

@@ -1,5 +1,5 @@
+import type { Size } from "@/components/widgets/pictures/model";
 import { FRAMES } from "@/model/frames";
-import type { Size } from "@/model/pictures";
 import { RIO } from "@/model/rio";
 import type { Border, Four } from "@/model/types";
 import { newId, svgUrl } from "@/utils";

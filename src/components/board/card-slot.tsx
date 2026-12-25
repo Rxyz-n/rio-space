@@ -1,6 +1,4 @@
-import { CardContent } from "@/components/cards/card-content";
-import { CardLabel } from "@/components/cards/card-label";
-import { Sticker } from "@/components/cards/sticker";
+import { Sticker } from "@/components/widgets/sticker";
 import { CARD_NAMES } from "@/model/constants";
 import type {
   Border,
@@ -15,6 +13,8 @@ import { cutPath, sidePath } from "@/utils/cut";
 import { clipToBand, slantedBand } from "@/utils/slant";
 import { borderRoom, cardCss, labelRoom, px } from "@/utils/style";
 import { BorderGlow, BorderLayer } from "./border-layer";
+import { CardContent } from "./card-content";
+import { CardLabel } from "./card-label";
 import { EffectLayer } from "./effect-layer";
 import { Fills } from "./fills";
 import { BevelRim, DropShadow, InnerShadow } from "./shadow-layer";

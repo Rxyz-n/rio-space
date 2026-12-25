@@ -1,5 +1,10 @@
-import type { Day, Hour, Place } from "@/model/weather";
-import { HOUR, parseForecast, pickPlace, splitCity } from "@/model/weather";
+import type { Day, Hour, Place } from "@/components/widgets/weather/model";
+import {
+  parseForecast,
+  pickPlace,
+  splitCity,
+} from "@/components/widgets/weather/model";
+import { HOUR } from "@/utils/date";
 import { loadUi, saveUi } from "./platform";
 
 export interface Forecast {

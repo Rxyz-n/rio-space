@@ -1,7 +1,7 @@
 import { clamp, clsx } from "@/utils";
 import { readHex } from "@/utils/color";
+import { arrowStep, scrub } from "@/utils/nudge";
 import { FieldInput, isAuto } from "./field-input";
-import { arrowStep, scrub } from "./nudge";
 
 interface HexProps {
   label: string;

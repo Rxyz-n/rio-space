@@ -1,5 +1,5 @@
-import type { Run } from "@/model/focus";
-import { FIRST_RUN } from "@/model/focus";
+import type { Run } from "@/components/widgets/focus/model";
+import { FIRST_RUN } from "@/components/widgets/focus/model";
 import { loadUi, onUiChange, saveUi } from "./platform";
 
 // Where each card's timer is. Not part of the layout, so undo doesn't touch it.

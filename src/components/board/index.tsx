@@ -1,6 +1,7 @@
 import type { RefObject } from "preact";
 import { useRef, useState } from "preact/hooks";
 
+import { Pet } from "@/components/widgets/pet";
 import { useCardDrag } from "@/hooks/use-card-drag";
 import { useGapDrag } from "@/hooks/use-gap-drag";
 import { useHold } from "@/hooks/use-hold";
@@ -20,7 +21,6 @@ import { FrameBorder } from "./frame-border";
 import { GapHandle } from "./gap-handle";
 import { Guides } from "./guides";
 import { PaddingHandle } from "./padding-handle";
-import { Pet } from "./pet";
 import { GroupSelection, Selection } from "./selection";
 
 interface Props {

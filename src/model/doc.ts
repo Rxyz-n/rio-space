@@ -1,6 +1,16 @@
+import { MAX_MINUTES, MAX_ROUNDS } from "@/components/widgets/focus/model";
+import { FLAT_WAVE, WAVE_PARTS } from "@/components/widgets/music/model";
+import { MAX_COUNT } from "@/components/widgets/progress/model";
+import {
+  GACHA,
+  MAX_POINT_MINUTES,
+  MAX_STAMINA,
+} from "@/components/widgets/stamina/model";
+import { isZone } from "@/components/widgets/world-clock/model";
 import { reachable } from "@/layout/place";
 import type { Obj } from "@/utils";
 import { clamp, list, newId, obj } from "@/utils";
+import { isDay } from "@/utils/date";
 import { LOGO_NAMES } from "./brands";
 import { ownParts, PARTS, takeParts } from "./component";
 import {
@@ -70,13 +80,8 @@ import {
   WEATHER_LOOKS,
   WORLD_CLOCK_LOOKS,
 } from "./constants";
-import { MAX_MINUTES, MAX_ROUNDS } from "./focus";
 import { settle } from "./lock";
-import { FLAT_WAVE, WAVE_PARTS } from "./music";
-import { MAX_COUNT } from "./progress";
-import { GACHA, MAX_POINT_MINUTES, MAX_STAMINA } from "./stamina";
 import { STICKER_NAMES } from "./stickers";
-import { isDay } from "./todo";
 import type {
   Align,
   Border,
@@ -108,7 +113,6 @@ import type {
   Style,
   Task,
 } from "./types";
-import { isZone } from "./world-clock";
 
 // ---- Reading untrusted data (imported files, saved layouts) ----
 

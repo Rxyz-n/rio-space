@@ -1,5 +1,5 @@
-import type { Game } from "@/model/games";
-import { parseGames } from "@/model/games";
+import type { Game } from "@/components/widgets/games/model";
+import { parseGames } from "@/components/widgets/games/model";
 import { loadUi, saveUi } from "./platform";
 
 /** How long a list is used before downloading a new one, in ms. */

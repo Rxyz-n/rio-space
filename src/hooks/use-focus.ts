@@ -1,7 +1,13 @@
 import { useEffect, useState } from "preact/hooks";
 
-import type { Run } from "@/model/focus";
-import { current, pause, progressOf, skip, start } from "@/model/focus";
+import type { Run } from "@/components/widgets/focus/model";
+import {
+  current,
+  pause,
+  progressOf,
+  skip,
+  start,
+} from "@/components/widgets/focus/model";
 import type { CardData } from "@/model/types";
 import { loadRun, onRunChange, saveRun } from "@/services/focus";
 

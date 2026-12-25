@@ -1,4 +1,4 @@
-import { siteBrand, siteImage } from "@/components/cards/site-icon";
+import { siteBrand, siteImage } from "@/components/shared/site-icon";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FieldGrid } from "@/components/ui/field-grid";
 import { Icon } from "@/components/ui/icon";

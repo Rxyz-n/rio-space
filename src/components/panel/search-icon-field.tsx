@@ -1,7 +1,7 @@
 import { useState } from "preact/hooks";
 
-import { SearchLogo } from "@/components/cards/search-logo";
 import { Button } from "@/components/ui/button";
+import { SearchLogo } from "@/components/widgets/search/search-logo";
 import type { IconChoice } from "@/model/types";
 import { IconDialog } from "./icon-dialog";
 

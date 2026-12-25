@@ -1,9 +1,9 @@
 import type { ComponentChildren } from "preact";
 
 import { clamp } from "@/utils";
+import { arrowStep, scrub } from "@/utils/nudge";
 import { FieldBox } from "./field-box";
 import { FieldInput, isAuto } from "./field-input";
-import { arrowStep, scrub } from "./nudge";
 
 interface Props {
   /** Full name, for screen readers and the tooltip. */

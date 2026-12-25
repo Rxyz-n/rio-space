@@ -1,13 +1,11 @@
 import { useState } from "preact/hooks";
 
-import { StaminaArt } from "@/components/cards/stamina-art";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FieldGroup } from "@/components/ui/field-group";
 import { NumberField } from "@/components/ui/number-field";
 import { Select } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { TextField } from "@/components/ui/text-field";
-import { STAMINA_LOOKS, STAMINA_SHAPES } from "@/model/constants";
 import {
   countedTo,
   GACHA,
@@ -15,7 +13,9 @@ import {
   MAX_POINT_MINUTES,
   MAX_STAMINA,
   newGame,
-} from "@/model/stamina";
+} from "@/components/widgets/stamina/model";
+import { StaminaArt } from "@/components/widgets/stamina/stamina-art";
+import { STAMINA_LOOKS, STAMINA_SHAPES } from "@/model/constants";
 import type {
   CardData,
   GachaGame,

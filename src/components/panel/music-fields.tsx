@@ -6,7 +6,6 @@ import { FieldGroup } from "@/components/ui/field-group";
 import { FileField } from "@/components/ui/file-field";
 import { Icon } from "@/components/ui/icon";
 import { Select } from "@/components/ui/select";
-import { trackPointer } from "@/components/ui/track-pointer";
 import { useAddFiles } from "@/hooks/use-add-files";
 import { MUSIC_LOOKS } from "@/model/constants";
 import type { CardData } from "@/model/types";
@@ -14,6 +13,7 @@ import { addSong } from "@/services/music";
 import { holdDrag } from "@/store";
 import { addSongs, setData } from "@/store/actions";
 import { clamp, clsx } from "@/utils";
+import { trackPointer } from "@/utils/track-pointer";
 import { ItemHeader } from "./item-header";
 
 /** Height of a row and the gap after it, px. */
