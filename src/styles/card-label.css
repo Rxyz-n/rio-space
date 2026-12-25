@@ -111,17 +111,25 @@
   background: var(--strong);
 }
 
-/* A rounded tab standing on a line. */
+/* A rounded tab standing on a line. The accent color may be see-through, so the tab ends where the line starts: both are as tall as the label, or a gap would show between them. */
 .card-label[data-look="folder"] {
-  box-shadow: inset 0 calc(-3 * var(--u)) var(--card-accent);
+  --top: calc(5 * var(--u));
+  --line: calc(100% - 3 * var(--u));
+  background: linear-gradient(transparent var(--line), var(--card-accent) 0);
   .title {
-    --plate: calc(27 * var(--u));
-    margin-top: calc(5 * var(--u));
     padding-inline: 0.9em;
-    border-radius: calc(8 * var(--u)) calc(8 * var(--u)) 0 0;
+    background: linear-gradient(var(--card-accent) var(--line), transparent 0);
+    line-height: calc(var(--h) + var(--top));
+    clip-path: inset(
+      var(--top) 0 0 round calc(8 * var(--u)) calc(8 * var(--u)) 0 0
+    );
+    @supports (text-box: trim-both cap alphabetic) {
+      padding-block: calc((var(--h) + var(--top) - 1cap) / 2)
+        calc((var(--h) - var(--top) - 1cap) / 2);
+    }
   }
   .tag {
-    margin-top: calc(5 * var(--u));
+    margin-top: var(--top);
   }
 }
 
@@ -233,28 +241,43 @@
   }
 }
 
-/* A plate hanging from the middle of the top edge, on a rail. */
+/* A plate hanging from the middle of the top edge, between two rails. --wing: how far its slanted ends go over the room beside it. */
 .card-label[data-look="crest"] {
-  background:
-    linear-gradient(var(--strong) 0 0) 0 0 / 100% calc(4 * var(--u)) no-repeat;
+  --wing: calc(14 * var(--u));
+  --rail: calc(4 * var(--u));
   gap: 0;
+  &:not(:has(.title)) {
+    --wing: 0px;
+  }
+  &::before {
+    content: "";
+    align-self: start;
+    width: auto;
+    height: var(--rail);
+    margin: 0 var(--wing) 0 calc(-1 * var(--start));
+    background: var(--strong);
+  }
   .title {
     --plate: calc(29 * var(--u));
     max-width: none;
-    /* Its slanted ends may go over the padding. */
-    margin: 0 calc(-14 * var(--u)) calc(3 * var(--u));
+    margin: 0 calc(-1 * var(--wing)) calc(3 * var(--u));
     padding-inline: calc(25 * var(--u));
+    /* 1px wider than the plate, to leave its sides sharp against the rails. */
     clip-path: polygon(
-      0 0,
-      100% 0,
-      100% calc(4 * var(--u)),
+      -1px 0,
+      calc(100% + 1px) 0,
+      calc(100% + 1px) var(--rail),
       calc(100% - 25 * var(--u)) 100%,
       calc(25 * var(--u)) 100%,
-      0 calc(4 * var(--u))
+      -1px var(--rail)
     );
   }
   .side {
-    padding-left: calc(14 * var(--u));
+    margin-right: calc(-1 * var(--end));
+    padding: 0 var(--end) 0 var(--wing);
+    background:
+      linear-gradient(var(--strong) 0 0) var(--wing) 0 / 100% var(--rail)
+      no-repeat;
   }
   .tag {
     margin-bottom: calc(3 * var(--u));
@@ -264,10 +287,11 @@
 /* A thick edge that steps up past the title. */
 .card-label[data-look="step"] {
   --rail: calc(8 * var(--u));
-  background:
-    linear-gradient(var(--card-accent) 0 0) 0 0 / 100% var(--rail) no-repeat;
+  background: linear-gradient(var(--card-accent) var(--rail), transparent 0);
   .title {
     padding-right: calc(26 * var(--u));
+    /* From the rail down, as in "folder". */
+    background: linear-gradient(transparent var(--rail), var(--card-accent) 0);
     clip-path: polygon(
       0 0,
       100% 0,
@@ -316,12 +340,12 @@
     90deg,
     /* Both ends are in a gap, never in a cell. */
     var(--card-accent) calc(round(65%, var(--cell)) - 1.5 * var(--u)),
-    color-mix(in srgb, var(--card-accent) var(--hover), transparent) 0
+    color-mix(in srgb, var(--card-accent) var(--soft), transparent) 0
   );
   mask:
     repeating-linear-gradient(
       90deg,
-      var(--card-accent) 0 calc(9 * var(--u)),
+      #111215 0 calc(9 * var(--u)),
       transparent calc(9 * var(--u)) var(--cell)
     )
     0 0 / calc(round(down, 100% + 3 * var(--u), var(--cell)) - 2 * var(--u))
@@ -352,22 +376,28 @@
   }
 }
 
-/* The strip breaks up into squares. */
+/* The strip breaks up into squares. All of it is .fill, which comes from far to the left, under the title: in two parts, a line would show where they meet. */
 .card-label[data-look="pixel"] {
+  --far: 4000px;
+  isolation: isolate;
   .title {
     padding-right: 0.4em;
+    background: none;
   }
   .fill {
-    flex-basis: 2.4em;
-    /* Over the end of the strip, or a gap would show between them. */
-    margin-left: calc(-0.5em - 1px);
+    z-index: -1;
+    flex-basis: 0;
+    margin-left: calc(-0.5em - var(--far));
+    padding-left: var(--far);
     background: var(--card-accent);
     mask:
+      linear-gradient(#111215 0 0) 0 0 / calc(var(--far) + 8 * var(--u)) 100%
+      no-repeat,
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 8' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h4v1h-4zM5 0h2v1h-2zM8 0h1v1h-1zM11 0h1v1h-1zM0 1h3v1h-3zM4 1h2v1h-2zM7 1h1v1h-1zM10 1h1v1h-1zM13 1h1v1h-1zM0 2h5v1h-5zM6 2h2v1h-2zM9 2h1v1h-1zM15 2h1v1h-1zM0 3h4v1h-4zM5 3h1v1h-1zM7 3h2v1h-2zM10 3h1v1h-1zM12 3h1v1h-1zM0 4h6v1h-6zM7 4h1v1h-1zM9 4h1v1h-1zM14 4h1v1h-1zM0 5h3v1h-3zM4 5h3v1h-3zM8 5h1v1h-1zM11 5h1v1h-1zM0 6h5v1h-5zM6 6h2v1h-2zM9 6h2v1h-2zM13 6h1v1h-1zM16 6h1v1h-1zM0 7h4v1h-4zM5 7h1v1h-1zM7 7h2v1h-2zM12 7h1v1h-1z'/%3E%3C/svg%3E")
-      0 0 / auto 100% no-repeat;
+      var(--far) 0 / auto 100% no-repeat;
   }
   /* Without a title it starts at the card's side. */
   .fill:first-child {
-    margin-left: calc(-1 * var(--start));
+    margin-left: calc(-1 * var(--start) - var(--far));
   }
 }
