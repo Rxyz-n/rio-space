@@ -1,6 +1,6 @@
 import { isEqual } from "@/utils";
-import { DEFAULT_STYLE } from "./constants";
-import type { Style } from "./types";
+import { BUILT_IN_SIZE, DEFAULT_SIZE, DEFAULT_STYLE } from "./constants";
+import type { Card, Style } from "./types";
 
 type Text = Style["text"];
 type Box = Omit<Style, "text">;
@@ -27,4 +27,13 @@ export function takeParts(style: Style, from: Style, parts: Part[]): Style {
       Object.entries(source).filter(([key]) => parts.includes(key as Part)),
     ) as Partial<T>;
   return { ...style, ...pick(box), text: { ...style.text, ...pick(text) } };
+}
+
+/** Size of a new card with this component: a built-in one has its own, any other takes that of the first card that follows it. */
+export function componentSize(id: string, cards: Card[]) {
+  const { w, h } =
+    BUILT_IN_SIZE[id] ??
+    cards.find((c) => c.component === id) ??
+    DEFAULT_SIZE.empty;
+  return { w, h };
 }

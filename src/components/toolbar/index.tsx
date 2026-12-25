@@ -3,11 +3,11 @@ import { useState } from "preact/hooks";
 import { Button } from "@/components/ui/button";
 import { FloatingBar } from "@/components/ui/floating-bar";
 import { Icon } from "@/components/ui/icon";
-import { Menu } from "@/components/ui/menu";
 import type { Card, Doc, Page, Size } from "@/model/types";
 import { redo, undo } from "@/store";
 import { addCard, setWidget } from "@/store/actions";
 import { SHORTCUTS, shortcutText } from "@/utils/shortcuts";
+import { CardDialog } from "./card-dialog";
 import { PageColors } from "./page-colors";
 import { PageMenu } from "./page-menu";
 import { WidgetDialog } from "./widget-dialog";
@@ -43,6 +43,7 @@ export function Toolbar({
   /** With an empty card selected, a widget goes into that card instead of a new one. */
   const blank = card?.type === "empty" ? card : undefined;
   const widgetLabel = blank ? "Add widget to this card" : "Add widget";
+  const [adding, setAdding] = useState(false);
   const [picking, setPicking] = useState(false);
   return (
     <FloatingBar
@@ -52,35 +53,16 @@ export function Toolbar({
     >
       <PageMenu pages={pages} page={page} doc={doc} onError={onError} />
       <span class="h-4 w-px bg-line" />
-      <Menu
-        label="Add card"
-        groups={[
-          ...(doc.components.length > 0
-            ? [
-                {
-                  title: "Components",
-                  items: doc.components.map((c) => ({
-                    key: c.id,
-                    text: c.name,
-                    onPick: () => onSelect(addCard("empty", doc, size, c)),
-                  })),
-                },
-              ]
-            : []),
-          {
-            items: [
-              {
-                key: "blank",
-                text: "Blank card",
-                onPick: () => onSelect(addCard("empty", doc, size)),
-              },
-            ],
-          },
-        ]}
-      >
+      <Button label="Add card" onClick={() => setAdding(true)}>
         <Icon name="plus" />
         Card
-      </Menu>
+      </Button>
+      <CardDialog
+        open={adding}
+        doc={doc}
+        onClose={() => setAdding(false)}
+        onPick={(c) => onSelect(addCard("empty", doc, size, c))}
+      />
       <Button label={widgetLabel} onClick={() => setPicking(true)}>
         <Icon name="plus" />
         Widget

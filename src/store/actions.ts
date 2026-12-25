@@ -8,7 +8,7 @@ import {
   sameRect,
 } from "@/layout/place";
 import type { Part } from "@/model/component";
-import { ownParts, takeParts } from "@/model/component";
+import { componentSize, ownParts, takeParts } from "@/model/component";
 import {
   DEFAULT_DATA,
   DEFAULT_SIZE,
@@ -49,10 +49,10 @@ export function addCard(
   size: Size,
   component?: Component,
 ): string {
-  const card = createCard(
-    type,
-    freeSpot(DEFAULT_SIZE[type], doc.cards, doc.frame, size),
-  );
+  const box = component
+    ? componentSize(component.id, doc.cards)
+    : DEFAULT_SIZE[type];
+  const card = createCard(type, freeSpot(box, doc.cards, doc.frame, size));
   if (component) {
     card.component = component.id;
     card.style = component.style;

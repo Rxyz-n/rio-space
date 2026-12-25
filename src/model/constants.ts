@@ -920,6 +920,17 @@ export const BUILT_IN: Component[] = [
   },
 ];
 
+/** Size of a new card with a built-in component, in px: the shape that suits it. */
+export const BUILT_IN_SIZE: Record<string, Pick<Rect, "w" | "h">> = {
+  "led-bar": { w: 366, h: 156 },
+  "rgb-edge": { w: 366, h: 252 },
+  "jelly-glass": { w: 240, h: 252 },
+  // Drawn as a tall card. As high as two low cards and the default gap.
+  "armor-plate": { w: 240, h: 324 },
+  "hud-panel": { w: 366, h: 252 },
+  "led-sign": { w: 366, h: 156 },
+};
+
 /** Whether a component is built in, maybe changed by the user. */
 export const isBuiltIn = (id: string) => BUILT_IN.some((c) => c.id === id);
 
