@@ -1,7 +1,8 @@
+import { Icon } from "@/components/ui/icon";
 import { useImage } from "@/hooks/use-image";
 import type { Song } from "@/model/types";
 import { clamp, clsx } from "@/utils";
-import { barsOf, clockText } from "./model";
+import { clockText } from "./model";
 
 // Shared by the looks of the music player and its list.
 
@@ -9,45 +10,18 @@ import { barsOf, clockText } from "./model";
 export const OPAQUE_SOFT =
   "bg-[color-mix(in_srgb,var(--card-accent)_var(--soft),var(--page-card))]";
 
-interface BarsProps {
-  wave: number[];
-  count: number;
-  /** How much of the song has played, from 0 to 1. */
-  played?: number;
-  /** Height and gap. */
-  class: string;
-}
-
-/** The wave of a song, in the accent color up to where it is. */
-export const Bars = ({ wave, count, played = 0, class: layout }: BarsProps) => (
-  <span class={clsx("flex items-center", layout)} aria-hidden="true">
-    {barsOf(wave, count).map((n, i) => (
-      <i
-        key={i}
-        class={clsx(
-          "flex-1 rounded-[2px]",
-          (i + 0.5) / count < played
-            ? "bg-(--card-accent)"
-            : "bg-(--card-accent)/(--soft)",
-        )}
-        style={{ height: `${Math.max(8, n)}%` }}
-      />
-    ))}
-  </span>
-);
-
 interface CoverProps {
   song: Song;
-  /** Without a picture: this many bars of the song's wave, instead of a record. */
-  bars?: number;
+  /** Without a picture: an icon, instead of a record. */
+  icon?: boolean;
   /** Size and shape. */
   class: string;
 }
 
 /** The picture that came with a song. */
-export function Cover({ song, bars, class: layout }: CoverProps) {
+export function Cover({ song, icon, class: layout }: CoverProps) {
   const url = useImage(song.cover);
-  if (!song.cover && !bars)
+  if (!song.cover && !icon)
     return (
       <span
         class={clsx(
@@ -57,7 +31,15 @@ export function Cover({ song, bars, class: layout }: CoverProps) {
       />
     );
   return (
-    <span class={clsx(layout, "block flex-none overflow-clip", OPAQUE_SOFT)}>
+    <span
+      class={clsx(
+        layout,
+        "grid flex-none place-items-center overflow-clip text-(--card-accent) [&>svg]:size-[45%]",
+        OPAQUE_SOFT,
+        // The current song's row is as strong as OPAQUE_SOFT.
+        "in-aria-[current]:bg-[color-mix(in_srgb,var(--card-accent)_var(--press),var(--page-card))]",
+      )}
+    >
       {url ? (
         <img
           class="block size-full object-cover"
@@ -66,18 +48,71 @@ export function Cover({ song, bars, class: layout }: CoverProps) {
           draggable={false}
         />
       ) : (
-        !song.cover && (
-          <Bars
-            wave={song.wave}
-            count={bars!}
-            played={1}
-            class="mx-[14%] h-full gap-[4%] [&>i]:max-h-[62%]"
-          />
-        )
+        !song.cover && <Icon name="music" />
       )}
     </span>
   );
 }
+
+interface RecordProps {
+  song: Song;
+  on: boolean;
+  /** Of the sleeve, px. The record comes out by half of it. */
+  side: number;
+}
+
+/** A record that comes out of its sleeve, and turns, while the song plays. Turns inside an element with the class "on". */
+export const Record = ({ song, on, side }: RecordProps) => (
+  <div
+    class="relative flex-none"
+    style={{ width: `${side * 1.52}px`, height: `${side}px` }}
+  >
+    <div
+      class="absolute top-[3%] left-0 h-[94%] transition-transform duration-500 ease-out motion-reduce:transition-none"
+      style={{
+        width: `${side * 0.94}px`,
+        transform: `translateX(${side * (on ? 0.57 : 0.2)}px)`,
+      }}
+    >
+      <div class="turn grid size-full place-items-center rounded-full record">
+        <span class="relative grid size-[39%] place-items-center rounded-full shadow-[0_0_0_3px_var(--page-card)]">
+          {song.cover ? (
+            <Cover song={song} class="size-full rounded-full" />
+          ) : (
+            <span class={clsx("size-full rounded-full", OPAQUE_SOFT)} />
+          )}
+          <span class="absolute size-[19%] rounded-full bg-(--page-card)" />
+        </span>
+      </div>
+    </div>
+    <div class="absolute inset-y-0 left-0" style={{ width: `${side}px` }}>
+      <Cover
+        song={song}
+        icon
+        class="size-full rounded-lg shadow-[2px_0_0_var(--page-card)]"
+      />
+    </div>
+  </div>
+);
+
+interface RowCoverProps {
+  song: Song;
+  current: boolean;
+}
+
+/** The sleeve of a song in a list, with its record if it is the current one. */
+export const RowCover = ({ song, current }: RowCoverProps) => (
+  <span class="relative h-[34px] w-[50px] flex-none">
+    {current && (
+      <span class="absolute top-px left-[17px] size-8 rounded-full bg-[radial-gradient(closest-side,var(--page-card)_0_20%,var(--card-accent)_24%)]" />
+    )}
+    <Cover
+      song={song}
+      icon
+      class="absolute inset-y-0 left-0 w-[34px] rounded-[5px] shadow-[1px_0_0_var(--page-card)]"
+    />
+  </span>
+);
 
 /** Seconds an arrow key moves. */
 const KEYS: Partial<Record<string, number>> = {

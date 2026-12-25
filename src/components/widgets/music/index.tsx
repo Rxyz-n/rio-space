@@ -15,7 +15,7 @@ import {
 import { Icon } from "@/components/ui/icon";
 import { Popover } from "@/components/ui/popover";
 import { useAddFiles } from "@/hooks/use-add-files";
-import { useMusic } from "@/hooks/use-music";
+import { useMusic, useMusicEnd } from "@/hooks/use-music";
 import { useSize } from "@/hooks/use-size";
 import type { CardOf, Song } from "@/model/types";
 import { addSong } from "@/services/music";
@@ -23,7 +23,7 @@ import { writeData } from "@/store/actions";
 import { clamp, clsx } from "@/utils";
 import { clockText } from "./model";
 import { AddSongs, MusicList } from "./music-list";
-import { Cover, OPAQUE_SOFT, PlayingBars, Seek } from "./music-parts";
+import { Cover, OPAQUE_SOFT, PlayingBars, Record, Seek } from "./music-parts";
 import { Spectrum } from "./music-spectrum";
 
 /** Height a card needs for the title, the song and the buttons one under another, in em. */
@@ -49,6 +49,7 @@ export function Music({ card }: Props) {
   const { id, data, style } = card;
   const { look, songs } = data;
   const music = useMusic(card);
+  useMusicEnd(card);
   const { song, index, at, on } = music;
   const { ref, size } = useSize();
   const { status, busy, add } = useAddFiles(addSong, "Adding the song…");
@@ -90,10 +91,8 @@ export function Music({ card }: Props) {
       {() =>
         opened && (
           <MusicList
-            look={look}
             songs={songs}
             index={index}
-            played={at / songs[index].length}
             status={status}
             onPick={music.pick}
             onDelete={(i) => {
@@ -315,13 +314,14 @@ export function Music({ card }: Props) {
           <div class="flex w-full flex-none items-center gap-[0.8em]">
             <Cover
               song={song}
+              icon
               class={clsx(
                 large
                   ? "size-[4.27em]"
                   : beside
                     ? "size-[3.47em]"
                     : "size-[2.67em]",
-                song.cover ? "rounded-lg" : "rounded-full",
+                "rounded-lg",
               )}
             />
             <div
@@ -390,7 +390,7 @@ interface RecordProps {
   children: ComponentChildren;
 }
 
-/** The record comes out of its sleeve, and turns, while the song plays. */
+/** The record with the names of the song. */
 function RecordRow({ song, on, narrow, em, size, gap, children }: RecordProps) {
   // What is left by the title, the bar, the buttons and the gaps between them.
   const room = size.h - 12 - 3 * gap - (narrow ? 6.5 : 4.1) * em;
@@ -406,36 +406,7 @@ function RecordRow({ song, on, narrow, em, size, gap, children }: RecordProps) {
           : "items-center gap-[0.93em] text-start",
       )}
     >
-      <div
-        class="relative flex-none"
-        style={{ width: `${side * 1.52}px`, height: `${side}px` }}
-      >
-        <div
-          class="absolute top-[3%] left-0 h-[94%] transition-transform duration-500 ease-out motion-reduce:transition-none"
-          style={{
-            width: `${side * 0.94}px`,
-            transform: `translateX(${side * (on ? 0.57 : 0.2)}px)`,
-          }}
-        >
-          <div class="turn grid size-full place-items-center rounded-full record">
-            <span class="relative grid size-[39%] place-items-center rounded-full shadow-[0_0_0_3px_var(--page-card)]">
-              {song.cover ? (
-                <Cover song={song} class="size-full rounded-full" />
-              ) : (
-                <span class={clsx("size-full rounded-full", OPAQUE_SOFT)} />
-              )}
-              <span class="absolute size-[19%] rounded-full bg-(--page-card)" />
-            </span>
-          </div>
-        </div>
-        <div class="absolute inset-y-0 left-0" style={{ width: `${side}px` }}>
-          <Cover
-            song={song}
-            bars={12}
-            class="size-full rounded-lg shadow-[2px_0_0_var(--page-card)]"
-          />
-        </div>
-      </div>
+      <Record song={song} on={on} side={side} />
       {children}
     </div>
   );

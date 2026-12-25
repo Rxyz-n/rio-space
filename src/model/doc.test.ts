@@ -685,6 +685,7 @@ describe("parseDoc", () => {
           data: {
             look: "spectrum",
             resume: false,
+            background: false,
             songs: [
               song,
               song,
@@ -701,6 +702,7 @@ describe("parseDoc", () => {
       {
         look: "spectrum",
         resume: false,
+        background: false,
         songs: [
           song,
           {
@@ -713,7 +715,7 @@ describe("parseDoc", () => {
           },
         ],
       },
-      { look: "record", songs: [], resume: true },
+      { look: "record", songs: [], resume: true, background: true },
     ]);
     expect(imageIds(doc)).toEqual(["s-1", "c-1", "s-2"]);
   });

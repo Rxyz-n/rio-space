@@ -5,10 +5,10 @@ import { ACCENT_ACTION } from "@/components/shared/message";
 import { ONE_LINE, SECONDARY } from "@/components/shared/styles";
 import { FileInput } from "@/components/ui/file-input";
 import { Icon } from "@/components/ui/icon";
-import type { MusicLook, Song } from "@/model/types";
+import type { Song } from "@/model/types";
 import { clsx } from "@/utils";
 import { clockText } from "./model";
-import { Bars, Cover } from "./music-parts";
+import { RowCover } from "./music-parts";
 
 interface AddProps {
   busy: boolean;
@@ -33,12 +33,9 @@ export const AddSongs = ({ busy, small, onPick }: AddProps) => (
 );
 
 interface Props {
-  look: MusicLook;
   songs: Song[];
   /** Position of the current song. */
   index: number;
-  /** How much of it has played, from 0 to 1. */
-  played: number;
   /** About the songs being added; "" for how many there are. */
   status: string;
   onPick: (index: number) => void;
@@ -49,10 +46,8 @@ interface Props {
 
 /** The songs of a card, in the popover under it. */
 export function MusicList({
-  look,
   songs,
   index,
-  played,
   status,
   onPick,
   onDelete,
@@ -91,18 +86,7 @@ export function MusicList({
                 aria-current={current || undefined}
                 onClick={() => onPick(i)}
               >
-                {look === "record" && (
-                  <span class="relative h-[34px] w-[50px] flex-none">
-                    {current && (
-                      <span class="absolute top-px left-[17px] size-8 rounded-full bg-[radial-gradient(closest-side,var(--page-card)_0_20%,var(--card-accent)_24%)]" />
-                    )}
-                    <Cover
-                      song={song}
-                      bars={6}
-                      class="absolute inset-y-0 left-0 w-[34px] rounded-[5px] shadow-[1px_0_0_var(--page-card)]"
-                    />
-                  </span>
-                )}
+                <RowCover song={song} current={current} />
                 <span class="min-w-0 flex-1" title={song.name}>
                   <span class={clsx("block font-semibold", ONE_LINE)}>
                     {song.name}
@@ -113,14 +97,6 @@ export function MusicList({
                     </span>
                   )}
                 </span>
-                {look === "spectrum" && (
-                  <Bars
-                    wave={song.wave}
-                    count={20}
-                    played={current ? played : 0}
-                    class="h-7 w-[104px] flex-none gap-0.5"
-                  />
-                )}
               </button>
               {/* The button to delete takes the place of the length. */}
               <span class="relative grid h-7 min-w-8 flex-none items-center">

@@ -12,8 +12,7 @@ import { freeCards, lockedRect, lockOf } from "@/model/lock";
 import { withPalette } from "@/model/palette";
 import type { Card, Doc, Rect } from "@/model/types";
 import { clsx } from "@/utils";
-import { secondaryOf, splitAlpha } from "@/utils/color";
-import { borderRoom, px } from "@/utils/style";
+import { borderRoom, paletteCss, px } from "@/utils/style";
 import { Background } from "./background";
 import { CardSlot } from "./card-slot";
 import { EffectLayer } from "./effect-layer";
@@ -97,17 +96,7 @@ export function Board({
   return (
     <main
       class="fixed inset-0 h-screen w-screen select-none"
-      // Every card follows these, also those of a component.
-      style={{
-        "--alert": palette.alert,
-        "--warning": palette.warning,
-        "--positive": palette.positive,
-        // For what opens over the page from a card: see PAGE_COLORS.
-        "--page-card": splitAlpha(palette.card).hex,
-        "--page-text": palette.text,
-        "--page-secondary": secondaryOf(palette.secondary, palette.text),
-        "--page-accent": palette.accent,
-      }}
+      style={paletteCss(palette)}
     >
       <Background fills={frame.fills} />
       {!frame.effect.over && (

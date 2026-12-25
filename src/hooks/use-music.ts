@@ -1,15 +1,18 @@
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 
 import type { CardOf } from "@/model/types";
 import {
   hasFailed,
   isPlaying,
+  isStartedHere,
   onMusicChange,
   pause,
   placeOf,
   play,
   seek,
+  setSongs,
 } from "@/services/music";
+import { getPage, getPages } from "@/store";
 
 /** Back goes to the start of the song instead, once this many seconds of it have played. */
 const RESTART = 3;
@@ -25,28 +28,35 @@ export function useMusic({ id, data }: CardOf<"music">) {
   const on = isPlaying(id);
   const at = found < 0 ? 0 : Math.min(place.at, song?.length ?? 0);
 
+  const start = (song: string, at: number) =>
+    play(
+      id,
+      song,
+      at,
+      songs.map((s) => s.id),
+    );
   /** Another song from its start, by its position in the list, which goes round. */
   const go = (to: number, playing = on) => {
     const next = songs[(to + songs.length) % songs.length].id;
-    if (playing) play(id, next, 0);
+    if (playing) start(next, 0);
     else seek(id, next, 0);
   };
-  useEffect(() =>
-    onMusicChange(id, resume, (ended) =>
-      ended ? go(index + 1, true) : redraw((n) => n + 1),
-    ),
-  );
-  // The song that plays was deleted, or its widget.
-  const gone = on && found < 0;
+  useEffect(() => onMusicChange(id, resume, () => redraw((n) => n + 1)));
   useEffect(() => {
-    if (gone) song ? play(id, song.id, 0) : pause();
+    if (isPlaying(id))
+      setSongs(
+        id,
+        songs.map((s) => s.id),
+      );
+  }, [songs]);
+  /** The last song found here: one never seen was just added in another tab. */
+  const seen = useRef("");
+  if (found >= 0) seen.current = place.song;
+  // The song that plays was deleted.
+  const gone = on && found < 0 && seen.current === place.song;
+  useEffect(() => {
+    if (gone) song ? start(song.id, 0) : pause();
   }, [gone]);
-  useEffect(
-    () => () => {
-      if (isPlaying(id)) pause();
-    },
-    [id],
-  );
 
   return {
     song,
@@ -54,7 +64,7 @@ export function useMusic({ id, data }: CardOf<"music">) {
     at,
     on,
     failed: !!song && hasFailed(song.id),
-    toggle: () => (on ? pause() : play(id, song!.id, at)),
+    toggle: () => (on ? pause() : start(song!.id, at)),
     next: () => go(index + 1),
     back: () => (at > RESTART ? seek(id, song!.id, 0) : go(index - 1)),
     pick: (to: number) => go(to, true),
@@ -63,4 +73,27 @@ export function useMusic({ id, data }: CardOf<"music">) {
     leave: (gone: number) =>
       gone === index && songs.length > 1 && go(index + 1),
   };
+}
+
+/** Stops a card's music when its widget goes away: with its tab or page too, unless it plays in the background. */
+export function useMusicEnd({ id, data }: CardOf<"music">) {
+  const { background } = data;
+  // Changing it must not stop the music.
+  const stays = useRef(background);
+  stays.current = background;
+  useEffect(() => {
+    const page = getPage();
+    // Only the card itself is gone when its page still shows; or its whole page was deleted.
+    const deleted = () =>
+      getPage() === page || !getPages().some((p) => p.id === page);
+    return () => {
+      if (isPlaying(id) && (!stays.current || deleted())) pause();
+    };
+  }, [id]);
+  useEffect(() => {
+    if (background) return;
+    const stop = () => isPlaying(id) && isStartedHere() && pause();
+    addEventListener("pagehide", stop);
+    return () => removeEventListener("pagehide", stop);
+  }, [id, background]);
 }

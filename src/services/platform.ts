@@ -95,6 +95,31 @@ export function search(text: string) {
     location.href = `https://www.google.com/search?q=${encodeURIComponent(text)}`;
 }
 
+/** Whether music plays in a hidden page of the extension, which stays when its tab closes. On the web, each tab plays its own. */
+export const HIDDEN_PLAYER = isExtension;
+
+let opening: Promise<void> | undefined;
+
+/** Opens the hidden page that plays music, unless it is open. Chrome closes it after 30 seconds of silence. */
+export const openPlayer = () =>
+  (opening ??= createPlayer().finally(() => {
+    opening = undefined;
+  }));
+
+async function createPlayer() {
+  const open = await chrome.runtime.getContexts({
+    contextTypes: ["OFFSCREEN_DOCUMENT" as chrome.runtime.ContextType],
+  });
+  if (open.length) return;
+  await chrome.offscreen.createDocument({
+    url: "player.html",
+    reasons: ["AUDIO_PLAYBACK" as chrome.offscreen.Reason],
+    justification: "Keeps the music playing when its new tab is closed.",
+  });
+}
+
+export const openNewTab = () => chrome.tabs.create({});
+
 /** Names of the fonts installed on this computer, in alphabetical order. Empty outside the extension. */
 export async function readFonts(): Promise<string[]> {
   if (!isExtension) return [];

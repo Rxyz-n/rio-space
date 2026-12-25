@@ -6,13 +6,14 @@ import type {
   Card,
   Fill,
   Four,
+  Palette,
   Rect,
   Size,
   Stop,
   Style,
 } from "@/model/types";
 import { svgUrl } from "@/utils";
-import { splitAlpha, toRgb, withAlpha } from "@/utils/color";
+import { secondaryOf, splitAlpha, toRgb, withAlpha } from "@/utils/color";
 
 export const FLEX = {
   start: "flex-start",
@@ -25,6 +26,18 @@ export const px = (r: Rect) => ({
   top: `${r.y}px`,
   width: `${r.w}px`,
   height: `${r.h}px`,
+});
+
+/** The page's palette, for all of its cards, also those of a component. */
+export const paletteCss = (p: Palette) => ({
+  "--alert": p.alert,
+  "--warning": p.warning,
+  "--positive": p.positive,
+  // For what opens over the page from a card: see PAGE_COLORS.
+  "--page-card": splitAlpha(p.card).hex,
+  "--page-text": p.text,
+  "--page-secondary": secondaryOf(p.secondary, p.text),
+  "--page-accent": p.accent,
 });
 
 /** Stops as CSS expects them: in order of position. */

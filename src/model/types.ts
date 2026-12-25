@@ -462,8 +462,13 @@ export interface CardData {
   };
   /** games: in the order they show; the "single" look only shows the first. showTitle: the name of its stamina, or the line "Stamina" above a list. */
   stamina: { look: StaminaLook; games: StaminaGame[]; showTitle: boolean };
-  /** songs: in the order they play, none twice. resume: a new tab goes on from where the music stopped, instead of from the first song. What is playing is not part of the layout: see services/music.ts. */
-  music: { look: MusicLook; songs: Song[]; resume: boolean };
+  /** songs: in the order they play, none twice. resume: a new tab goes on from where the music stopped, instead of from the first song. background: goes on when its tab closes or shows another page, only in the extension. What is playing is not part of the layout: see services/music.ts. */
+  music: {
+    look: MusicLook;
+    songs: Song[];
+    resume: boolean;
+    background: boolean;
+  };
   /** The games themselves are not part of the layout: see services/games.ts. showTitle: the line "Free games" at the top, not used by the "spotlight" look. */
   games: { look: GamesLook; showTitle: boolean };
   /** The episodes are not part of the layout: see services/airing.ts. showTitle: the line "Airing" at the top. countries and formats: those shown, in the order of AIRING_COUNTRIES and AIRING_FORMATS; none shows nothing. */

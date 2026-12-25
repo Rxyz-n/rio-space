@@ -5,8 +5,17 @@ import {
   waveOf,
 } from "@/components/widgets/music/model";
 import type { Song } from "@/model/types";
-import { addImage, ICON_SIDE, readFile, storeFile } from "./images";
-import { loadUi, onUiChange, saveUi } from "./platform";
+import { newId } from "@/utils";
+import { addImage, ICON_SIDE, storeFile } from "./images";
+import {
+  HIDDEN_PLAYER,
+  loadUi,
+  onUiChange,
+  openPlayer,
+  saveUi,
+} from "./platform";
+import type { Command, Playing, Sound } from "./player";
+import { listenNow, NOTHING, onPlaying, placeKey, run } from "./player";
 
 // Adding songs.
 
@@ -68,7 +77,7 @@ async function read(file: File) {
   };
 }
 
-// Playing them: one song at a time, in one tab.
+// Playing them: one song at a time, in all tabs together. See player.ts.
 
 /** Where a card's music is. */
 export interface Place {
@@ -79,169 +88,139 @@ export interface Place {
 }
 const START: Place = { song: "", at: 0 };
 
-const audio = new Audio();
-/** The card whose song is in `audio`, or on its way there. */
-let owner = "";
-let song = "";
-/** Whether the song has been read from the disk and is in `audio`. */
-let ready = false;
-/** Whether it plays, or will as soon as it is ready. */
-let on = false;
-/** Id of a song that couldn't be played. */
-let failed = "";
+/** What the hidden page is asked and what it answers, heard by every tab. */
+export type Message =
+  | Command
+  | { do: "tell" }
+  | { do: "listen" }
+  | { state: Playing }
+  | { sound: Sound };
 
-/** Only made for the look that needs it: from then on the sound goes through it. */
-let listening:
-  | {
-      context: AudioContext;
-      analyser: AnalyserNode;
-      notes: Uint8Array<ArrayBuffer>;
-    }
-  | undefined;
+const channel = new BroadcastChannel("music");
+const post = (message: Message) => channel.postMessage(message);
 
-/** What the music sounds like right now, for spectrumOf. */
-export function soundNow() {
-  if (!listening) {
-    const context = new AudioContext();
-    const analyser = new AnalyserNode(context, {
-      fftSize: 4096,
-      smoothingTimeConstant: 0.78,
-      minDecibels: -78,
-      maxDecibels: -18,
-    });
-    context
-      .createMediaElementSource(audio)
-      .connect(analyser)
-      .connect(context.destination);
-    const notes = new Uint8Array(analyser.frequencyBinCount);
-    listening = { context, analyser, notes };
-  }
-  const { context, analyser, notes } = listening;
-  analyser.getByteFrequencyData(notes);
-  return { notes, step: context.sampleRate / analyser.fftSize };
-}
-
+const tab = newId();
+let state = NOTHING;
 const places = new Map<string, Place>();
-const keyOf = (card: string) => `music.${card}`;
-
-type Listener = (ended: boolean) => void;
-const listeners = new Set<Listener>();
-const emit = (ended = false) => {
-  for (const fn of listeners) fn(ended);
+const listeners = new Set<() => void>();
+const emit = () => {
+  for (const fn of listeners) fn();
 };
 
-/** Tells the other tabs that this one plays, so that they stop. */
-const tabs = new BroadcastChannel("music");
-tabs.onmessage = () => pause();
+function receive(next: Playing) {
+  const { card, song, at, on } = next;
+  // Not where it was paused before this tab opened: that is for placeOf to tell.
+  if (on || isPlaying(card)) places.set(card, { song, at });
+  state = next;
+  emit();
+}
 
-/** `resume`: a card not played yet in this tab is where the last tab left it. */
+if (HIDDEN_PLAYER) {
+  channel.onmessage = ({ data }: MessageEvent<Message>) => {
+    if ("state" in data) receive(data.state);
+    else if ("sound" in data) sound = data.sound;
+  };
+  // Silence if nothing has played for a while: there is no hidden page then.
+  post({ do: "tell" });
+} else {
+  onPlaying((next) => {
+    // The other tabs have players of their own.
+    if (next.on && !state.on) post({ do: "pause" });
+    receive(next);
+  });
+  channel.onmessage = () => run({ do: "pause" });
+}
+
+const send = (command: Command) =>
+  HIDDEN_PLAYER ? post(command) : run(command);
+
+/** What the music sounds like right now, for spectrumOf. From the hidden page it comes one frame late. */
+export function soundNow(): Sound {
+  if (!HIDDEN_PLAYER) return listenNow();
+  post({ do: "listen" });
+  return sound;
+}
+let sound: Sound = { notes: new Uint8Array(2048), step: 12 };
+
+/** `resume`: a card not played yet in this tab is where it was left before. */
 export function placeOf(card: string, resume: boolean): Place {
   const known = places.get(card);
   if (known) return known;
-  const place = resume ? loadUi(keyOf(card), START) : START;
+  const place = resume ? loadUi(placeKey(card), START) : START;
   places.set(card, place);
   return place;
 }
 
-function setPlace(card: string, place: Place) {
-  places.set(card, place);
-  saveUi(keyOf(card), place);
-}
+export const isPlaying = (card: string) => state.on && state.card === card;
+export const hasFailed = (id: string) => state.failed === id;
+/** Whether the music was started in this tab. */
+export const isStartedHere = () => state.by === tab;
 
-export const isPlaying = (card: string) => on && owner === card;
-export const hasFailed = (id: string) => failed === id;
-
-/** Calls `fn` on every change, each second of a song included; `ended`: the card's song is over. Returns a function to stop. */
-export function onMusicChange(card: string, resume: boolean, fn: Listener) {
-  const listen: Listener = (ended) => fn(ended && owner === card);
-  listeners.add(listen);
-  const stop = onUiChange(keyOf(card), () => {
-    // Another tab went on with it.
+/** Calls `fn` on every change, each second of a song included. Returns a function to stop. */
+export function onMusicChange(card: string, resume: boolean, fn: () => void) {
+  listeners.add(fn);
+  const stop = onUiChange(placeKey(card), () => {
+    // Moved in another tab while paused.
     if (!resume || isPlaying(card)) return;
-    places.set(card, loadUi(keyOf(card), START));
-    fn(false);
+    places.set(card, loadUi(placeKey(card), START));
+    fn();
   });
   return () => {
-    listeners.delete(listen);
+    listeners.delete(fn);
     stop();
   };
 }
 
-function fail(err: unknown) {
-  console.error("Couldn't play the song", err);
-  failed = song;
-  song = "";
-  on = false;
-  emit();
-}
+/** The card played last, for the window of the toolbar's icon. */
+const LAST_CARD = "music-card";
+export const lastCard = () => loadUi(LAST_CARD, "");
 
-/** Plays a card's song; the one that was playing stops, in any card and tab. */
-export async function play(card: string, id: string, at: number) {
-  setPlace(card, { song: id, at });
-  on = true;
-  failed = "";
-  owner = card;
-  tabs.postMessage("play");
-  if (song !== id) {
-    song = id;
-    ready = false;
-    audio.pause();
-    emit();
-    const file = await readFile(id).catch(() => undefined);
-    // Another one was chosen meanwhile.
-    if (song !== id) return;
-    if (!file) return fail("its file is gone");
-    URL.revokeObjectURL(audio.src);
-    audio.src = URL.createObjectURL(file);
-    ready = true;
+/** Counts what starts or stops the music: only the last one counts once the hidden page has opened. */
+let turn = 0;
+
+/** Plays a card's song, one of `songs`; the one that was playing stops, in any card and tab. */
+export async function play(
+  card: string,
+  song: string,
+  at: number,
+  songs: string[],
+) {
+  const mine = ++turn;
+  // Going to another song doesn't make it this tab's.
+  const by = isPlaying(card) ? state.by : tab;
+  saveUi(LAST_CARD, card);
+  places.set(card, { song, at });
+  if (HIDDEN_PLAYER) {
+    // Shown at once: opening the page takes a moment.
+    receive({ card, song, at, by, on: true, failed: "" });
+    try {
+      await openPlayer();
+    } catch (err) {
+      console.error("Couldn't open the player", err);
+      if (mine === turn) receive({ ...state, on: false, failed: song });
+      return;
+    }
+    if (mine !== turn) return;
   }
-  if (!ready) return emit();
-  // Again from its place: it may have been moved while the file was read.
-  const from = placeOf(owner, false).at;
-  if (audio.currentTime !== from) audio.currentTime = from;
-  emit();
-  if (on)
-    audio.play().catch((err) => {
-      // Paused, or another song chosen, before it started.
-      if (err.name !== "AbortError") fail(err);
-    });
+  // From where it has been moved to meanwhile.
+  send({ do: "play", card, song, songs, by, at: placeOf(card, false).at });
 }
 
 export function pause() {
-  on = false;
-  audio.pause();
-  emit();
+  turn++;
+  // Here too: Chrome may have closed the hidden page.
+  if (HIDDEN_PLAYER) receive({ ...state, on: false });
+  send({ do: "pause" });
 }
 
 /** Moves a card's music, without starting or stopping it. */
-export function seek(card: string, id: string, at: number) {
-  setPlace(card, { song: id, at });
-  if (owner === card && song === id && ready) audio.currentTime = at;
+export function seek(card: string, song: string, at: number) {
+  places.set(card, { song, at });
+  saveUi(placeKey(card), { song, at });
+  send({ do: "seek", card, song, at });
   emit();
 }
 
-audio.ontimeupdate = () => {
-  // Also fires for the song before, and before the new one has gone to its place.
-  if (!ready || !audio.readyState) return;
-  const before = placeOf(owner, false).at;
-  const at = audio.currentTime;
-  if (Math.floor(at) === Math.floor(before) && !audio.paused) return;
-  setPlace(owner, { song, at });
-  emit();
-};
-// Also from the keyboard's media keys and Chrome's own media controls.
-audio.onplay = () => {
-  listening?.context.resume();
-  on = true;
-  tabs.postMessage("play");
-  emit();
-};
-audio.onpause = () => {
-  // Or it would keep the speakers busy, and the computer awake.
-  listening?.context.suspend();
-  if (!ready || audio.ended) return;
-  on = false;
-  emit();
-};
-audio.onended = () => emit(true);
-audio.onerror = () => ready && fail(audio.error);
+/** Tells which songs follow, when a card's songs have changed. */
+export const setSongs = (card: string, songs: string[]) =>
+  send({ do: "songs", card, songs });

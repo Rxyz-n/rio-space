@@ -493,7 +493,7 @@ export const DEFAULT_DATA: CardData = {
   progress: { look: "episodes", items: [], current: "", showTitle: true },
   habits: { look: "chain", habits: [], current: "", showTitle: true },
   stamina: { look: "single", games: [], showTitle: true },
-  music: { look: "record", songs: [], resume: true },
+  music: { look: "record", songs: [], resume: true, background: true },
   games: { look: "list", showTitle: true },
   airing: {
     look: "covers",

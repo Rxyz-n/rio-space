@@ -10,11 +10,13 @@
     "128": "icons/128.png"
   },
   "chrome_url_overrides": { "newtab": "index.html" },
+  "action": { "default_title": "Rio Space", "default_popup": "popup.html" },
   "permissions": [
     "storage",
     "search",
     "system.cpu",
     "system.memory",
-    "fontSettings"
+    "fontSettings",
+    "offscreen"
   ]
 }

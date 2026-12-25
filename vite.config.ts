@@ -22,5 +22,11 @@ export default defineConfig({
   resolve: { tsconfigPaths: true },
   server: { port: 5173, strictPort: true },
   // No inlining: small font files would end up in the CSS, loaded on every new tab.
-  build: { target: "chrome120", modulePreload: false, assetsInlineLimit: 0 },
+  build: {
+    target: "chrome120",
+    modulePreload: false,
+    assetsInlineLimit: 0,
+    // The new tab, the window of the toolbar's icon, and the hidden page that plays music.
+    rolldownOptions: { input: ["index.html", "popup.html", "player.html"] },
+  },
 });

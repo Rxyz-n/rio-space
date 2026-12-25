@@ -116,18 +116,38 @@ async function loadImages(layout: Doc) {
   );
 }
 
-/** Deletes images no page uses. If a page or the list of pages can't be read, keeps every image. */
-async function removeUnusedImages() {
+/** The layout of every page: null for one that can't be read, or for all when their list can't. */
+async function savedDocs(): Promise<(Doc | null)[] | null> {
   // Read again: a tab that has just closed may have saved since this one started.
   const savedList = await platform.load(PAGES_KEY);
   const list = savedList ? parsePages(savedList) : [FIRST_PAGE];
-  if (!list) return;
+  if (!list) return null;
   const saved = await Promise.all(
     list.map(({ id }) => platform.load(keyOf(id))),
   );
   // A page never changed isn't saved yet, and has no images.
-  const docs = saved.filter((raw) => raw !== undefined).map(parseDoc);
-  if (docs.every((d) => d !== null)) await removeUnused(docs.flatMap(imageIds));
+  return saved.filter((raw) => raw !== undefined).map(parseDoc);
+}
+
+/** Deletes images no page uses. If a page or the list of pages can't be read, keeps every image. */
+async function removeUnusedImages() {
+  const docs = await savedDocs();
+  if (docs?.every((d) => d !== null))
+    await removeUnused(docs.flatMap(imageIds));
+}
+
+/** The music players of every page that have songs, each with its page's colors. */
+export async function musicCards() {
+  const docs = (await savedDocs()) ?? [];
+  return docs.flatMap((doc) =>
+    doc
+      ? doc.cards.flatMap((card) =>
+          card.type === "music" && card.data.songs.length
+            ? [{ card, palette: doc.palette }]
+            : [],
+        )
+      : [],
+  );
 }
 
 export const getDoc = () => doc;

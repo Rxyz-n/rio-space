@@ -10,6 +10,7 @@ import { useAddFiles } from "@/hooks/use-add-files";
 import { MUSIC_LOOKS } from "@/model/constants";
 import type { CardData } from "@/model/types";
 import { addSong } from "@/services/music";
+import { HIDDEN_PLAYER } from "@/services/platform";
 import { holdDrag } from "@/store";
 import { addSongs, setData } from "@/store/actions";
 import { clamp, clsx } from "@/utils";
@@ -26,7 +27,7 @@ interface Props {
 
 /** The look, where a new tab starts, and the songs: dragged into order, or one of them picked and moved with its buttons. */
 export function MusicFields({ id, data }: Props) {
-  const { look, songs, resume } = data;
+  const { look, songs, resume, background } = data;
   const { status, busy, add } = useAddFiles(addSong, "Adding the song…");
   const [edited, setEdited] = useState("");
   const list = useRef<HTMLUListElement>(null);
@@ -71,6 +72,13 @@ export function MusicFields({ id, data }: Props) {
         options={MUSIC_LOOKS}
         onChange={(next) => setData(id, { look: next })}
       />
+      {HIDDEN_PLAYER && (
+        <Checkbox
+          label="Keep playing in the background"
+          checked={background}
+          onChange={(next) => setData(id, { background: next })}
+        />
+      )}
       <Checkbox
         label="Continue where it stopped"
         checked={resume}
