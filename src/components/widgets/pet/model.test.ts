@@ -57,7 +57,18 @@ function seeded(seed: number) {
 }
 
 it("without: takes gaps out of spans", () => {
-  expect(without([[0, 10]], [[3, 5], [9, 20]])).toEqual([[0, 3], [5, 9]]); // biome-ignore format: short
+  expect(
+    without(
+      [[0, 10]],
+      [
+        [3, 5],
+        [9, 20],
+      ],
+    ),
+  ).toEqual([
+    [0, 3],
+    [5, 9],
+  ]); // biome-ignore format: short
   expect(without([[0, 10]], [[-5, 20]])).toEqual([]);
 });
 
@@ -222,6 +233,7 @@ function live(cards: Card[], seed: number, tabs = 500, open = [5e3, 20e3]) {
     Object.assign(me, { fresh: true, awake: 0, cameFrom: null });
     const rests: string[] = [];
     const moves: string[] = [];
+    let left = mind.rests(me);
     const opening = mind.opening(me, now);
     expect(opening).not.toBe(me.opened);
     me.opened = opening;
@@ -236,6 +248,7 @@ function live(cards: Card[], seed: number, tabs = 500, open = [5e3, 20e3]) {
         moves.push(mind.move(me, now));
         doMove(moves[0] as ReturnType<typeof mind.move>);
         me.fresh = false;
+        left = mind.rests(me);
         continue;
       }
       rests.push(rest);
@@ -245,6 +258,7 @@ function live(cards: Card[], seed: number, tabs = 500, open = [5e3, 20e3]) {
       me.did = rest;
       me.awake = rest === "nap" ? 0 : me.awake + 1;
       now += rest === "sit" ? mind.sitting(me) : 3500;
+      if (--left > 0) continue;
       const move = mind.move(me, now);
       moves.push(move);
       if (move === "fly")
@@ -252,6 +266,7 @@ function live(cards: Card[], seed: number, tabs = 500, open = [5e3, 20e3]) {
       me.last[move] = now;
       doMove(move);
       me.fresh = false;
+      left = mind.rests(me);
     }
     return { opening, rests, moves };
   });
@@ -293,6 +308,25 @@ describe("petMind", () => {
     const rests = live(FULL, 7, 20, [600e3, 600e3]).flatMap((t) => t.rests);
     const idle = rests.filter((r) => r === "sit" || r === "look");
     expect(idle.length / rests.length).toBeLessThan(0.45);
+  });
+
+  it("stays in its bed for a few rests, and now and then for two elsewhere", () => {
+    const map = mapOf(FULL);
+    const mind = petMind(seeded(1), map);
+    const [bed, card] = [map.bed.ledge, find(map, "c3/0")!];
+    const rests = (me: Partial<Cat>) =>
+      Array.from({ length: 300 }, () => mind.rests(me as Cat));
+    const inBed = { x: map.bed.x, here: bed, inBed: true };
+    expect(new Set(rests(inBed))).toEqual(new Set([3, 4, 5]));
+    const on = { x: mind.spot(card), here: card, inBed: false };
+    const twice = rests(on).filter((n) => n === 2).length / 300;
+    expect(twice).toBeGreaterThan(0.3);
+    expect(twice).toBeLessThan(0.5);
+    // Over another card, or in a page that has just opened, only once.
+    expect(new Set(rests({ ...on, here: { ...card, roomy: [] } }))).toEqual(
+      new Set([1]),
+    );
+    expect(new Set(rests({ ...inBed, fresh: true }))).toEqual(new Set([1]));
   });
 
   it("flies only where no jumps lead", () => {

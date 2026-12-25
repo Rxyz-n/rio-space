@@ -10,6 +10,13 @@ const FLY = 130;
 const GRAVITY = 2400;
 /** Pixels of the drawings a second. One that is faster needs its frames faster by as much, or its feet slide. */
 const GAITS = { walk: 16, trot: 32, lope: 65, run: 105, creep: 11 };
+type Gait = keyof typeof GAITS;
+/** Before it stops it slows down to each of these, so far from there, in pixels of the drawings. */
+const SLOWING: [Gait, number][] = [
+  ["lope", 50],
+  ["trot", 28],
+  ["walk", 10],
+];
 /** How far it goes at a walk, and at a trot, px. */
 const NEAR = 260;
 const FAR = 520;
@@ -42,12 +49,13 @@ export interface PetScene {
   editing: boolean;
 }
 
-/** One thing it does until `done`; `end` makes it so at once. air: it is off the ground, so it lands first. idle: it can turn to the pointer. */
+/** One thing it does until `done`; `end` makes it so at once. air: it is off the ground, so it lands first. idle: it can turn to the pointer. goesOn: a scroll does not come between it and the next step. */
 interface Step {
   done: Promise<unknown>;
   end: () => void;
   air?: boolean;
   idle?: boolean;
+  goesOn?: boolean;
 }
 type Deed = Generator<Step, void, void>;
 
@@ -270,10 +278,12 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
   async function act(deed: Deed) {
     called = false;
     // After a scroll it ends what it is at, and then looks where it can go now.
-    while (!called && !changed) {
+    let goesOn = false;
+    while (!called && (!changed || goesOn)) {
       const { value, done } = deed.next();
       if (done) return;
       step = value;
+      goesOn = !!value.goesOn;
       eyePointer();
       await step.done;
       step = null;
@@ -282,7 +292,7 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
     deed.return();
   }
 
-  function* walk(to: number, act: keyof typeof GAITS): Deed {
+  function* walk(to: number, act: Gait, goesOn = false): Deed {
     const from = x;
     const far = Math.abs(to - from);
     if (far < 2) return;
@@ -304,15 +314,28 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
       move.cancel();
     };
     try {
-      yield { done: move.finished.catch(() => {}), end: stop };
+      yield { done: move.finished.catch(() => {}), end: stop, goesOn };
     } finally {
       // Not a second time: it is then taken to have come all the way.
       if (move.playState !== "idle") stop();
     }
   }
-  function go(to: number, hurry = false) {
+  const gaitTo = (to: number): Gait => {
     const far = Math.abs(to - x);
-    return walk(to, hurry || far > FAR ? "lope" : far > NEAR ? "trot" : "walk");
+    return far > FAR ? "lope" : far > NEAR ? "trot" : "walk";
+  };
+  /** On its way to a jump, or out of sight. */
+  const go = (to: number, gait = gaitTo(to)) => walk(to, gait);
+  /** To a place where it stays. */
+  function* goAndStop(to: number, gait = gaitTo(to)): Deed {
+    const side = Math.sign(to - x);
+    for (const [slower, left] of SLOWING) {
+      if (GAITS[slower] >= GAITS[gait]) continue;
+      const from = to - side * left * cell();
+      if ((from - x) * side > 0) yield* walk(from, gait, true);
+      gait = slower;
+    }
+    yield* walk(to, gait);
   }
 
   /** From here to there through the air. It counts as there from the start. */
@@ -463,7 +486,7 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
     const { view } = scene.map;
     const right = view.x + view.w;
     if (here !== scene.map.floor) yield* jumpTo(scene.map.floor);
-    yield* go(isLeft() ? view.x - 60 : right + 60, true);
+    yield* go(isLeft() ? view.x - 60 : right + 60, "lope");
     yield wait(900);
     if (hasSlipped()) return;
     const x0 = clamp(
@@ -493,17 +516,24 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
       // It may have been on its way in.
       if (!onFloor())
         place(floor, side > 0 ? view.x - 60 : view.x + view.w + 60);
-      yield* go(clamp(x + side * (120 + by), floor.x1, floor.x2), true);
+      const to = clamp(x + side * (120 + by), floor.x1, floor.x2);
+      yield* goAndStop(to, "lope");
     }
     lost = false;
     fresh = false;
   }
 
-  function* outOfBed(): Deed {
+  /** On a side from which it can go on the same way, or it would turn round at once. goal: where it goes next from x, facing that way. */
+  function* outOfBed(goal: (x: number, facing: number) => number): Deed {
     if (!inBed) return;
     const { ledge, x: middle } = scene.map.bed;
-    const to = middle + mind.pick([-1, 1]) * 90;
-    yield* jump(clamp(to, ledge.x1, ledge.x2), ledge);
+    const beside = (side: number) =>
+      clamp(middle + side * 90, ledge.x1, ledge.x2);
+    const sides = [-1, 1];
+    const good = sides.filter(
+      (side) => (goal(beside(side), side) - beside(side)) * side > 0,
+    );
+    yield* jump(beside(mind.pick(good.length ? good : sides)), ledge);
   }
 
   // What it does, by the names in model.ts
@@ -548,9 +578,10 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
       if (mind.canNap(me()) && Math.random() < 0.4) yield* rest("nap");
     },
     *nap() {
+      yield* sitDown();
       play("nap");
       yield wait(mind.random(6000, 10e3));
-      if (Math.random() < 0.6) yield* rest("stretch");
+      yield* Math.random() < 0.6 ? rest("stretch") : sitDown();
     },
   };
   function* rest(deed: Rest): Deed {
@@ -575,12 +606,15 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
   const MOVING: Record<Move, () => Deed> = {
     stroll: () => go(mind.stroll(me())),
     *roam() {
-      yield* outOfBed();
       const to = mind.roam(me(), Date.now());
+      const spot = mind.spot(here);
+      yield* outOfBed((x, facing) =>
+        to ? (mind.leap(here, to, x, facing)?.land ?? x) : spot,
+      );
       if (to) return yield* jumpTo(to);
       // The only way on is back, or there is none: it stays a while first.
       cameFrom = null;
-      yield* go(mind.spot(here));
+      yield* goAndStop(spot);
     },
     *bed() {
       const { bed } = scene.map;
@@ -599,7 +633,7 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
     },
     *fly() {
       const to = mind.far(me());
-      yield* outOfBed();
+      yield* outOfBed(() => (isLeft() ? -Infinity : Infinity));
       yield* fly(to, mind.spot(to));
     },
     *run() {
@@ -609,7 +643,7 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
         turnTo(to);
         play("crouch");
         yield wait(300);
-        yield* walk(to, "run");
+        yield* goAndStop(to, "run");
         play("crouch");
         yield wait(160);
         play("sit");
@@ -658,9 +692,11 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
     else if (!mind.hasRoom(me())) {
       const to = mind.shelter(me());
       while (here !== to) yield* jumpTo(mind.nextTo(here, to)!);
-      yield* go(mind.spot(here));
+      yield* goAndStop(mind.spot(here));
     }
     did = "nap";
+    // Or it would lie down again soon after a click.
+    awake = 0;
     play("nap");
     let zed: Animation | undefined;
     try {
@@ -683,7 +719,11 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
   }
   function* day(): Deed {
     try {
-      yield* fresh ? open() : rest(mind.rest(me(), Date.now()));
+      for (let left = mind.rests(me()); left > 0; left--) {
+        yield* fresh ? open() : rest(mind.rest(me(), Date.now()));
+        // Or it would leave its bed only to come back to it.
+        if (isBedtime()) return;
+      }
       const deed = mind.move(me(), Date.now());
       last = { ...last, [deed]: Date.now() };
       yield* MOVING[deed]();
@@ -801,10 +841,12 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
   return {
     /** Call when anything in the scene has changed. */
     update(to: PetScene) {
-      // After a scroll it goes on with what it is doing, if it is still in sight.
+      // After a scroll it goes on with what it is doing, if it is still in sight. On its way in, nothing on the page is in its way.
       const scrolled = hasScrolled(to);
+      const comesIn = lost && onFloor();
       const goesOn =
-        scrolled && to.editing === scene.editing && canStay(to.map);
+        to.editing === scene.editing &&
+        (comesIn || (scrolled && canStay(to.map)));
       changed = to;
       // Nor is a jump cut short by it.
       if (!goesOn) call(!to.editing && !scrolled);

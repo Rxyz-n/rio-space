@@ -16,6 +16,8 @@ const HIGH_CHANCE = 0.1;
 const HIGH_CHANCE_AGAIN = 0.25;
 const ACROSS = 200;
 const RESTS_BEFORE_NAP = 6;
+/** How often it rests a second time before it moves on, where there is room. */
+const REST_AGAIN = 0.4;
 /** Where the only way on is farther down than it could jump up, it stays this long after it flew there, ms, and then leaves only now and then. */
 const STAY = 75e3;
 const LEAVE_CHANCE = 0.3;
@@ -157,6 +159,8 @@ interface At extends Cat {
 }
 interface Way {
   odds: number;
+  /** The odds while it is in its bed, where they differ. */
+  inBed?: number;
   /** Least time before it does the same once more, ms, also over tabs. */
   again?: number;
   when?: (at: At) => boolean;
@@ -173,7 +177,11 @@ const RESTS = {
   // With its legs over the edge.
   perch: { odds: 4, again: 30e3, when: (at) => !!at.room && at.onCard },
   // Not until it has rested in other ways: a cat asleep each time a tab opens looks as if it never moves.
-  nap: { odds: 1, when: (at) => at.roomy && at.awake >= RESTS_BEFORE_NAP },
+  nap: {
+    odds: 1,
+    inBed: 6,
+    when: (at) => at.roomy && at.awake >= RESTS_BEFORE_NAP,
+  },
 } satisfies Record<string, Way>;
 const MOVES = {
   stroll: { odds: 40, when: (at) => !!at.room },
@@ -282,7 +290,11 @@ export function petMind(rng: () => number, { ledges, floor, bed }: PetMap) {
         (!when || when(at)),
     );
     // Each as often in the hat as its odds.
-    return pick(can.flatMap(([name, { odds }]) => Array<T>(odds).fill(name)));
+    return pick(
+      can.flatMap(([name, { odds, inBed = odds }]) =>
+        Array<T>(me.inBed ? inBed : odds).fill(name),
+      ),
+    );
   }
 
   return {
@@ -301,6 +313,12 @@ export function petMind(rng: () => number, { ledges, floor, bed }: PetMap) {
     roomAt,
     hasRoom,
     canNap: (me: Cat) => hasRoom(me) && me.awake >= RESTS_BEFORE_NAP,
+    /** How many times it rests before it moves on: more in its bed, or it would only drop by. */
+    rests: (me: Cat) => {
+      if (me.fresh) return 1;
+      if (me.inBed) return pick([3, 4, 5]);
+      return hasRoom(me) && rng() < REST_AGAIN ? 2 : 1;
+    },
     /** Where to sleep while its bed is out of sight: here, or on a card it can jump to, if there is room. */
     shelter(me: Cat): Ledge {
       const open = ledges.filter(
