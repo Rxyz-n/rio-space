@@ -1,3 +1,4 @@
+import { readFlac } from "@/components/widgets/music/flac";
 import { readTags } from "@/components/widgets/music/id3";
 import {
   FLAT_WAVE,
@@ -60,7 +61,8 @@ export async function addSong(file: File): Promise<Song> {
 async function read(file: File) {
   const length = await lengthOf(file);
   const data = await file.arrayBuffer();
-  const tags = readTags(new Uint8Array(data));
+  const bytes = new Uint8Array(data);
+  const tags = readFlac(bytes) ?? readTags(bytes);
   // Some files don't tell their length.
   if (Number.isFinite(length) && length > LONG)
     return { tags, length, wave: FLAT_WAVE };
