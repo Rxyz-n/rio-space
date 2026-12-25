@@ -298,6 +298,7 @@ export function petMind(rng: () => number, { ledges, floor, bed }: PetMap) {
       choose<Opening>(OPENINGS, { ...me, did: me.opened }, now),
     rest: (me: Cat, now: number) => choose<Rest>(RESTS, me, now),
     move: (me: Cat, now: number) => choose<Move>(MOVES, me, now),
+    roomAt,
     hasRoom,
     canNap: (me: Cat) => hasRoom(me) && me.awake >= RESTS_BEFORE_NAP,
     /** Where to sleep while its bed is out of sight: here, or on a card it can jump to, if there is room. */

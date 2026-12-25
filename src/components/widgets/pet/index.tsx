@@ -228,7 +228,7 @@ function Cat({ id, scene }: { id: string; scene: PetScene }) {
                   class={
                     editing
                       ? ""
-                      : "[&_path]:pointer-events-auto [&_path]:cursor-pointer"
+                      : "motion-safe:[&_path]:pointer-events-auto motion-safe:[&_path]:cursor-pointer"
                   }
                 />
               </div>

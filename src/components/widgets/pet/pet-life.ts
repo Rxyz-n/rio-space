@@ -14,7 +14,7 @@ const GAITS = { walk: 16, trot: 32, lope: 65, run: 105, creep: 11 };
 const NEAR = 260;
 const FAR = 520;
 
-/** At night it goes to bed this long after the page was opened, or it was clicked. */
+/** At night it goes to bed this long after the first page was opened, or it was clicked. */
 const UP_AT_NIGHT = 60e3;
 /** A pointer that has stopped this long may be pounced on. */
 const POINTER_STILL = 500;
@@ -51,7 +51,7 @@ interface Step {
 }
 type Deed = Generator<Step, void, void>;
 
-/** For the next tab. along: how far along its ledge, 0 to 1. */
+/** For the next tab. along: how far along its ledge, 0 to 1. upUntil: by the clock, or most tabs would be closed before its bedtime. */
 const NOWHERE = {
   ledge: "",
   along: 0,
@@ -61,6 +61,7 @@ const NOWHERE = {
   opened: "",
   last: {} as Cat["last"],
   trail: [] as string[],
+  upUntil: 0,
 };
 
 /** Without a time, until something comes up. */
@@ -79,6 +80,12 @@ function wait(ms?: number): Step {
 const isNight = () => {
   const hour = new Date().getHours();
   return hour >= 23 || hour < 6;
+};
+/** When the night it is now began. */
+const nightfall = () => {
+  const date = new Date();
+  if (date.getHours() < 23) date.setDate(date.getDate() - 1);
+  return date.setHours(23, 0, 0, 0);
 };
 
 /** Brings the cat of the card `id` to life. Everything it does is a generator of steps, and only `act` stops one: none of them asks whether something else has come up. */
@@ -100,7 +107,9 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
   /** Where it was is out of sight, or gone: it has yet to come back. */
   let lost = false;
   let fresh = true;
-  let upUntil = Date.now() + UP_AT_NIGHT;
+  let upUntil =
+    saved.upUntil >= nightfall() ? saved.upUntil : Date.now() + UP_AT_NIGHT;
+  const isBedtime = () => isNight() && Date.now() > upUntil;
   const me = (): Cat => ({
     x,
     here,
@@ -236,6 +245,7 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
       opened,
       last,
       trail,
+      upUntil,
     });
 
   const isLeft = () => x < scene.map.view.x + scene.map.view.w / 2;
@@ -264,6 +274,7 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
       const { value, done } = deed.next();
       if (done) return;
       step = value;
+      eyePointer();
       await step.done;
       step = null;
     }
@@ -608,9 +619,16 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
     stalk: () => stalk(mind.stalk(me())),
   };
 
+  /** Clicked again before it has landed, it goes on: it would never get off the ground. */
+  let hopping = false;
   function* hop(): Deed {
     showHeart();
-    yield* jump(x, here, inBed);
+    hopping = true;
+    try {
+      yield* jump(x, here, inBed);
+    } finally {
+      hopping = false;
+    }
     yield wait(play("happy"));
   }
   /** Into its bed at once, and it stays there: the page is being edited, or movement is turned down. */
@@ -631,6 +649,9 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
     yield wait();
   }
   function* night(): Deed {
+    fresh = false;
+    // It may have been up since the day: the next tab is not the first of the night.
+    upUntil = Math.max(upUntil, nightfall());
     // It may have been asleep until the page was scrolled.
     if (!inBed && did !== "nap") yield* small("yawn");
     if (seesBed(scene.map)) yield* MOVING.bed();
@@ -700,7 +721,7 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
     if (mustStayHome()) return home();
     if (lost) return comeBack();
     if (asked) return asked;
-    return isNight() && Date.now() > upUntil ? night() : day();
+    return isBedtime() ? night() : day();
   }
   function* forever(): Deed {
     yield wait();
@@ -711,38 +732,56 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
   // Nothing goes on while the page is out of sight, nor is it made up for afterwards.
   const onVisibility = () => {
     fresh = true;
-    upUntil = Date.now() + UP_AT_NIGHT;
     call(document.hidden);
     if (document.hidden) remember();
   };
+  /** Where the pointer is on the screen, until it has been pounced on. */
+  let pointer: { x: number; y: number } | null = null;
   let pointerTimer: ReturnType<typeof setTimeout> | undefined;
-  const onPointer = (e: PointerEvent) => {
-    clearTimeout(pointerTimer);
-    if (!step?.idle) return;
-    // Its feet, on the screen.
+  /** From its feet to the pointer, in pixels of the drawings; null when too far away. */
+  const toPointer = () => {
+    if (!pointer) return null;
     const feet = el.lift.getBoundingClientRect();
-    const dx = (e.clientX - feet.x) / cell();
-    const dy = (e.clientY - feet.y) / cell();
-    if (Math.hypot(dx, dy) > 100) return;
-    // Not while the pointer is over it.
-    if (Math.abs(dx) > 14) turnTo(x + dx);
-    // Beside the pointer: on it, the cat would be in the way of a click.
-    const to = x + (dx - Math.sign(dx) * 12) * cell();
-    if (inBed || e.buttons || Math.abs(dx) < 32 || dy < -22 || dy > 6) return;
+    const dx = (pointer.x - feet.x) / cell();
+    const dy = (pointer.y - feet.y) / cell();
+    return Math.hypot(dx, dy) > 100 ? null : { dx, dy };
+  };
+  /** Pounces on the pointer once that has stopped near by, also when it did so before the cat sat down. */
+  function eyePointer() {
+    clearTimeout(pointerTimer);
+    const by = step?.idle && toPointer();
+    const room = mind.roomAt(me());
+    if (!by || !room || Math.abs(by.dx) < 32 || by.dy < -50 || by.dy > 20)
+      return;
+    // Beside the pointer: on it, the cat would be in the way of a click. No further than there is room: not onto its bed, nor over another card.
+    const beside = x + (by.dx - Math.sign(by.dx) * 12) * cell();
+    const to = clamp(beside, ...room);
+    if (Math.abs(to - x) < 20 * cell()) return;
     pointerTimer = setTimeout(() => {
-      const again = Date.now() - (last.stalk ?? 0) > 60e3;
-      if (!step?.idle || !again || to < here.x1 || to > here.x2) return;
+      if (!step?.idle || Date.now() - (last.stalk ?? 0) < 60e3) return;
+      pointer = null;
       wish = stalk(to);
       call();
     }, POINTER_STILL);
+  }
+  const onPointer = (e: PointerEvent) => {
+    pointer = e.buttons ? null : { x: e.clientX, y: e.clientY };
+    const by = step?.idle && toPointer();
+    // Not while the pointer is over it.
+    if (by && Math.abs(by.dx) > 14) turnTo(x + by.dx * cell());
+    eyePointer();
   };
   document.addEventListener("visibilitychange", onVisibility);
   addEventListener("pointermove", onPointer);
 
-  /** By day where it was in the last tab, or in its bed or on any card it can stay on. */
+  /** Where it was in the last tab, or in its bed or on any card it can stay on. Past its bedtime already asleep, in its bed if that is in sight. */
   function start() {
     const { ledges, floor } = scene.map;
     if (mustStayHome()) return place();
+    if (isBedtime()) {
+      did = "nap";
+      if (seesBed(scene.map)) return place();
+    }
     const ledge = saved.inBed ? undefined : find(saved.ledge);
     if (ledge) return place(ledge, spotOn(ledge, saved.along));
     const hasBed = seesBed(scene.map);
@@ -772,7 +811,7 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
     },
     click() {
       upUntil = Date.now() + UP_AT_NIGHT;
-      if (step?.air) return void showHeart();
+      if (step?.air || hopping) return void showHeart();
       wish = hop();
       call();
     },
