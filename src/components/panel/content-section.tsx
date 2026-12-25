@@ -31,6 +31,7 @@ import { MusicFields } from "./music-fields";
 import { PicturesFields } from "./pictures-fields";
 import { SearchIconField } from "./search-icon-field";
 import { ShortcutFields } from "./shortcut-fields";
+import { StaminaFields } from "./stamina-fields";
 import { StickerFields } from "./sticker-fields";
 import { WorldClockFields } from "./world-clock-fields";
 
@@ -154,6 +155,12 @@ export function ContentSection({ card, text }: Props) {
             checked={card.data.showTitle}
             onChange={(showTitle) => setData(card.id, { showTitle })}
           />
+        </div>
+      )}
+      {card.type === "stamina" && (
+        // Keyed so the game being edited doesn't carry over to another card.
+        <div key={card.id} class="grid gap-2">
+          <StaminaFields id={card.id} data={card.data} />
         </div>
       )}
       {card.type === "music" && (

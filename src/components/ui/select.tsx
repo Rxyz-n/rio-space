@@ -9,9 +9,11 @@ const POPUP =
 
 interface Props<T extends string> {
   label: string;
-  value: T;
+  value: NoInfer<T> | "";
   /** Value → displayed text, in list order. */
   options: Record<T, string>;
+  /** Shown for the value "", for a list that adds what is picked. */
+  placeholder?: string;
   /** Splits the list under titles: title → values, in order. */
   groups?: Record<string, T[]>;
   /** Layout classes within a row, e.g. "w-24". */
@@ -23,6 +25,7 @@ export function Select<T extends string>({
   label,
   value,
   options,
+  placeholder,
   groups,
   class: place = "",
   onChange,
@@ -58,9 +61,16 @@ export function Select<T extends string>({
         type="button"
         class="flex w-full min-w-0 cursor-pointer items-center justify-between border-0 bg-transparent p-0 pl-1 text-dim [&>svg]:shrink-0"
       >
-        <span class="min-w-0 truncate text-ink">{options[value]}</span>
+        <span class="min-w-0 truncate text-ink">
+          {value ? options[value] : placeholder}
+        </span>
         <Icon name="down" />
       </button>
+      {placeholder && (
+        <option value="" hidden>
+          {placeholder}
+        </option>
+      )}
       {groups
         ? Object.entries(groups).map(([title, keys]) => (
             // The label is for the browser's own popup, the legend for the styled one.

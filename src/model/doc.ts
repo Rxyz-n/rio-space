@@ -64,6 +64,8 @@ import {
   PICTURES_LOOKS,
   PROGRESS_LOOKS,
   SHORTCUT_LOOKS,
+  STAMINA_LOOKS,
+  STAMINA_SHAPES,
   TODO_FILTERS,
   WEATHER_LOOKS,
   WORLD_CLOCK_LOOKS,
@@ -72,6 +74,7 @@ import { MAX_MINUTES, MAX_ROUNDS } from "./focus";
 import { settle } from "./lock";
 import { FLAT_WAVE, WAVE_PARTS } from "./music";
 import { MAX_COUNT } from "./progress";
+import { GACHA, MAX_POINT_MINUTES, MAX_STAMINA } from "./stamina";
 import { STICKER_NAMES } from "./stickers";
 import { isDay } from "./todo";
 import type {
@@ -100,6 +103,7 @@ import type {
   Shadow,
   Site,
   Song,
+  StaminaGame,
   Stop,
   Style,
   Task,
@@ -440,6 +444,23 @@ const cleanHabits = (raw: unknown): Habit[] =>
     };
   });
 
+const cleanStamina = (raw: unknown): StaminaGame[] =>
+  list(raw).flatMap((item) => {
+    const r = obj(item);
+    const game = oneOf(r.game, GACHA, "custom");
+    const def = GACHA[game];
+    return {
+      id: idOf(r.id),
+      game,
+      name: str(r.name),
+      max: int(r.max, def.max, 1, MAX_STAMINA),
+      minutes: num(r.minutes, def.minutes, 1, MAX_POINT_MINUTES),
+      shape: oneOf(r.shape, STAMINA_SHAPES, def.shape),
+      amount: int(r.amount, 0, 0, MAX_STAMINA),
+      at: num(r.at, Date.now(), 0, Date.now()),
+    };
+  });
+
 function cleanSongs(raw: unknown): Song[] {
   const songs = new Map<string, Song>();
   for (const item of list(raw)) {
@@ -548,6 +569,7 @@ const CHOICES: {
   todo: { filter: TODO_FILTERS },
   progress: { look: PROGRESS_LOOKS },
   habits: { look: HABITS_LOOKS },
+  stamina: { look: STAMINA_LOOKS },
   music: { look: MUSIC_LOOKS },
   games: { look: GAMES_LOOKS },
   airing: { look: AIRING_LOOKS, fans: AIRING_FANS },
@@ -578,6 +600,7 @@ const CLEANERS: { [T in CardType]?: (src: Obj) => Partial<CardData[T]> } = {
   todo: (src) => ({ tasks: cleanTasks(src.tasks) }),
   progress: (src) => ({ items: cleanItems(src.items) }),
   habits: (src) => ({ habits: cleanHabits(src.habits) }),
+  stamina: (src) => ({ games: cleanStamina(src.games) }),
   music: (src) => ({ songs: cleanSongs(src.songs) }),
   airing: (src) => {
     const { countries, formats } = DEFAULT_DATA.airing;

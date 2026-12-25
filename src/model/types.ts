@@ -309,6 +309,37 @@ export interface City {
   lon: number;
 }
 
+/** The first game, large, or every game. */
+export type StaminaLook = "single" | "list";
+/** Games whose stamina is known, to start from, and any other. */
+export type GachaGame =
+  | "genshin"
+  | "star-rail"
+  | "zenless"
+  | "wuthering"
+  | "arknights"
+  | "endfield"
+  | "custom";
+export type StoneShape =
+  "crystal" | "star" | "hexagon" | "drop" | "rhombus" | "prism" | "round";
+/** What fills up with the stamina: a cut stone that lights up, or a blossom that opens. */
+export type StaminaShape = StoneShape | "blossom";
+/** A game's stamina. Only holds the last number typed and when, never a count, so it stays right with the tab closed. */
+export interface StaminaGame {
+  id: string;
+  game: GachaGame;
+  /** "" for the game's own. */
+  name: string;
+  /** The most it refills to; the player can have more. */
+  max: number;
+  /** For one point. */
+  minutes: number;
+  shape: StaminaShape;
+  amount: number;
+  /** When there was `amount`, in ms. */
+  at: number;
+}
+
 /** The last days of every habit in a row, a plant for each, or one habit's weeks. */
 export type HabitsLook = "chain" | "garden" | "grid";
 /** Something to do every day. */
@@ -429,6 +460,8 @@ export interface CardData {
     current: string;
     showTitle: boolean;
   };
+  /** games: in the order they show; the "single" look only shows the first. showTitle: the name of its stamina, or the line "Stamina" above a list. */
+  stamina: { look: StaminaLook; games: StaminaGame[]; showTitle: boolean };
   /** songs: in the order they play, none twice. resume: a new tab goes on from where the music stopped, instead of from the first song. What is playing is not part of the layout: see services/music.ts. */
   music: { look: MusicLook; songs: Song[]; resume: boolean };
   /** The games themselves are not part of the layout: see services/games.ts. showTitle: the line "Free games" at the top, not used by the "spotlight" look. */

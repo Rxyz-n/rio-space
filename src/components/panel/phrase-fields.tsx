@@ -5,9 +5,10 @@ import { NumberField } from "@/components/ui/number-field";
 import { TextField } from "@/components/ui/text-field";
 import { MAX_OUTLINE, newPhrase } from "@/model/constants";
 import type { MarqueePhrase, Style } from "@/model/types";
-import { clsx, newId, swap } from "@/utils";
+import { newId, swap } from "@/utils";
 import { ColorField } from "./color-field";
 import { ItemHeader } from "./item-header";
+import { ItemList } from "./item-list";
 import { ListHeading } from "./list-heading";
 
 interface Props {
@@ -43,28 +44,14 @@ export function PhraseFields({ phrases, text, outline, onChange }: Props) {
           setEdited(added.id);
         }}
       />
-      {phrases.length > 0 && (
-        <ul class="m-0 grid list-none gap-1 p-0" aria-label="Phrases">
-          {phrases.map((p, i) => (
-            <li key={p.id}>
-              <button
-                type="button"
-                class={clsx(
-                  "flex h-7 w-full min-w-0 cursor-pointer items-center rounded-md border border-solid border-line bg-line/30 px-2 text-left text-ink hover:border-dim active:opacity-80 focus-ring focus-visible:outline-offset-2",
-                  i === at && "outline-2 outline-accent",
-                )}
-                aria-label={`Edit phrase ${i + 1}: ${p.text || "empty"}`}
-                aria-pressed={i === at}
-                onClick={() => setEdited(i === at ? "" : p.id)}
-              >
-                <span class={clsx("truncate", !p.text.trim() && "text-dim")}>
-                  {p.text.trim() || "Empty phrase"}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <ItemList
+        name="phrase"
+        label="Phrases"
+        items={phrases.map(({ id, text }) => ({ id, text: text.trim() }))}
+        empty="Empty phrase"
+        edited={edited}
+        onEdit={setEdited}
+      />
       {phrase ? (
         // Keyed so a text being typed doesn't carry over to another phrase.
         <FieldGroup key={phrase.id}>

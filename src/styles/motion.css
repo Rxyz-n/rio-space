@@ -222,9 +222,62 @@
     transform: scaleY(0.45);
   }
 }
+/* A full stone or blossom of the Stamina widget, all of it faint and slow: light crossing the stone, three small lights that take turns, and a petal that falls. */
+@utility glint {
+  animation: glint 7s ease-in-out infinite;
+  @media (prefers-reduced-motion: reduce) {
+    display: none;
+  }
+}
+@keyframes glint {
+  0%,
+  60% {
+    transform: translateX(-60px);
+  }
+  95%,
+  100% {
+    transform: translateX(110px);
+  }
+}
+@utility sparkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sparkle 4.5s ease-in-out infinite backwards;
+  @media (prefers-reduced-motion: reduce) {
+    display: none;
+  }
+}
+@keyframes sparkle {
+  0%,
+  40%,
+  100% {
+    transform: scale(0);
+  }
+  20% {
+    transform: scale(1);
+  }
+}
+@utility petal-fall {
+  animation: petal-fall 9s 1s linear infinite backwards;
+  @media (prefers-reduced-motion: reduce) {
+    display: none;
+  }
+}
+@keyframes petal-fall {
+  0% {
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-26px, 96px) rotate(230deg);
+  }
+}
 /* Still while a card or the panel is dragged, for the same reason as the effects: see effects.css. */
 body:has(.slot.dragging, .panel h2 button:active) {
-  :is(.turn, .sound-bar) {
+  :is(.turn, .sound-bar, .glint, .sparkle, .petal-fall) {
     animation-play-state: paused;
   }
 }

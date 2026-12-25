@@ -50,6 +50,8 @@ import type {
   Shadow,
   ShortcutLook,
   Site,
+  StaminaLook,
+  StaminaShape,
   Style,
   TodoFilter,
   WeatherLook,
@@ -86,6 +88,7 @@ export const WIDGET_NAMES: Record<Exclude<CardType, "empty">, string> = {
   todo: "To-do",
   progress: "Progress",
   habits: "Habits",
+  stamina: "Stamina",
   music: "Music",
   games: "Free games",
   airing: "Airing",
@@ -266,6 +269,22 @@ export const HABITS_LOOKS: Record<HabitsLook, string> = {
   chain: "Chain",
   garden: "Garden",
   grid: "Grid",
+};
+
+export const STAMINA_LOOKS: Record<StaminaLook, string> = {
+  single: "One game",
+  list: "List",
+};
+
+export const STAMINA_SHAPES: Record<StaminaShape, string> = {
+  crystal: "Crystal",
+  star: "Star",
+  hexagon: "Hexagon",
+  drop: "Drop",
+  rhombus: "Rhombus",
+  prism: "Prism",
+  round: "Round",
+  blossom: "Blossom",
 };
 
 export const MUSIC_LOOKS: Record<MusicLook, string> = {
@@ -456,6 +475,7 @@ export const DEFAULT_DATA: CardData = {
   todo: { tasks: [], filter: "all", showTitle: true },
   progress: { look: "episodes", items: [], current: "", showTitle: true },
   habits: { look: "chain", habits: [], current: "", showTitle: true },
+  stamina: { look: "single", games: [], showTitle: true },
   music: { look: "record", songs: [], resume: true },
   games: { look: "list", showTitle: true },
   airing: {
@@ -523,6 +543,7 @@ export const DEFAULT_SIZE: Record<CardType, Pick<Rect, "w" | "h">> = {
   todo: { w: 240, h: 252 },
   progress: { w: 240, h: 252 },
   habits: { w: 240, h: 252 },
+  stamina: { w: 240, h: 252 },
   music: { w: 366, h: 252 },
   games: { w: 240, h: 252 },
   airing: { w: 366, h: 252 },

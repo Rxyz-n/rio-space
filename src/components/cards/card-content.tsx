@@ -17,6 +17,7 @@ import { Pictures } from "./pictures";
 import { Progress } from "./progress";
 import { Search } from "./search";
 import { Shortcut } from "./shortcut";
+import { Stamina } from "./stamina";
 import { Todo } from "./todo";
 import { Weather } from "./weather";
 import { WorldClock } from "./world-clock";
@@ -53,6 +54,8 @@ export function CardContent({ card, onEdit }: Props) {
       return <Progress card={card} />;
     case "habits":
       return <Habits card={card} />;
+    case "stamina":
+      return <Stamina card={card} onEdit={onEdit} />;
     case "music":
       return <Music card={card} />;
     case "games":

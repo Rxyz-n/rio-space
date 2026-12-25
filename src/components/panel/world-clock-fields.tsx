@@ -9,8 +9,9 @@ import type { CardData } from "@/model/types";
 import { isZone } from "@/model/world-clock";
 import { findPlace } from "@/services/weather";
 import { addCity, setData } from "@/store/actions";
-import { clsx, newId, swap } from "@/utils";
+import { newId, swap } from "@/utils";
 import { ItemHeader } from "./item-header";
+import { ItemList } from "./item-list";
 
 interface Props {
   id: string;
@@ -58,26 +59,13 @@ export function WorldClockFields({ id, data }: Props) {
         onChange={(next) => setData(id, { showTitle: next })}
       />
       <div class="mt-0.5 flex h-7 items-center text-dim">Cities</div>
-      {cities.length > 0 && (
-        <ul class="m-0 grid list-none gap-1 p-0" aria-label="Cities">
-          {cities.map((city, i) => (
-            <li key={city.id}>
-              <button
-                type="button"
-                class={clsx(
-                  "flex h-7 w-full min-w-0 cursor-pointer items-center rounded-md border border-solid border-line bg-line/30 px-2 text-left text-ink hover:border-dim active:opacity-80 focus-ring focus-visible:outline-offset-2",
-                  i === at && "outline-2 outline-accent",
-                )}
-                aria-label={`Edit city ${i + 1}: ${city.name}`}
-                aria-pressed={i === at}
-                onClick={() => setEdited(i === at ? "" : city.id)}
-              >
-                <span class="truncate">{city.name}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <ItemList
+        name="city"
+        label="Cities"
+        items={cities.map(({ id, name }) => ({ id, text: name }))}
+        edited={edited}
+        onEdit={setEdited}
+      />
       {cities[at] && (
         <FieldGroup>
           <ItemHeader

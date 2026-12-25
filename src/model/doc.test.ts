@@ -25,7 +25,7 @@ import {
 } from "./constants";
 import { imageIds, lookImageIds, parseDoc, shownFrames, toSaved } from "./doc";
 import { blankPage, createCard } from "./templates";
-import type { CardOf, CardType, Doc } from "./types";
+import type { CardData, CardOf, CardType, Doc } from "./types";
 
 /** A page with one card of every type. */
 const fullPage = (): Doc => ({
@@ -619,6 +619,52 @@ describe("parseDoc", () => {
       { ...DEFAULT_DATA["world-clock"], cities: [] },
       DEFAULT_DATA["world-clock"],
     ]);
+  });
+
+  it("stamina: repairs games, and doesn't let one start in the future", () => {
+    const game = {
+      id: "g1",
+      game: "star-rail",
+      name: "",
+      max: 240,
+      minutes: 6,
+      shape: "blossom",
+      amount: 260,
+      at: 1_700_000_000_000,
+    };
+    const own = { ...game, id: "g2", game: "custom", name: "Blue Archive" };
+    const before = Date.now();
+    const doc = parseDoc({
+      version: 5,
+      cards: [
+        {
+          look: "list",
+          showTitle: false,
+          games: [
+            { ...game, name: "Mine" },
+            own,
+            { id: "g3", game: "genshin", max: 0, amount: -5, at: Infinity },
+            { ...own, id: "g4", game: "chess", minutes: 0, at: before * 2 },
+          ],
+        },
+        { look: "flask" },
+      ].map((data) => ({ type: "stamina", data })),
+    })!;
+    const { games } = doc.cards[0].data as CardData["stamina"];
+    expect(games.slice(0, 2)).toEqual([{ ...game, name: "Mine" }, own]);
+    expect(games[2]).toMatchObject({
+      name: "",
+      max: 1,
+      minutes: 8,
+      shape: "crystal",
+      amount: 0,
+    });
+    expect(games[3]).toMatchObject({ game: "custom", minutes: 1 });
+    for (const { at } of games.slice(2)) {
+      expect(at).toBeGreaterThanOrEqual(before);
+      expect(at).toBeLessThanOrEqual(Date.now());
+    }
+    expect(doc.cards[1].data).toEqual(DEFAULT_DATA.stamina);
   });
 
   it("music: repairs songs, drops those without a file, and keeps their files", () => {

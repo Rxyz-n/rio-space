@@ -17,6 +17,8 @@ interface Props {
   onAuto?: () => void;
   min?: number;
   max?: number;
+  /** Keeps one decimal, typed with a point or a comma; whole numbers otherwise. */
+  decimal?: boolean;
   onChange: (n: number) => void;
 }
 
@@ -28,10 +30,14 @@ export function NumberField({
   onAuto,
   min = 0,
   max = 1000,
+  decimal,
   onChange,
 }: Props) {
-  const saved = auto ? "Auto" : String(Math.round(value));
-  const toRange = (n: number) => clamp(Math.round(n), min, max);
+  const parts = decimal ? 10 : 1;
+  const rounded = (n: number) => Math.round(n * parts) / parts;
+  const saved = auto ? "Auto" : String(rounded(value));
+  const toRange = (n: number) => clamp(rounded(n), min, max);
+  const parse = (text: string) => parseFloat(text.replace(",", "."));
   return (
     <FieldBox label={label}>
       <span
@@ -47,14 +53,14 @@ export function NumberField({
         value={saved}
         read={(text) => {
           if (onAuto && isAuto(text)) return "Auto";
-          const n = parseFloat(text);
+          const n = parse(text);
           return Number.isFinite(n) ? String(toRange(n)) : null;
         }}
         onCommit={(text) =>
           text === "Auto" ? onAuto!() : onChange(Number(text))
         }
         onKeyDown={(e) => {
-          const from = auto ? value : parseFloat(e.currentTarget.value) || 0;
+          const from = auto ? value : parse(e.currentTarget.value) || 0;
           const next = arrowStep(e, from, toRange);
           // Already at the limit: nothing to undo.
           if (next !== null && next !== value) onChange(next);

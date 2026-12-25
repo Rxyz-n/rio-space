@@ -30,6 +30,7 @@ const ABOUT: Record<
   todo: { icon: "todo", text: "A checklist of tasks" },
   progress: { icon: "progress", text: "What you watch, read or play" },
   habits: { icon: "sprout", text: "What you do every day" },
+  stamina: { icon: "crystal", text: "When your game energy is full" },
   music: { icon: "music", text: "Songs from your computer" },
   games: { icon: "gamepad", text: "Giveaways ending soon" },
   airing: { icon: "tv", text: "New anime episodes this week" },
