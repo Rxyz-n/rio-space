@@ -1,3 +1,4 @@
+import type { Song } from "@/model/types";
 import { readFile } from "./images";
 import { saveUi } from "./platform";
 
@@ -32,21 +33,24 @@ export type Command =
       card: string;
       song: string;
       at: number;
-      /** Ids of the card's songs: the next one starts by itself. */
-      songs: string[];
+      /** The card's songs: the next one starts by itself. */
+      songs: Song[];
       by: string;
     }
   | { do: "pause" }
   | { do: "seek"; card: string; song: string; at: number }
   /** The card's songs have changed. */
-  | { do: "songs"; card: string; songs: string[] };
+  | { do: "songs"; card: string; songs: Song[] };
+
+/** Back goes to the start of the song instead, once this many seconds of it have played. */
+export const RESTART = 3;
 
 /** Where a card's music is saved: see loadUi. */
 export const placeKey = (card: string) => `music.${card}`;
 
 const audio = new Audio();
 let state = NOTHING;
-let songs: string[] = [];
+let songs: Song[] = [];
 /** Id of the song in `audio`; "" while the next one is read from the disk. */
 let loaded = "";
 /** Counts calls to play, so only the last one takes effect. */
@@ -61,10 +65,33 @@ export function onPlaying(fn: (state: Playing) => void) {
 }
 
 function set(next: Partial<Playing>) {
+  const before = state.song;
   state = { ...state, ...next };
+  if (state.song !== before) showSong();
   if (next.at !== undefined)
     saveUi(placeKey(state.card), { song: state.song, at: state.at });
   onChange(state);
+}
+
+/** Address of the picture that Chrome shows. */
+let picture = "";
+
+/** Tells Chrome's own media controls, and the system's, which song it is. */
+async function showSong() {
+  const song = songs.find((s) => s.id === state.song);
+  if (!song) return;
+  const file = song.cover
+    ? await readFile(song.cover).catch(() => undefined)
+    : undefined;
+  // Another one was chosen meanwhile.
+  if (state.song !== song.id) return;
+  URL.revokeObjectURL(picture);
+  picture = file ? URL.createObjectURL(file) : "";
+  navigator.mediaSession.metadata = new MediaMetadata({
+    title: song.name,
+    artist: song.artist,
+    artwork: picture ? [{ src: picture }] : [],
+  });
 }
 
 function fail(err: unknown) {
@@ -119,7 +146,6 @@ audio.ontimeupdate = () => {
   if (Math.floor(at) === Math.floor(state.at) && !audio.paused) return;
   set({ at });
 };
-// Also from the keyboard's media keys and Chrome's own media controls.
 audio.onplay = () => {
   listening?.context.resume();
   set({ on: true });
@@ -130,11 +156,30 @@ audio.onpause = () => {
   if (!loaded || audio.ended) return;
   set({ on: false });
 };
-audio.onended = () => {
-  const next = songs[(songs.indexOf(state.song) + 1) % songs.length];
-  play(state.card, next, 0, state.by);
+/** The song that many places further in the list, which goes round. */
+const songAfter = (step: number) => {
+  const at = songs.findIndex((s) => s.id === state.song);
+  // The same one once the list has been emptied.
+  return songs.at((at + step) % songs.length)?.id ?? state.song;
 };
+audio.onended = () => play(state.card, songAfter(1), 0, state.by);
 audio.onerror = () => loaded && fail(audio.error);
+
+// The keyboard's media keys and the buttons of Chrome's media controls, which do the same as those of the widget.
+function skip(step: number) {
+  const { card, song, at, on, by } = state;
+  const next = step < 0 && at > RESTART ? song : songAfter(step);
+  if (on) play(card, next, 0, by);
+  else run({ do: "seek", card, song: next, at: 0 });
+}
+const keys = navigator.mediaSession;
+keys.setActionHandler("previoustrack", () => skip(-1));
+keys.setActionHandler("nexttrack", () => skip(1));
+// Chrome's own would go on with the sound of the song before, if another one was chosen while paused.
+keys.setActionHandler("play", () => {
+  play(state.card, state.song, state.at, state.by);
+});
+keys.setActionHandler("pause", () => run({ do: "pause" }));
 
 /** Only made for the look that needs it: from then on the sound goes through it. */
 let listening:

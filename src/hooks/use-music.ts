@@ -12,10 +12,8 @@ import {
   seek,
   setSongs,
 } from "@/services/music";
+import { RESTART } from "@/services/player";
 import { getPage, getPages } from "@/store";
-
-/** Back goes to the start of the song instead, once this many seconds of it have played. */
-const RESTART = 3;
 
 /** A card's music: its current song and where it is. There must be at least one song for the functions. */
 export function useMusic({ id, data }: CardOf<"music">) {
@@ -28,13 +26,7 @@ export function useMusic({ id, data }: CardOf<"music">) {
   const on = isPlaying(id);
   const at = found < 0 ? 0 : Math.min(place.at, song?.length ?? 0);
 
-  const start = (song: string, at: number) =>
-    play(
-      id,
-      song,
-      at,
-      songs.map((s) => s.id),
-    );
+  const start = (song: string, at: number) => play(id, song, at, songs);
   /** Another song from its start, by its position in the list, which goes round. */
   const go = (to: number, playing = on) => {
     const next = songs[(to + songs.length) % songs.length].id;
@@ -42,13 +34,7 @@ export function useMusic({ id, data }: CardOf<"music">) {
     else seek(id, next, 0);
   };
   useEffect(() => onMusicChange(id, resume, () => redraw((n) => n + 1)));
-  useEffect(() => {
-    if (isPlaying(id))
-      setSongs(
-        id,
-        songs.map((s) => s.id),
-      );
-  }, [songs]);
+  useEffect(() => setSongs(id, songs), [songs]);
   /** The last song found here: one never seen was just added in another tab. */
   const seen = useRef("");
   if (found >= 0) seen.current = place.song;

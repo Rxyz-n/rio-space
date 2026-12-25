@@ -110,7 +110,7 @@ const emit = () => {
 function receive(next: Playing) {
   const { card, song, at, on } = next;
   // Not where it was paused before this tab opened: that is for placeOf to tell.
-  if (on || isPlaying(card)) places.set(card, { song, at });
+  if (on || state.card === card) places.set(card, { song, at });
   state = next;
   emit();
 }
@@ -183,7 +183,7 @@ export async function play(
   card: string,
   song: string,
   at: number,
-  songs: string[],
+  songs: Song[],
 ) {
   const mine = ++turn;
   // Going to another song doesn't make it this tab's.
@@ -222,5 +222,5 @@ export function seek(card: string, song: string, at: number) {
 }
 
 /** Tells which songs follow, when a card's songs have changed. */
-export const setSongs = (card: string, songs: string[]) =>
+export const setSongs = (card: string, songs: Song[]) =>
   send({ do: "songs", card, songs });
