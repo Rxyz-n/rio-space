@@ -1,12 +1,10 @@
 import type { ComponentChildren } from "preact";
 import { useLayoutEffect, useState } from "preact/hooks";
 
-import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { FieldBox } from "@/components/ui/field-box";
-import { INPUT } from "@/components/ui/field-input";
 import { FileField } from "@/components/ui/file-field";
 import { Icon } from "@/components/ui/icon";
+import { NoneFound, SearchField } from "@/components/ui/search-field";
 import { useAddImages } from "@/hooks/use-add-images";
 import { clsx, nameHas } from "@/utils";
 
@@ -73,19 +71,7 @@ export function PickDialog({
   const message = status || note;
   return (
     <Dialog open={open} title={title} width="w-140" onClose={close}>
-      <FieldBox class="gap-2 px-2">
-        <span class="flex-none text-dim">
-          <Icon name="search" />
-        </span>
-        <input
-          class={INPUT}
-          aria-label={`Search ${noun}s`}
-          placeholder={`Search ${noun}s`}
-          value={query}
-          spellcheck={false}
-          onInput={(e) => setQuery(e.currentTarget.value)}
-        />
-      </FieldBox>
+      <SearchField noun={noun} value={query} onChange={setQuery} />
       {/* The same height for any number of choices, so the dialog doesn't jump while typing. It leaves room for the rest, so only the choices scroll. */}
       <div class="-mx-1 mt-2 h-150 max-h-[calc(100vh-240px)] overflow-y-auto p-1 slim-scrollbar">
         {found.map((g) => (
@@ -115,13 +101,7 @@ export function PickDialog({
           </section>
         ))}
         {found.length === 0 && (
-          <div class="grid h-full place-content-center justify-items-center gap-2 text-center text-dim">
-            <Icon name="search" />
-            <p class="m-0" role="status">
-              No {noun} with that name
-            </p>
-            <Button onClick={() => setQuery("")}>Show all {noun}s</Button>
-          </div>
+          <NoneFound noun={noun} onReset={() => setQuery("")} />
         )}
       </div>
       <div class="-mx-4 grid gap-2 border-0 border-t border-solid border-line px-4 pt-3">

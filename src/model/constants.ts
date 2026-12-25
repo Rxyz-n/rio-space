@@ -76,7 +76,8 @@ export const MAX_STOPS = 5;
 /** Longest component or page name. */
 export const MAX_NAME = 30;
 
-export const WIDGET_NAMES: Record<Exclude<CardType, "empty">, string> = {
+export type WidgetType = Exclude<CardType, "empty">;
+export const WIDGET_NAMES: Record<WidgetType, string> = {
   clock: "Clock",
   "world-clock": "World clock",
   calendar: "Calendar",
@@ -88,8 +89,8 @@ export const WIDGET_NAMES: Record<Exclude<CardType, "empty">, string> = {
   todo: "To-do",
   progress: "Progress",
   habits: "Habits",
-  stamina: "Stamina",
-  music: "Music",
+  stamina: "Stamina recovery",
+  music: "Music player",
   games: "Free games",
   airing: "Airing",
   focus: "Focus timer",
@@ -101,6 +102,22 @@ export const WIDGET_NAMES: Record<Exclude<CardType, "empty">, string> = {
   "led-board": "LED board",
   sticker: "Sticker",
   pet: "Pixel pet",
+};
+/** Every widget, under the title it is listed by. */
+export const WIDGET_GROUPS: Record<string, WidgetType[]> = {
+  "Time & weather": [
+    "clock",
+    "world-clock",
+    "calendar",
+    "countdown",
+    "weather",
+  ],
+  "Plan & focus": ["todo", "note", "habits", "focus"],
+  "Games & media": ["progress", "airing", "music", "stamina", "games"],
+  "Web & computer": ["search", "shortcut", "cpu-ram", "battery"],
+  Decoration: ["pictures", "greeting", "marquee", "led-board"],
+  // Unlike other cards: a sticker has no box, a pet leaves its card.
+  Special: ["sticker", "pet"],
 };
 export const CARD_NAMES: Record<CardType, string> = {
   empty: "Card",

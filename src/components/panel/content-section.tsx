@@ -18,6 +18,7 @@ import {
   PROGRESS_LOOKS,
   SEARCH_PLACEHOLDER,
   WEATHER_LOOKS,
+  WIDGET_GROUPS,
   WIDGET_NAMES,
 } from "@/model/constants";
 import type { Card, CardData, CardType, Style } from "@/model/types";
@@ -60,6 +61,7 @@ export function ContentSection({ card, text }: Props) {
           label="Widget"
           value={card.type}
           options={WIDGET_NAMES}
+          groups={WIDGET_GROUPS}
           onChange={(type) => setWidget(card.id, type)}
         />
       )}
