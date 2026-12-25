@@ -5,6 +5,10 @@ import { clsx } from "@/utils";
 /** Whether what was typed asks for Auto: nothing, or the word. */
 export const isAuto = (text: string) => /^\s*(auto)?\s*$/i.test(text);
 
+/** Class of a text input inside a FieldBox. */
+export const INPUT =
+  "w-full min-w-0 border-0 bg-transparent p-0 outline-none selection:bg-accent selection:text-on-accent placeholder:text-dim";
+
 interface Props {
   label: string;
   /** Saved text, shown while the user isn't typing. */
@@ -32,10 +36,7 @@ export function FieldInput({
 }: Props) {
   return (
     <input
-      class={clsx(
-        "w-full min-w-0 border-0 bg-transparent p-0 outline-none selection:bg-accent selection:text-on-accent placeholder:text-dim",
-        extra,
-      )}
+      class={clsx(INPUT, extra)}
       inputMode={inputMode}
       aria-label={label}
       value={value}

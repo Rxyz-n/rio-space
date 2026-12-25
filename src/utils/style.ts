@@ -11,6 +11,7 @@ import type {
   Stop,
   Style,
 } from "@/model/types";
+import { svgUrl } from "@/utils";
 import { splitAlpha, toRgb, withAlpha } from "@/utils/color";
 
 export const FLEX = {
@@ -53,7 +54,7 @@ export function patternCss(
   const [r, g, b] = toRgb(color).map((n) => n / 255);
   const opacity = (alpha * splitAlpha(color).alpha) / 100;
   const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 ${r} 0 0 0 0 ${g} 0 0 0 0 ${b} 0 0 0 2.2 -.75'/></filter><rect width='100%' height='100%' filter='url(#n)' opacity='${opacity}'/></svg>`;
-  return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 0 0 / ${px(240)} ${px(240)}`;
+  return `url("${svgUrl(svg)}") 0 0 / ${px(240)} ${px(240)}`;
 }
 
 /** `url`: image address, only used for image fills. */

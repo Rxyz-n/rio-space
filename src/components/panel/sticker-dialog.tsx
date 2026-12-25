@@ -1,14 +1,17 @@
-import type { ComponentChildren } from "preact";
-
-import { Dialog } from "@/components/ui/dialog";
-import { FileField } from "@/components/ui/file-field";
-import { Icon } from "@/components/ui/icon";
-import { CHECKS } from "@/components/ui/swatch";
-import { useAddImages } from "@/hooks/use-add-images";
 import { useDoc } from "@/hooks/use-doc";
-import { recolor, STICKERS } from "@/model/stickers";
+import { RIO } from "@/model/rio";
+import type { Sticker } from "@/model/stickers";
+import { STICKERS } from "@/model/stickers";
 import type { CardData } from "@/model/types";
-import { imageSize, imageUrl, STICKER_BYTES } from "@/services/images";
+import {
+  imageName,
+  imageSize,
+  imageUrl,
+  STICKER_BYTES,
+} from "@/services/images";
+import { svgUrl } from "@/utils";
+import type { Choice } from "./pick-dialog";
+import { PickDialog, Picture } from "./pick-dialog";
 
 type Picked = Pick<CardData["sticker"], "file" | "image">;
 
@@ -20,130 +23,69 @@ interface Props {
   onPick: (choice: Picked, ratio: number) => void;
 }
 
-/** The faces, whose files are named face-*, apart from the other stickers. */
-const GROUPS = [
-  {
-    title: "Stickers",
-    stickers: STICKERS.filter((s) => !s.id.startsWith("face-")),
-  },
-  {
-    title: "Faces",
-    stickers: STICKERS.filter((s) => s.id.startsWith("face-")),
-  },
-];
+/** Whether a sticker is a face: their files are named face-*. */
+const isFace = (s: Sticker) => s.id.startsWith("face-");
 
-/** The app's stickers, the images from the computer the page's stickers use, and a button to add one. */
+/** The images from the computer the page's stickers use, the app's stickers, and a button to add an image. */
 export function StickerDialog({ open, onClose, data, onPick }: Props) {
   const { cards } = useDoc().doc;
-  const images = [
-    ...new Set(
-      cards.flatMap((c) =>
-        c.type === "sticker" && c.data.image ? [c.data.image] : [],
-      ),
-    ),
-  ];
-  const { status, busy, add, clear } = useAddImages(undefined, STICKER_BYTES);
-  const close = () => {
-    clear();
-    onClose();
-  };
-  const pick = (choice: Picked, ratio: number) => {
-    close();
-    // Already on the card: its shape stays as it is.
-    if (choice.file !== data.file || choice.image !== data.image)
-      onPick(choice, ratio);
-  };
+  const images = new Set(
+    cards
+      .flatMap((c) => (c.type === "sticker" ? [c.data.image] : []))
+      .filter((image) => image && !RIO.has(image)),
+  );
   const pickImage = async (image: string) => {
     const { w, h } = await imageSize(image);
-    pick({ file: data.file, image }, w && h ? w / h : 1);
+    onPick({ file: data.file, image }, w && h ? w / h : 1);
   };
+  const ofApp = (s: Sticker): Choice => ({
+    id: s.id,
+    name: s.name,
+    picture: <Picture url={svgUrl(s.svg)} />,
+    pressed: !data.image && data.file === s.id,
+    onPick: () => onPick({ file: s.id, image: "" }, s.ratio),
+  });
+  const ofImage = (image: string, name: string, url: string): Choice => ({
+    id: image,
+    name,
+    picture: <Picture url={url} />,
+    pressed: data.image === image,
+    onPick: () => pickImage(image),
+  });
   return (
-    <Dialog open={open} title="Choose a sticker" width="w-140" onClose={close}>
-      {GROUPS.map(({ title, stickers }) => (
-        <Group key={title} title={title}>
-          {stickers.map((s) => (
-            <Choice
-              key={s.id}
-              name={s.name}
-              url={recolor(s.svg, {})}
-              pressed={!data.image && data.file === s.id}
-              onClick={() => pick({ file: s.id, image: "" }, s.ratio)}
-            />
-          ))}
-        </Group>
-      ))}
-      {images.length > 0 && (
-        <Group title="Your images">
-          {images.map((image) => (
-            <Choice
-              key={image}
-              name="Your image"
-              url={imageUrl(image)}
-              pressed={data.image === image}
-              onClick={() => pickImage(image)}
-            />
-          ))}
-        </Group>
-      )}
-      <div class="mt-3 flex">
-        <FileField
-          accept="image/*"
-          disabled={busy}
-          onPick={async (files) => {
-            const [image] = await add(files);
-            if (image) await pickImage(image);
-          }}
-        >
-          <Icon name="image" />
-          Upload image
-        </FileField>
-      </div>
-      <p class="m-0 mt-2 text-dim" role="status">
-        {status ||
-          `A PNG, WebP, GIF or SVG with a see-through background, up to ${STICKER_BYTES / 1000} KB. Colors can be changed only in an SVG.`}
-      </p>
-    </Dialog>
+    <PickDialog
+      open={open}
+      onClose={onClose}
+      title="Choose a sticker"
+      noun="sticker"
+      groups={[
+        {
+          title: "Your images",
+          choices: [...images].map((id) =>
+            ofImage(id, imageName(id), imageUrl(id)),
+          ),
+        },
+        {
+          title: "Stickers",
+          choices: STICKERS.filter((s) => !isFace(s)).map(ofApp),
+          byTitle: true,
+        },
+        {
+          title: "Faces",
+          choices: STICKERS.filter(isFace).map(ofApp),
+          byTitle: true,
+        },
+        {
+          title: "Rio",
+          choices: [...RIO].map(([id, { name, url }]) =>
+            ofImage(id, name, url),
+          ),
+          byTitle: true,
+        },
+      ]}
+      onImage={pickImage}
+      maxBytes={STICKER_BYTES}
+      note={`A PNG, WebP, GIF or SVG with a see-through background, up to ${STICKER_BYTES / 1000} KB. Colors can be changed only in an SVG.`}
+    />
   );
 }
-
-interface GroupProps {
-  title: string;
-  children: ComponentChildren;
-}
-
-const Group = ({ title, children }: GroupProps) => (
-  <section class="not-first:mt-3">
-    <h3 class="m-0 mb-1 px-1 text-[11px] font-semibold text-dim">{title}</h3>
-    <div class="grid grid-cols-6 gap-1">{children}</div>
-  </section>
-);
-
-interface ChoiceProps {
-  name: string;
-  url: string;
-  pressed: boolean;
-  onClick: () => void;
-}
-
-/** One sticker: its picture on checks, then its name. */
-const Choice = ({ name, url, pressed, onClick }: ChoiceProps) => (
-  <button
-    type="button"
-    class="grid min-w-0 cursor-pointer justify-items-center gap-1.5 rounded-lg border-0 bg-transparent px-1 py-2.5 transition-colors hover:bg-field active:bg-line aria-pressed:bg-field aria-pressed:text-accent motion-reduce:transition-none focus-ring"
-    aria-pressed={pressed}
-    onClick={onClick}
-  >
-    <span
-      class="grid size-12 place-items-center rounded-md"
-      style={{ background: `${CHECKS} 0 0 / 12px 12px` }}
-    >
-      <img
-        class="size-10 object-contain"
-        src={url || undefined}
-        alt=""
-        draggable={false}
-      />
-    </span>
-    <span class="max-w-full truncate text-[11px]">{name}</span>
-  </button>
-);

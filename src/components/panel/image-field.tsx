@@ -3,15 +3,12 @@ import { useEffect, useRef } from "preact/hooks";
 import { FileField } from "@/components/ui/file-field";
 import { useAddImages } from "@/hooks/use-add-images";
 import { useImage } from "@/hooks/use-image";
-import type { Size } from "@/model/pictures";
-import { imageSize } from "@/services/images";
 
 interface Props {
   image: string;
   /** Larger images are made smaller, px. */
   maxSide?: number;
-  /** `size`: of the image, px. */
-  onChange: (image: string, size: Size) => void;
+  onChange: (image: string) => void;
 }
 
 /** Button to pick an image from the computer, with a thumbnail. */
@@ -30,9 +27,7 @@ export function ImageField({ image, maxSide, onChange }: Props) {
 
   async function pick(files: File[]) {
     const [id] = await add(files);
-    if (!id) return;
-    const size = await imageSize(id);
-    latest.current?.(id, size);
+    if (id) latest.current?.(id);
   }
   return (
     <>

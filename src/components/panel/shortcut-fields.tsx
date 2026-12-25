@@ -151,7 +151,6 @@ export function ShortcutFields({ id, data }: Props) {
         open={picking}
         onClose={() => setPicking(false)}
         choice={site}
-        none="Automatic"
         draw={(choice) => (
           <span class="text-[26px] text-ink">
             <SiteIcon site={{ ...site, ...choice }} color={color} among />

@@ -477,7 +477,7 @@ export interface CardData {
     effect: LedEffect;
     hold: number;
   };
-  /** file: a sticker of model/stickers.ts. image: id of an image from the computer, shown instead of `file`; "" for none. rotate: degrees, clockwise, around its center; the card's box stays upright. colors: a color of the SVG file → the one shown instead, for those changed. lock: the card it is stuck to, or null. */
+  /** file: a sticker of model/stickers.ts. image: id of an image from the computer or of a Rio sticker, shown instead of `file`; "" for none. rotate: degrees, clockwise, around its center; the card's box stays upright. colors: a color of the SVG file → the one shown instead, for those changed; of a Rio sticker, only the main color of a part, whose shades follow. lock: the card it is stuck to, or null. */
   sticker: {
     file: string;
     image: string;

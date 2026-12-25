@@ -1,3 +1,5 @@
+import { svgFileName } from "@/utils";
+
 /** A sticker that comes with the app, read from its file. */
 export interface Sticker {
   /** Name of its file. Saved in cards. */
@@ -16,7 +18,7 @@ const FILES = import.meta.glob<string>("../assets/stickers/*.svg", {
 });
 
 /** A color written in a file. Not a link to a part of it with a name like one, as in url(#facade) or href="#beaded". */
-const HEX = /(?<!url\(["']?|href=["'])#[\da-f]{6}\b/gi;
+export const HEX = /(?<!url\(["']?|href=["'])#[\da-f]{6}\b/gi;
 
 /** Every color an SVG file has that can be changed, "#rrggbb", in the order they first appear. */
 export const svgColors = (svg: string) => [
@@ -29,7 +31,7 @@ export const STICKERS: Sticker[] = Object.entries(FILES).map(([file, svg]) => {
     .split(/[\s,]+/)
     .map(Number);
   return {
-    id: file.slice(file.lastIndexOf("/") + 1, -".svg".length),
+    id: svgFileName(file),
     name: svg.match(/<title>([^<]+)/)?.[1] ?? "",
     svg,
     ratio: w / h,
@@ -43,8 +45,6 @@ export const STICKER_NAMES: Record<string, string> = Object.fromEntries(
 
 export const stickerById = (id: string) => STICKERS.find((s) => s.id === id);
 
-/** Address of an SVG file's picture with some of its colors changed. `colors`: a color of the file → the one shown instead, "#rrggbb" or "#rrggbbaa". */
-export function recolor(svg: string, colors: Record<string, string>) {
-  const shown = svg.replace(HEX, (c) => colors[c.toLowerCase()] ?? c);
-  return `data:image/svg+xml,${encodeURIComponent(shown)}`;
-}
+/** An SVG file with some of its colors changed. `colors`: a color of the file → the one shown instead, "#rrggbb" or "#rrggbbaa". */
+export const recolor = (svg: string, colors: Record<string, string>) =>
+  svg.replace(HEX, (c) => colors[c.toLowerCase()] ?? c);

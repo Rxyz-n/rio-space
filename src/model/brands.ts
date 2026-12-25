@@ -1,3 +1,5 @@
+import { svgFileName } from "@/utils";
+
 /** A brand's logo, read from its file. */
 export interface Brand {
   /** Name of its file. Saved in cards. */
@@ -23,7 +25,7 @@ const FILES = import.meta.glob<string>("../assets/brand-marks/*.svg", {
 export const BRANDS: Brand[] = Object.entries(FILES).map(([file, svg]) => {
   const read = (part: RegExp) => svg.match(part)?.[1] ?? "";
   return {
-    id: file.slice(file.lastIndexOf("/") + 1, -".svg".length),
+    id: svgFileName(file),
     name: read(/<title>([^<]+)/),
     color: read(/ fill="([^"]+)/),
     ink: read(/ color="([^"]+)/) || "#fbfcfe",

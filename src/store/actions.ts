@@ -18,6 +18,7 @@ import {
 } from "@/model/constants";
 import { freeCards, lockOf, lockTo, withLock } from "@/model/lock";
 import { withPalette } from "@/model/palette";
+import { RIO } from "@/model/rio";
 import { stickerById } from "@/model/stickers";
 import { createCard } from "@/model/templates";
 import type {
@@ -392,7 +393,7 @@ function shapeFor(c: Rect, ratio: number): Rect {
   });
 }
 
-/** Puts another sticker on a card, one of the app's or an image: it takes the sticker's shape, width divided by height, and the colors are the file's again. */
+/** Puts another sticker on a card, one of the app's or an image: it takes the sticker's shape, width divided by height, and the colors are the file's again, unless both are of Rio. */
 export const setSticker = (
   id: string,
   choice: Pick<CardData["sticker"], "file" | "image">,
@@ -403,7 +404,14 @@ export const setSticker = (
       ? {
           ...c,
           ...shapeFor(c, ratio),
-          data: { ...c.data, ...choice, colors: {} },
+          data: {
+            ...c.data,
+            ...choice,
+            colors:
+              RIO.has(c.data.image) && RIO.has(choice.image)
+                ? c.data.colors
+                : {},
+          },
         }
       : c,
   );

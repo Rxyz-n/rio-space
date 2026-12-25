@@ -87,6 +87,14 @@ const plain = (text: string) =>
     .replace(/[\p{M}\s]/gu, "")
     .toLowerCase();
 
-/** The keys whose name has this text in it; all of them for "". */
-export const findNames = (names: Record<string, string>, text: string) =>
-  Object.keys(names).filter((key) => plain(names[key]).includes(plain(text)));
+/** Whether a name has this text in it; any has "". */
+export const nameHas = (name: string, text: string) =>
+  plain(name).includes(plain(text));
+
+/** Name of an SVG file from its path, without the ".svg". */
+export const svgFileName = (path: string) =>
+  path.slice(path.lastIndexOf("/") + 1, -".svg".length);
+
+/** Address of a picture from its SVG text. */
+export const svgUrl = (svg: string) =>
+  `data:image/svg+xml,${encodeURIComponent(svg)}`;

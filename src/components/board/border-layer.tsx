@@ -1,6 +1,6 @@
 import { loopStops } from "@/model/gradient";
 import type { Bordered, BorderSide } from "@/model/types";
-import { clsx } from "@/utils";
+import { clsx, svgUrl } from "@/utils";
 import { stopsCss } from "@/utils/style";
 import { ImageBorder } from "./image-border";
 
@@ -29,7 +29,7 @@ export interface Outline {
 
 /** A line `width` × 2 px wide along `path`, as an image to mask with. Clipped to the outline, its inner half is left. */
 const lineMask = (path: string, { w, h }: Outline, width: number) =>
-  `url("data:image/svg+xml,${encodeURIComponent(
+  `url("${svgUrl(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><path d="${path}" fill="none" stroke="#111215" stroke-width="${width * 2}"/></svg>`,
   )}")`;
 

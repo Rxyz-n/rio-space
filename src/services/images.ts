@@ -1,6 +1,8 @@
+import { FRAMES } from "@/model/frames";
 import type { Size } from "@/model/pictures";
+import { RIO } from "@/model/rio";
 import type { Border, Four } from "@/model/types";
-import { newId } from "@/utils";
+import { newId, svgUrl } from "@/utils";
 import { roundFrame } from "@/utils/frame";
 
 // Images live in IndexedDB and the layout only keeps their ids, so typing one character in a note doesn't rewrite the images. Songs are kept with them, see music.ts: what nothing uses is cleaned up the same way.
@@ -66,13 +68,6 @@ export function shareImages(clean: () => Promise<void>) {
     );
 }
 
-/** Frames that come with the app, by path. Their file name is their image id. */
-const FRAMES = import.meta.glob<string>("../assets/border-images/*.svg", {
-  eager: true,
-  query: "?url",
-  import: "default",
-});
-
 /** Addresses of the images loaded so far, as blob: URLs. */
 const urls = new Map<string, string>();
 
@@ -85,8 +80,16 @@ const texts = new Map<string, string>();
 /** Text of an SVG image, once it has loaded; '' for other images. */
 export const svgText = (id: string) => texts.get(id) ?? "";
 
-/** Keeps the address of an image, and the text of an SVG before it, so the text is there as soon as the image is. */
+/** Names of the images from the computer loaded so far. */
+const names = new Map<string, string>();
+
+/** Name of an image from the computer, from its file, once it has loaded. */
+export const imageName = (id: string) => names.get(id) || "Your image";
+
+/** Keeps the address of an image, and before it its name and the text of an SVG, so they are there as soon as the image is. */
 async function keep(id: string, blob: Blob) {
+  // Images were stored without a name at first.
+  if (blob instanceof File) names.set(id, blob.name.replace(/\.[^.]+$/, ""));
   if (blob.type === "image/svg+xml") texts.set(id, await blob.text());
   urls.set(id, URL.createObjectURL(await toShow(blob)));
 }
@@ -94,8 +97,8 @@ async function keep(id: string, blob: Blob) {
 export async function loadImage(id: string) {
   if (urls.has(id)) return;
   try {
-    const frame = FRAMES[`../assets/border-images/${id}.svg`];
-    const blob = frame ? await (await fetch(frame)).blob() : await readFile(id);
+    const ofApp = (FRAMES.get(id) ?? RIO.get(id))?.url;
+    const blob = ofApp ? await (await fetch(ofApp)).blob() : await readFile(id);
     if (blob) await keep(id, blob);
   } catch (err) {
     console.error("Couldn't read the image", err);
@@ -122,7 +125,7 @@ export function framePicture(border: Border, radius: Four | null) {
   const round = radius && roundFrame(svgText(border.image), border, radius);
   return round
     ? {
-        url: `data:image/svg+xml,${encodeURIComponent(round.svg)}`,
+        url: svgUrl(round.svg),
         border: round.border,
       }
     : { url: imageUrl(border.image), border };
@@ -242,11 +245,12 @@ export async function addImage(
     throw new Error("Couldn't read this image file.");
   });
   if (!blob) throw new Error("Moving images can be up to 20 MB.");
-  const id = await storeFile(blob).catch((err) => {
+  const named = new File([blob], file.name, { type: blob.type });
+  const id = await storeFile(named).catch((err) => {
     console.error(err);
     throw new Error("Couldn't save the image. The disk may be full.");
   });
-  await keep(id, blob);
+  await keep(id, named);
   return id;
 }
 

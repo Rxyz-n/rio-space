@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { findNames, safeUrl } from "@/utils";
+import { nameHas, safeUrl } from "@/utils";
 import { BRANDS, brandOf, LOGO_NAMES } from "./brands";
 
 const nameOf = (address: string) => brandOf(safeUrl(address))?.name;
@@ -20,8 +20,9 @@ it("every logo has a name, a color, sites of its own and a drawing", () => {
     for (const site of sites) expect(nameOf(site)).toBe(name);
 });
 
-it("findNames: ignores accents, capitals and spaces", () => {
-  const find = (text: string) => findNames(LOGO_NAMES, text);
+it("nameHas: ignores accents, capitals and spaces", () => {
+  const find = (text: string) =>
+    Object.keys(LOGO_NAMES).filter((id) => nameHas(LOGO_NAMES[id], text));
   expect(find("")).toEqual(Object.keys(LOGO_NAMES));
   expect(find(" GOOGLEMA ")).toEqual(["googlemaps"]);
   for (const text of ["coc", "coc coc", "coccoc", "Cốc"])
