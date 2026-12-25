@@ -222,3 +222,30 @@ it("a sticker that takes another shape stays inside the frame's padding, or no f
     [507, 333, 346, 55],
   ]);
 });
+
+it("a pet's bed stands on the bottom of a card that was there, unless the user has set the card otherwise", async () => {
+  const { setWidget, setStyle, setText, getDoc } = await open();
+  const look = () => {
+    const { padding, text } = getDoc().cards[0].style;
+    return [padding, text.align, text.valign];
+  };
+  const before = look();
+  const { style } = createCard("pet", card);
+  setWidget(card.id, "empty");
+  setWidget(card.id, "pet");
+  expect(look()).toEqual([style.padding, style.text.align, style.text.valign]);
+  setWidget(card.id, "clock");
+  expect(look()).toEqual(before);
+  setStyle(card.id, { padding: [4, 4, 4, 4] });
+  setText(card.id, { align: "end" });
+  setWidget(card.id, "pet");
+  expect(look()).toEqual([[4, 4, 4, 4], "end", style.text.valign]);
+});
+
+it("a card keeps the look of its component when it gets a pet", async () => {
+  const { setWidget, createComponent, getDoc } = await open();
+  createComponent(card);
+  const { style } = getDoc().cards[0];
+  setWidget(card.id, "pet");
+  expect(getDoc().cards[0].style).toEqual(style);
+});

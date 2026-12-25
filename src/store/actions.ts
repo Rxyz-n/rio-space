@@ -20,7 +20,7 @@ import { freeCards, lockOf, lockTo, withLock } from "@/model/lock";
 import { withPalette } from "@/model/palette";
 import { RIO } from "@/model/rio";
 import { stickerById } from "@/model/stickers";
-import { createCard } from "@/model/templates";
+import { createCard, refit } from "@/model/templates";
 import type {
   Align,
   Card,
@@ -416,7 +416,7 @@ export const setSticker = (
       : c,
   );
 
-/** Puts another widget in a card, with its default content; the card itself stays as it is. */
+/** Puts another widget in a card, with its default content. The card itself stays as it is, but a pet's bed has to stand on its bottom, and only a bed. */
 export function setWidget(id: string, type: CardType) {
   editCard(
     id,
@@ -425,6 +425,11 @@ export function setWidget(id: string, type: CardType) {
         ...c,
         type,
         data: DEFAULT_DATA[type],
+        // The look of a component is as it was made.
+        ...(!c.component &&
+          [c.type, type].includes("pet") && {
+            style: refit(c.style, c.type, type),
+          }),
         ...(type === "sticker" &&
           shapeFor(c, stickerById(DEFAULT_DATA.sticker.file)!.ratio)),
       }) as Card,

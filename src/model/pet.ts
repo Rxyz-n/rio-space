@@ -1,9 +1,10 @@
+import { overlaps } from "@/layout/place";
 import { clamp, without } from "@/utils";
 import { topPieces } from "@/utils/cut";
 import { slantedBand } from "@/utils/slant";
 import { borderRoom, labelRoom } from "@/utils/style";
 import { BED_FRONT } from "./pet-frames";
-import type { Align, Card, Size } from "./types";
+import type { Align, Card, Rect } from "./types";
 
 // Where the cat can go and what it does next: no drawing, no clock and no chance of its own, so that a test can run it over and over.
 
@@ -24,8 +25,9 @@ export interface Ledge {
   y: number;
   roomy: Span[];
 }
-/** ledges: the bottom of the page is the last one. bed: where the cat sits in it; it stands on a ledge of its own, inside its card. */
+/** view: the part of the page in sight, and ledges: those in it; its bottom is the last one. bed: where the cat sits in it; it stands on a ledge of its own, inside its card, which is not in `ledges` while the cat could not be seen there. */
 export interface PetMap {
+  view: Rect;
   ledges: Ledge[];
   floor: Ledge;
   bed: { ledge: Ledge; x: number; y: number };
@@ -37,15 +39,18 @@ const isSolid = ({ style: { opacity, fills, borders, blur } }: Card) =>
 
 const ALONG: Record<Align, number> = { start: 0, center: 0.5, end: 1 };
 
-/** The ledges of a page, and the bed in the card `pet`. cell: size of a pixel of the drawings, px. */
+/** The ledges in `view`, and the bed in the card `pet`. cell: size of a pixel of the drawings, px. */
 export function petMap(
   cards: Card[],
   pet: Card,
-  { W, H }: Size,
+  view: Rect,
   cell: number,
 ): PetMap {
   const tall = 19 * cell;
   const half = 12 * cell;
+  const [viewRight, viewBottom] = [view.x + view.w, view.y + view.h];
+  /** Not so high either that the cat would be out of sight. */
+  const inSight = (y: number) => y >= view.y + tall && y <= viewBottom;
   const boxes = cards.filter((c) => c.type !== "sticker");
   const ledge = (
     key: string,
@@ -70,11 +75,10 @@ export function petMap(
     const { cuts, radius } = c.style;
     const slanted =
       c.type === "marquee" && slantedBand(c.data.slant, c.style, c.w, c.h);
-    // Nor so high that the cat would be out of sight.
-    if (!isSolid(c) || slanted || c.y < tall || c.y > H) return [];
+    if (!isSolid(c) || slanted || !inSight(c.y)) return [];
     return topPieces(cuts, radius, c.w, c.h).flatMap(([from, to], i) => {
-      const x1 = Math.max(c.x + from, 0) + 8 * cell;
-      const x2 = Math.min(c.x + to, W) - 8 * cell;
+      const x1 = Math.max(c.x + from, view.x) + 8 * cell;
+      const x2 = Math.min(c.x + to, viewRight) - 8 * cell;
       return x2 > x1 ? [ledge(`${c.id}/${i}`, x1, x2, c.y)] : [];
     });
   });
@@ -92,23 +96,35 @@ export function petMap(
   const y = top + high + (bottom - top - high) * ALONG[text.valign];
   const own = ledge(
     `${pet.id}/bed`,
-    Math.min(x, pet.x + 8 * cell),
-    Math.max(x, pet.x + pet.w - 8 * cell),
+    clamp(Math.min(x, pet.x + 8 * cell), view.x, viewRight),
+    clamp(Math.max(x, pet.x + pet.w - 8 * cell), view.x, viewRight),
     y,
     boxes.filter((c) => c !== pet),
   );
   // Not in front of its own bed.
   own.roomy = without(own.roomy, [[x - 29 * cell, x + 29 * cell]]);
 
-  const floor = ledge("floor", 40, Math.max(40, W - 40), H);
+  const start = view.x + 40;
+  const floor = ledge(
+    "floor",
+    start,
+    Math.max(start, viewRight - 40),
+    viewBottom,
+  );
+  const seat = { x: x - half, y: y - tall, w: 2 * half, h: tall };
+  const covered = boxes
+    .slice(boxes.findIndex((c) => c.id === pet.id) + 1)
+    .some((c) => isSolid(c) && overlaps(c, seat));
+  const bedInSight = inSight(y) && x >= view.x && x <= viewRight && !covered;
   return {
-    ledges: [own, ...ledges, floor],
+    view,
+    ledges: [...(bedInSight ? [own] : []), ...ledges, floor],
     floor,
     bed: { ledge: own, x, y: y - 4 * cell },
   };
 }
 
-/** The cat. did: how it last rested. awake: rests since a nap. fresh: the page has just opened, and may be looked at for a few seconds only. last: when it did each thing, by the clock. */
+/** The cat. did: how it last rested. opened: how it was last found, see OPENINGS. awake: rests since a nap. fresh: the page has just opened, and may be looked at for a few seconds only. last: when it did each thing, by the clock. */
 export interface Cat {
   x: number;
   here: Ledge;
@@ -116,6 +132,7 @@ export interface Cat {
   /** Where it last jumped from: it does not go straight back. */
   cameFrom: Ledge | null;
   did: string;
+  opened: string;
   awake: number;
   fresh: boolean;
   last: Partial<Record<string, number>>;
@@ -138,14 +155,14 @@ interface Way {
 
 /** All it does by itself. It rests, then moves, and so on: which of each is drawn by `odds` from those that can be done now. */
 const RESTS = {
-  sit: { odds: 3 },
-  look: { odds: 3 },
-  lick: { odds: 2, again: 60e3 },
-  scratch: { odds: 2, again: 60e3 },
-  yawn: { odds: 2, again: 120e3 },
-  stretch: { odds: 1, again: 90e3 },
+  sit: { odds: 2 },
+  look: { odds: 2 },
+  lick: { odds: 2, again: 45e3 },
+  scratch: { odds: 3, again: 45e3 },
+  yawn: { odds: 2, again: 75e3 },
+  stretch: { odds: 3, again: 45e3 },
   // With its legs over the edge.
-  perch: { odds: 4, again: 45e3, when: (at) => !!at.room && at.onCard },
+  perch: { odds: 4, again: 30e3, when: (at) => !!at.room && at.onCard },
   // Not until it has rested in other ways: a cat asleep each time a tab opens looks as if it never moves.
   nap: { odds: 1, when: (at) => at.roomy && at.awake >= RESTS_BEFORE_NAP },
 } satisfies Record<string, Way>;
@@ -168,6 +185,19 @@ const MOVES = {
     when: (at) => !at.fresh && !!at.room && at.room[1] - at.room[0] > 350,
   },
 } satisfies Record<string, Way>;
+/** What it is in the middle of when a page opens: many are looked at for a few seconds only, and would all start alike. walk: on its way. wake: at the end of a nap. */
+const OPENINGS = {
+  walk: { odds: 4 },
+  sit: { odds: 1 },
+  look: { odds: 2 },
+  lick: { ...RESTS.lick, odds: 2 },
+  scratch: { ...RESTS.scratch, odds: 2 },
+  yawn: { ...RESTS.yawn, odds: 1 },
+  stretch: { ...RESTS.stretch, odds: 2 },
+  perch: { ...RESTS.perch, odds: 2 },
+  wake: { odds: 2, when: (at) => at.roomy },
+} satisfies Record<string, Way>;
+export type Opening = keyof typeof OPENINGS;
 export type Rest = keyof typeof RESTS;
 export type Move = keyof typeof MOVES;
 
@@ -202,6 +232,7 @@ export function petMind(rng: () => number, { ledges, floor, bed }: PetMap) {
     me.inBed
       ? undefined
       : me.here.roomy.find(([a, z]) => me.x >= a && me.x <= z);
+  const hasRoom = (me: Cat) => me.inBed || !!roomAt(me);
   /** Cards it can stay on, other than this one. */
   const cards = (me: Cat) =>
     ledges.filter((l) => l !== me.here && l !== floor && l.roomy.length);
@@ -216,7 +247,7 @@ export function petMind(rng: () => number, { ledges, floor, bed }: PetMap) {
     const at: At = {
       ...me,
       room,
-      roomy: me.inBed || !!room,
+      roomy: hasRoom(me),
       onCard: me.here !== floor && me.here !== bed.ledge,
       easyHome:
         !me.inBed &&
@@ -242,15 +273,25 @@ export function petMind(rng: () => number, { ledges, floor, bed }: PetMap) {
     nextTo,
     spot,
     isLow,
+    /** Not as in the tab before. */
+    opening: (me: Cat, now: number) =>
+      choose<Opening>(OPENINGS, { ...me, did: me.opened }, now),
     rest: (me: Cat, now: number) => choose<Rest>(RESTS, me, now),
     move: (me: Cat, now: number) => choose<Move>(MOVES, me, now),
-    canNap: (me: Cat) =>
-      (me.inBed || !!roomAt(me)) && me.awake >= RESTS_BEFORE_NAP,
+    hasRoom,
+    canNap: (me: Cat) => hasRoom(me) && me.awake >= RESTS_BEFORE_NAP,
+    /** Where to sleep while its bed is out of sight: here, or on a card it can jump to, if there is room. */
+    shelter(me: Cat): Ledge {
+      const open = ledges.filter(
+        (l) => l.roomy.length && (l === me.here || nextTo(me.here, l)),
+      );
+      return open.includes(me.here) ? me.here : (open[0] ?? me.here);
+    },
     /** How long it sits, ms. Over another card it is only a moment, or it would jump on and on where every card is like this. */
     sitting: (me: Cat) =>
       me.fresh
         ? random(1000, 2500)
-        : me.inBed || roomAt(me)
+        : hasRoom(me)
           ? random(4000, 8000)
           : random(2000, 4000),
     /** The ledge to jump to, more often a card it can stay on; null when it had better stay here for now. */

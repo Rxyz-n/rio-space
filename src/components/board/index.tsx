@@ -196,8 +196,7 @@ export function Board({
                   ...rect(other),
                   style: withPalette(other.style, palette),
                 }))}
-                // What can be seen of the page, also by scrolling.
-                size={frame.overflow === "clip" ? { W, H } : area}
+                scroller={scroller}
                 z={cards.length + 1}
                 editing={editing}
                 // One a page: other beds are empty.

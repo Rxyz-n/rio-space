@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef } from "preact/hooks";
+import type { RefObject } from "preact";
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
 
 import type { PetMap } from "@/model/pet";
 import { petMap } from "@/model/pet";
@@ -12,7 +13,7 @@ import {
   W,
   ZED,
 } from "@/model/pet-frames";
-import type { Card, Size } from "@/model/types";
+import type { Card, Rect } from "@/model/types";
 import type { PetElements, PetScene } from "./pet-life";
 import { startPet } from "./pet-life";
 
@@ -87,23 +88,51 @@ interface Props {
   id: string;
   /** Every card as it is shown: where, and in which colors. */
   cards: Card[];
-  size: Size;
+  scroller: RefObject<HTMLElement | null>;
   z: number;
   editing: boolean;
   hasCat: boolean;
 }
 
+/** The part of the page in sight, after each scroll; null until it is measured, before anything is drawn. */
+function useView(scroller: RefObject<HTMLElement | null>) {
+  const [view, setView] = useState<Rect | null>(null);
+  useLayoutEffect(() => {
+    const el = scroller.current!;
+    const look = () =>
+      setView({
+        x: el.scrollLeft,
+        y: el.scrollTop,
+        w: el.clientWidth,
+        h: el.clientHeight,
+      });
+    look();
+    // Also when a scrollbar comes or goes.
+    const observer = new ResizeObserver(look);
+    observer.observe(el);
+    el.addEventListener("scrollend", look);
+    return () => {
+      observer.disconnect();
+      el.removeEventListener("scrollend", look);
+    };
+  }, []);
+  return view;
+}
+
 /** A cat's bed, and the cat: it leaves its card and walks over the page. */
-export function Pet({ id, cards, size, z, editing, hasCat }: Props) {
-  const card = cards.find((c) => c.id === id)!;
+export function Pet({ id, cards, scroller, z, editing, hasCat }: Props) {
+  const view = useView(scroller);
+  if (!view) return null;
+  const at = cards.findIndex((c) => c.id === id);
+  const card = cards[at];
   // Drawings are laid out in pixels of the screen, then scaled down: a layout rounds fractions of a px its own way, which would blur them.
   const dense = devicePixelRatio;
   const dots = Math.max(1, Math.round(CELL * dense));
-  const map = petMap(cards, card, size, dots / dense);
+  const map = petMap(cards, card, view, dots / dense);
   const { x, ledge } = map.bed;
   const snap = (n: number) => Math.round(n * dense) / dense;
-  /** One half of the bed, `up` rows from the ground. */
-  const half = (art: typeof ART.back, up: number, zIndex: number) => {
+  /** One half of the bed, `up` rows from the ground: over its card and under the next one, as if inside it. */
+  const half = (art: typeof ART.back, up: number) => {
     const left = snap(x - (art.w * dots) / dense / 2);
     const top = snap(ledge.y - ((art.h + up) * dots) / dense);
     return (
@@ -111,7 +140,8 @@ export function Pet({ id, cards, size, z, editing, hasCat }: Props) {
         // On a layer of its own: sharing one with what else is over the moving cat, it blurs at 125% and 175%.
         class={`${POINT} will-change-transform`}
         style={{
-          zIndex,
+          zIndex: "var(--bed-z)",
+          opacity: card.style.opacity / 100,
           transform: `translate(${left}px, ${top}px) scale(${1 / dense})`,
         }}
       >
@@ -121,17 +151,24 @@ export function Pet({ id, cards, size, z, editing, hasCat }: Props) {
   };
   return (
     <div
-      class="pointer-events-none absolute inset-0"
+      // No box of its own: the bed and the cat are each among the cards.
+      class="pointer-events-none contents"
       style={{
-        zIndex: z,
+        "--bed-z": at + 1,
+        "--cat-z": z,
         "--k": card.style.text.color,
         "--u": card.style.text.accent,
         "--v": "color-mix(in srgb, var(--u) var(--press), var(--page-card))",
       }}
     >
-      {half(ART.back, 4, 0)}
-      {hasCat && <Cat id={id} scene={{ map, size, dots, dense, editing }} />}
-      {half(ART.front, 0, 1)}
+      {half(ART.back, 4)}
+      {hasCat && (
+        <Cat
+          id={id}
+          scene={{ map, scroller: scroller.current!, dots, dense, editing }}
+        />
+      )}
+      {half(ART.front, 0)}
     </div>
   );
 }

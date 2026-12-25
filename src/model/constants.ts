@@ -906,7 +906,7 @@ export const BUILT_IN: Component[] = [
 /** Whether a component is built in, maybe changed by the user. */
 export const isBuiltIn = (id: string) => BUILT_IN.some((c) => c.id === id);
 
-/** Look of a new card, the same for every widget so they match. Its colors follow the page's. Adding a widget to a card that exists keeps that card's look. */
+/** Look of a new card, the same for every widget so they match. Its colors follow the page's. Adding a widget to a card that exists keeps that card's look, see `setWidget`. */
 export const CARD_STYLE: Style = {
   ...DEFAULT_STYLE,
   fills: [solid("")],

@@ -2,7 +2,6 @@ import type { Cat, Ledge, Move, PetMap, Rest } from "@/model/pet";
 import { petMind } from "@/model/pet";
 import type { Act, FrameName } from "@/model/pet-frames";
 import { ACTS, FRAMES, W } from "@/model/pet-frames";
-import type { Size } from "@/model/types";
 import { loadUi, saveUi } from "@/services/platform";
 import { clamp } from "@/utils";
 
@@ -36,7 +35,7 @@ export interface PetElements {
 /** The page around it. dots, dense: pixels of the screen in one of the drawings, and in one px of the page. */
 export interface PetScene {
   map: PetMap;
-  size: Size;
+  scroller: HTMLElement;
   dots: number;
   dense: number;
   editing: boolean;
@@ -58,6 +57,7 @@ const NOWHERE = {
   inBed: true,
   facing: 1,
   did: "",
+  opened: "",
   last: {} as Cat["last"],
 };
 
@@ -93,11 +93,23 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
   let { x, ledge: here } = scene.map.bed;
   let inBed = true;
   let cameFrom: Ledge | null = null;
-  let { did, last } = saved;
+  let { did, opened, last } = saved;
   let awake = 0;
+  /** Where it was is out of sight, or gone: it has yet to come back. */
+  let lost = false;
   let fresh = true;
   let upUntil = Date.now() + UP_AT_NIGHT;
-  const me = (): Cat => ({ x, here, inBed, cameFrom, did, awake, fresh, last });
+  const me = (): Cat => ({
+    x,
+    here,
+    inBed,
+    cameFrom,
+    did,
+    opened,
+    awake,
+    fresh,
+    last,
+  });
 
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   const mustStayHome = () => scene.editing || calm.matches;
@@ -107,11 +119,18 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
   const cell = () => scene.dots / scene.dense;
   /** To whole pixels of the screen, or edges would blur. */
   const snap = (n: number) => Math.round(n * scene.dense) / scene.dense;
+  /** On the floor it stays with the window, which the page is scrolled under: its place on the page is then that of the last map. */
+  const onFloor = () => !inBed && here === scene.map.floor;
+  /** From a place on the page to one to draw it at. */
+  const drawnX = (x: number) => x - (onFloor() ? scene.map.view.x : 0);
+  const drawnY = (y: number) => y - (onFloor() ? scene.map.view.y : 0);
   const put = () => {
-    el.cat.style.transform = `translateX(${snap(x)}px)`;
-    el.lift.style.transform = `translateY(${snap(y)}px)`;
-    // In its bed it is behind the front of it.
-    el.cat.style.zIndex = inBed ? "1" : "2";
+    // By CSS, not by following the scrolling, which would come a moment late.
+    el.cat.style.position = onFloor() ? "sticky" : "absolute";
+    el.cat.style.transform = `translateX(${snap(drawnX(x))}px)`;
+    el.lift.style.transform = `translateY(${snap(drawnY(y))}px)`;
+    // In its bed it is behind the front of it, and elsewhere over every card.
+    el.cat.style.zIndex = `var(${inBed ? "--bed-z" : "--cat-z"})`;
   };
   const turnTo = (to: number, from = x) => {
     if (Math.abs(to - from) > 1) facing = Math.sign(to - from);
@@ -156,14 +175,35 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
   // Where it is
 
   const along = () => clamp((x - here.x1) / (here.x2 - here.x1 || 1), 0, 1);
-  /** At once, without a jump. In its bed when the ledge is gone. */
-  function place(key: string, along: number, bed: boolean) {
-    const { ledges, bed: home } = scene.map;
-    const ledge = bed ? undefined : ledges.find((l) => l.key === key);
+  const find = (key: string) => scene.map.ledges.find((l) => l.key === key);
+  const spotOn = ({ x1, x2 }: Ledge, along: number) => x1 + along * (x2 - x1);
+  const seesBed = ({ ledges, bed }: PetMap) => ledges.includes(bed.ledge);
+  const hasScrolled = ({ map: { view } }: PetScene) =>
+    view.x !== scene.map.view.x || view.y !== scene.map.view.y;
+  /** How far the page has been scrolled since the last map. */
+  const slip = () => ({
+    dx: scene.scroller.scrollLeft - scene.map.view.x,
+    dy: scene.scroller.scrollTop - scene.map.view.y,
+  });
+  const hasSlipped = () => {
+    const { dx, dy } = slip();
+    return dx !== 0 || dy !== 0;
+  };
+  /** Whether it is in sight on `map` right where it is. */
+  function canStay({ ledges, bed, floor, view }: PetMap) {
+    if (inBed) return ledges.includes(bed.ledge);
+    const isOn = ({ x1, x2 }: Ledge, x: number) => x >= x1 && x <= x2;
+    return onFloor()
+      ? isOn(floor, x + view.x - scene.map.view.x)
+      : ledges.some((l) => l.key === here.key && l.y === here.y && isOn(l, x));
+  }
+  /** At once, without a jump. Without a ledge: in its bed. */
+  function place(ledge?: Ledge, to = 0) {
+    const { bed } = scene.map;
     inBed = !ledge;
-    here = ledge ?? home.ledge;
-    x = ledge ? ledge.x1 + along * (ledge.x2 - ledge.x1) : home.x;
-    y = ledge ? ledge.y : home.y;
+    here = ledge ?? bed.ledge;
+    x = ledge ? to : bed.x;
+    y = ledge ? ledge.y : bed.y;
     cameFrom = null;
     put();
   }
@@ -175,8 +215,11 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
       inBed,
       facing,
       did,
+      opened,
       last,
     });
+
+  const isLeft = () => x < scene.map.view.x + scene.map.view.w / 2;
 
   // Steps
 
@@ -197,7 +240,8 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
   }
   async function act(deed: Deed) {
     called = false;
-    while (!called) {
+    // After a scroll it ends what it is at, and then looks where it can go now.
+    while (!called && !changed) {
       const { value, done } = deed.next();
       if (done) return;
       step = value;
@@ -216,10 +260,12 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
     play(act);
     // In steps of whole pixels of the screen, or the drawing blurs on its way.
     const move = el.cat.animate(
-      [from, to].map((x) => ({ transform: `translateX(${snap(x)}px)` })),
+      [from, to].map((x) => ({
+        transform: `translateX(${snap(drawnX(x))}px)`,
+      })),
       {
         duration: (far / speed) * 1000,
-        easing: `steps(${Math.max(1, Math.round(far * scene.dense))})`,
+        easing: `steps(${Math.max(1, Math.round(Math.abs(snap(to) - snap(from)) * scene.dense))})`,
       },
     );
     const stop = () => {
@@ -227,8 +273,12 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
       put();
       move.cancel();
     };
-    yield { done: move.finished.catch(() => {}), end: stop };
-    stop();
+    try {
+      yield { done: move.finished.catch(() => {}), end: stop };
+    } finally {
+      // Not a second time: it is then taken to have come all the way.
+      if (move.playState !== "idle") stop();
+    }
   }
   const go = (to: number, hurry = Math.abs(to - x) > 260) =>
     walk(to, hurry ? "hurry" : "walk", hurry ? RUN : WALK);
@@ -268,6 +318,14 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
     turnTo(to);
     play("crouch");
     yield wait(170);
+    const { floor } = scene.map;
+    // The card may be somewhere else by now.
+    if (here === floor && ledge !== floor && hasSlipped()) return;
+    if (here !== floor && ledge === floor) {
+      const { dx, dy } = slip();
+      x -= dx;
+      y -= dy;
+    }
     const [x0, y0] = [x, y];
     const y1 = bed ? scene.map.bed.y : ledge.y;
     const top = Math.min(y0, y1) - rise;
@@ -278,21 +336,21 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
     try {
       yield* air(to, ledge, bed, () => [
         el.cat.animate(
-          [x0, to].map((x) => ({ transform: `translateX(${x}px)` })),
+          [x0, to].map((x) => ({ transform: `translateX(${drawnX(x)}px)` })),
           time,
         ),
         el.lift.animate(
           [
             {
-              transform: `translateY(${y0}px)`,
+              transform: `translateY(${drawnY(y0)}px)`,
               easing: "cubic-bezier(.333, .667, .667, 1)",
             },
             {
-              transform: `translateY(${top}px)`,
+              transform: `translateY(${drawnY(top)}px)`,
               offset: up / time,
               easing: "cubic-bezier(.333, 0, .667, .333)",
             },
-            { transform: `translateY(${y1}px)` },
+            { transform: `translateY(${drawnY(y1)}px)` },
           ],
           time,
         ),
@@ -314,19 +372,21 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
     yield* jump(way.land, ledge);
   }
 
-  /** Off the page by its nearest side, then down from above under an umbrella. */
+  /** Out of sight by its nearest side, then down from above under an umbrella. */
   function* fly(ledge: Ledge, to: number, bed = false): Deed {
-    const { W: wide } = scene.size;
+    const { view } = scene.map;
+    const right = view.x + view.w;
     if (here !== scene.map.floor) yield* jumpTo(scene.map.floor);
-    yield* go(x < wide / 2 ? -60 : wide + 60, true);
+    yield* go(isLeft() ? view.x - 60 : right + 60, true);
     yield wait(900);
+    if (hasSlipped()) return;
     const y1 = bed ? scene.map.bed.y : ledge.y;
     const x0 = clamp(
       to + mind.pick([-1, 1]) * mind.random(80, 200),
-      80,
-      Math.max(80, wide - 80),
+      view.x + 80,
+      Math.max(view.x + 80, right - 80),
     );
-    const time = ((y1 + 60) / FLY) * 1000;
+    const time = ((y1 - view.y + 60) / FLY) * 1000;
     turnTo(to, x0);
     play("float");
     // Swinging from side to side, and straight again by the time it lands.
@@ -347,7 +407,7 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
           { duration: time, easing: "ease-out" },
         ),
         el.lift.animate(
-          [-10, y1].map((y) => ({ transform: `translateY(${y}px)` })),
+          [view.y - 10, y1].map((y) => ({ transform: `translateY(${y}px)` })),
           time,
         ),
       ]);
@@ -355,6 +415,29 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
       sway.cancel();
     }
     cameFrom = null;
+  }
+
+  /** Back into sight: down from where it hangs in the air, or else in from the nearest side. */
+  function* comeBack(): Deed {
+    const { view, floor } = scene.map;
+    // Also when only its ears can be seen.
+    const [half, tall] = [16 * cell(), 19 * cell()];
+    const inView =
+      x > view.x - half &&
+      x < view.x + view.w + half &&
+      y > view.y &&
+      y < view.y + view.h + tall;
+    const by = mind.random(60, 220);
+    if (inView && !onFloor())
+      yield* jump(clamp(x + facing * by, floor.x1, floor.x2), floor);
+    else {
+      const side = isLeft() ? 1 : -1;
+      // It may have been on its way in.
+      if (!onFloor())
+        place(floor, side > 0 ? view.x - 60 : view.x + view.w + 60);
+      yield* go(clamp(x + side * (120 + by), floor.x1, floor.x2), true);
+    }
+    lost = false;
   }
 
   function* outOfBed(): Deed {
@@ -366,10 +449,12 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
 
   // What it does, by the names in model/pet.ts
 
-  /** Sits down first, for a moment. */
+  /** Sits down first, for a moment, unless the page has just opened. */
   function* small(act: Act, times = 1): Deed {
-    play("sit");
-    yield { ...wait(mind.random(600, 1600)), idle: true };
+    if (!fresh) {
+      play("sit");
+      yield { ...wait(mind.random(600, 1600)), idle: true };
+    }
     yield wait(play(act) * times);
   }
   const RESTING: Record<Rest, () => Deed> = {
@@ -474,7 +559,7 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
         el.cat.style.opacity = "";
       }
     }
-    place("", 0, true);
+    place();
     fresh = true;
     play("sit");
     // The first frame, held.
@@ -482,16 +567,32 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
     yield wait();
   }
   function* night(): Deed {
-    if (!inBed) yield* small("yawn");
-    yield* MOVING.bed();
+    // It may have been asleep until the page was scrolled.
+    if (!inBed && did !== "nap") yield* small("yawn");
+    if (seesBed(scene.map)) yield* MOVING.bed();
+    else if (!mind.hasRoom(me())) {
+      const to = mind.shelter(me());
+      while (here !== to) yield* jumpTo(mind.nextTo(here, to)!);
+      yield* go(mind.spot(here));
+    }
+    did = "nap";
     play("nap");
     while (isNight()) {
       showZed();
       yield wait(2600);
     }
   }
+  function* open(): Deed {
+    const how = mind.opening(me(), Date.now());
+    opened = how;
+    if (how === "walk") return;
+    if (how !== "wake") return yield* rest(how);
+    play("nap");
+    yield wait(mind.random(1000, 2000));
+    yield* rest("stretch");
+  }
   function* day(): Deed {
-    yield* rest(fresh ? "sit" : mind.rest(me(), Date.now()));
+    yield* fresh ? open() : rest(mind.rest(me(), Date.now()));
     const deed = mind.move(me(), Date.now());
     last = { ...last, [deed]: Date.now() };
     yield* MOVING[deed]();
@@ -501,15 +602,27 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
     const asked = wish;
     wish = null;
     if (changed) {
-      const was = { key: here.key, along: along(), inBed };
+      const was = along();
+      const scrolled = hasScrolled(changed);
+      const stays = canStay(changed.map);
+      const wasOnFloor = onFloor();
+      const { x: before } = scene.map.view;
       scene = changed;
       changed = null;
       mind = petMind(Math.random, scene.map);
       turnTo(x);
-      place(was.key, was.along, was.inBed);
+      if (wasOnFloor) {
+        here = scene.map.floor;
+        y = here.y;
+        x += scene.map.view.x - before;
+      }
+      const ledge = inBed ? undefined : find(here.key);
+      lost = scrolled ? !stays : !ledge && !seesBed(scene.map);
+      if (!lost) place(ledge, ledge && !scrolled ? spotOn(ledge, was) : x);
     }
     if (document.hidden) return forever();
     if (mustStayHome()) return home();
+    if (lost) return comeBack();
     if (asked) return asked;
     return isNight() && Date.now() > upUntil ? night() : day();
   }
@@ -553,15 +666,15 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
   /** By day where it was in the last tab, or in its bed or on any card it can stay on. */
   function start() {
     const { ledges, floor } = scene.map;
-    if (mustStayHome()) return place("", 0, true);
-    if (saved.ledge) return place(saved.ledge, saved.along, saved.inBed);
+    if (mustStayHome()) return place();
+    const ledge = saved.inBed ? undefined : find(saved.ledge);
+    if (ledge) return place(ledge, spotOn(ledge, saved.along));
+    const hasBed = seesBed(scene.map);
+    if (saved.ledge && hasBed) return place();
     const cards = ledges.filter((l) => l !== floor && l.roomy.length);
-    const to = mind.pick([null, ...cards]);
-    place(to?.key ?? "", 0, !to);
-    if (to) {
-      x = mind.spot(to);
-      put();
-    }
+    const all = [...(hasBed ? [undefined] : []), ...cards];
+    const to = all.length ? mind.pick(all) : floor;
+    place(to, to && mind.spot(to));
   }
   async function live() {
     while (!stopped) await act(next());
@@ -573,8 +686,13 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
   return {
     /** Call when anything in the scene has changed. */
     update(to: PetScene) {
+      // After a scroll it goes on with what it is doing, if it is still in sight.
+      const scrolled = hasScrolled(to);
+      const goesOn =
+        scrolled && to.editing === scene.editing && canStay(to.map);
       changed = to;
-      call(!to.editing);
+      // Nor is a jump cut short by it.
+      if (!goesOn) call(!to.editing && !scrolled);
     },
     click() {
       upUntil = Date.now() + UP_AT_NIGHT;

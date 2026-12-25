@@ -9,7 +9,7 @@ import { ACTS, BELOW, FRAMES, H, W } from "./pet-frames";
 import { createCard } from "./templates";
 import type { Card, CardType, Style } from "./types";
 
-const PAGE = { W: 1920, H: 991 };
+const PAGE = { x: 0, y: 0, w: 1920, h: 991 };
 type Box = [x: number, y: number, w: number, h: number];
 const card = (
   id: string,
@@ -41,7 +41,7 @@ const FULL = [
 ];
 /** One that no jumps lead to. */
 const APART = [bedAt([200, 700, 400, 150]), card("far", [1200, 150, 400, 150])];
-const mapOf = (cards: Card[]) => petMap(cards, cards[0], PAGE, 3);
+const mapOf = (cards: Card[], view = PAGE) => petMap(cards, cards[0], view, 3);
 const find = (map: PetMap, key: string) =>
   map.ledges.find((l) => l.key === key);
 
@@ -99,6 +99,40 @@ describe("petMap", () => {
     expect(map.ledges.map((l) => l.key)).toEqual(["pet/bed", "pet/0", "floor"]);
   });
 
+  it("has only what is in sight of a page that scrolls", () => {
+    const cards = [
+      bedAt([0, 700, 240, 120]),
+      card("a", [500, 300, 400, 100]),
+      card("b", [500, 1200, 400, 100]),
+      card("wide", [1800, 1300, 400, 100]),
+    ];
+    const keys = (y: number) =>
+      mapOf(cards, { ...PAGE, y }).ledges.map((l) => l.key);
+    expect(keys(0)).toEqual(["pet/bed", "pet/0", "a/0", "floor"]);
+    expect(keys(900)).toEqual(["b/0", "wide/0", "floor"]);
+    const map = mapOf(cards, { ...PAGE, y: 900 });
+    expect(map.floor.y).toBe(1891);
+    expect(find(map, "wide/0")?.x2).toBe(1920 - 24);
+    // It is still drawn there.
+    expect(map.bed.x).toBe(120);
+  });
+
+  it("leaves out a bed that another card covers", () => {
+    const bed = bedAt([100, 700, 240, 120]);
+    const has = (...cards: Card[]) => {
+      const map = petMap(cards, bed, PAGE, 3);
+      return map.ledges.includes(map.bed.ledge);
+    };
+    const over = card("over", [180, 750, 200, 100]);
+    expect(has(bed, over)).toBe(false);
+    expect(has(over, bed)).toBe(true);
+    // Only what the cat would sit behind.
+    expect(has(bed, card("aside", [300, 750, 200, 100]))).toBe(true);
+    expect(has(bed, { ...over, style: { ...over.style, opacity: 0 } })).toBe(
+      true,
+    );
+  });
+
   it("stands the bed on the bottom of its card, in the middle", () => {
     const { bed } = mapOf([bedAt([100, 700, 240, 120])]);
     expect(bed.x).toBe(220);
@@ -127,7 +161,7 @@ describe("petMap", () => {
 });
 
 /** Many tabs in a row, each open for 5 to 20 s. Returns what it did in each. */
-function live(cards: Card[], seed: number, tabs = 500) {
+function live(cards: Card[], seed: number, tabs = 500, open = [5e3, 20e3]) {
   const map = mapOf(cards);
   const rng = seeded(seed);
   const mind = petMind(rng, map);
@@ -138,6 +172,7 @@ function live(cards: Card[], seed: number, tabs = 500) {
     inBed: true,
     cameFrom: null,
     did: "",
+    opened: "",
     awake: 0,
     fresh: true,
     last: {},
@@ -179,12 +214,26 @@ function live(cards: Card[], seed: number, tabs = 500) {
   return Array.from({ length: tabs }, () => {
     now += 10e3 + rng() * 600e3;
     const opened = now;
-    const closes = now + 5e3 + rng() * 15e3;
+    const closes = now + open[0] + rng() * (open[1] - open[0]);
     Object.assign(me, { fresh: true, awake: 0, cameFrom: null });
     const rests: string[] = [];
     const moves: string[] = [];
+    const opening = mind.opening(me, now);
+    expect(opening).not.toBe(me.opened);
+    me.opened = opening;
     while (now < closes) {
-      const rest = me.fresh ? "sit" : mind.rest(me, now);
+      const found = opening === "wake" ? "stretch" : opening;
+      const rest = !me.fresh
+        ? mind.rest(me, now)
+        : found === "walk"
+          ? null
+          : found;
+      if (!rest) {
+        moves.push(mind.move(me, now));
+        doMove(moves[0] as ReturnType<typeof mind.move>);
+        me.fresh = false;
+        continue;
+      }
       rests.push(rest);
       if (!me.fresh) expect(rest).not.toBe(me.did);
       if (rest === "nap") expect(now - opened).toBeGreaterThan(20e3);
@@ -200,9 +249,15 @@ function live(cards: Card[], seed: number, tabs = 500) {
       doMove(move);
       me.fresh = false;
     }
-    return { rests, moves };
+    return { opening, rests, moves };
   });
 }
+
+/** Share of the one that is there most. */
+const mostOf = (list: string[]) =>
+  Math.max(
+    ...[...new Set(list)].map((one) => list.filter((l) => l === one).length),
+  ) / list.length;
 
 describe("petMind", () => {
   it.each([
@@ -221,12 +276,19 @@ describe("petMind", () => {
 
   it("does not rest the same way in tab after tab", () => {
     const seconds = live(FULL, 7).flatMap(({ rests }) => rests[1] ?? []);
-    const most = Math.max(
-      ...[...new Set(seconds)].map(
-        (rest) => seconds.filter((r) => r === rest).length,
-      ),
-    );
-    expect(most / seconds.length).toBeLessThan(0.5);
+    expect(mostOf(seconds)).toBeLessThan(0.5);
+  });
+
+  it("is found in the middle of something else in each tab", () => {
+    const openings = live(FULL, 7).map(({ opening }) => opening);
+    expect(new Set(openings).size).toBe(9);
+    expect(mostOf(openings)).toBeLessThan(0.3);
+  });
+
+  it("does more than sit and look about", () => {
+    const rests = live(FULL, 7, 20, [600e3, 600e3]).flatMap((t) => t.rests);
+    const idle = rests.filter((r) => r === "sit" || r === "look");
+    expect(idle.length / rests.length).toBeLessThan(0.45);
   });
 
   it("flies only where no jumps lead", () => {
@@ -234,6 +296,23 @@ describe("petMind", () => {
       live(cards, 7).some(({ moves }) => moves.includes("fly"));
     expect(flies(FULL)).toBe(false);
     expect(flies(APART)).toBe(true);
+  });
+
+  it("sleeps where there is room when its bed is out of sight", () => {
+    const cards = [
+      bedAt([200, 100, 240, 120]),
+      card("behind", [200, 1300, 700, 400]),
+      card("full", [200, 1500, 400, 200]),
+      card("open", [700, 1250, 400, 100]),
+    ];
+    const map = mapOf(cards, { ...PAGE, y: 900 });
+    const mind = petMind(seeded(1), map);
+    const here = find(map, "full/0")!;
+    expect(here.roomy).toEqual([]);
+    const me = { x: 300, here, inBed: false, cameFrom: null } as Cat;
+    const to = mind.shelter(me);
+    expect(to.roomy.length).toBeGreaterThan(0);
+    expect(mind.shelter({ ...me, here: to })).toBe(to);
   });
 
   it("jumps no farther up or across than it can", () => {
