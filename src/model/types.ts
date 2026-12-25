@@ -538,8 +538,26 @@ export interface Lock {
 }
 
 /** x, y, w, h: px from the frame's top left corner. */
-/** Words along the top of a card, "" for none: a title on a tab, and smaller ones at the other end. They are the card's own, not its component's. Stickers and slanted marquees have no top edge to show them on. */
+/** How a card's label is drawn: see styles/card-label.css. */
+export type LabelLook =
+  | "tab"
+  | "bar"
+  | "line"
+  | "folder"
+  | "pixel"
+  | "window"
+  | "center"
+  | "slash"
+  | "frame"
+  | "crest"
+  | "step"
+  | "circuit"
+  | "gauge"
+  | "hazard";
+
+/** Words along the top of a card, "" for none: a title, and smaller ones at the other end. They are the card's own, not its component's. Stickers and slanted marquees have no top edge to show them on. */
 export interface Label {
+  look: LabelLook;
   title: string;
   tag: string;
 }

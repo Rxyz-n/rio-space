@@ -48,6 +48,7 @@ import {
   HABITS_LOOKS,
   IMAGE_FITS,
   isBuiltIn,
+  LABEL_LOOKS,
   LED_EFFECTS,
   LIGHT,
   LOGO_COLORS,
@@ -716,7 +717,11 @@ function cleanCard(raw: unknown, components: Component[]): Card | null {
           PARTS.filter((p) => own.includes(p)),
         )
       : style,
-    label: { title: str(label.title), tag: str(label.tag) },
+    label: {
+      look: oneOf(label.look, LABEL_LOOKS, "tab"),
+      title: str(label.title),
+      tag: str(label.tag),
+    },
     data: cleanData(r.data, type),
   } as Card;
 }

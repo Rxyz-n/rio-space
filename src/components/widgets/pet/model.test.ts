@@ -144,7 +144,7 @@ describe("petMap", () => {
     const style = createCard("pet", { x: 0, y: 0, w: 0, h: 0 }).style;
     const text = { ...style.text, valign: "start" as const };
     const plain = card("pet", [100, 500, 240, 300], { text }, "pet");
-    const labeled = { ...plain, label: { title: "RIO", tag: "" } };
+    const labeled = { ...plain, label: { ...plain.label, title: "RIO" } };
     const y = (c: Card) => mapOf([c]).bed.y;
     expect(y(labeled) - y(plain)).toBe(32);
   });

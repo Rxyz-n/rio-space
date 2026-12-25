@@ -34,6 +34,7 @@ import type {
   ImageFill,
   ImageFit,
   Label,
+  LabelLook,
   LedEffect,
   LogoColor,
   MarqueeDirection,
@@ -607,9 +608,30 @@ export const SHADOW_TYPES: Record<Shadow["type"], string> = {
   bevel: "Bevel",
 };
 
+export const LABEL_LOOKS: Record<LabelLook, string> = {
+  tab: "Tab",
+  bar: "Bar",
+  line: "Line",
+  folder: "Folder",
+  pixel: "Pixel",
+  window: "Window",
+  center: "Center",
+  slash: "Slash",
+  frame: "Frame",
+  crest: "Crest",
+  step: "Step",
+  circuit: "Circuit",
+  gauge: "Gauge",
+  hazard: "Hazard",
+};
+
 /** What a label starts with when it is added; cards have none until then. */
-export const DEFAULT_LABEL: Label = { title: "✿ QUEST LOG", tag: "DAILY" };
-export const NO_LABEL: Label = { title: "", tag: "" };
+export const DEFAULT_LABEL: Label = {
+  look: "tab",
+  title: "✿ QUEST LOG",
+  tag: "DAILY",
+};
+export const NO_LABEL: Label = { look: "tab", title: "", tag: "" };
 
 /** A new shadow. */
 export const DEFAULT_SHADOW: CastShadow = {

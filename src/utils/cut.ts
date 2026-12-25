@@ -100,6 +100,41 @@ export function sidePath(
   return `M${o.start(i)}${o.corner(i)}${o.side(i)}${o.corner((i + 1) % 4)}`;
 }
 
+/** That outline moved in by `inset` px on each side, open along the top, where the card's label goes. top: from-to px of that opening, from the card's left. */
+export function innerFrame(
+  cuts: Cut[],
+  radius: Four,
+  w: number,
+  h: number,
+  [top, right, bottom, left]: Four,
+) {
+  const gaps = [
+    [left, top],
+    [right, top],
+    [right, bottom],
+    [left, bottom],
+  ];
+  const names = Object.keys(CORNERS) as Corner[];
+  const o = outline(
+    cuts.flatMap<Cut>((c) => {
+      if (c.type !== "corner") return c.side === "top" ? [] : [c];
+      const [x, y] = gaps[names.indexOf(c.corner)];
+      // As far from the card's cut as from the nearer side.
+      const size = c.size + Math.min(x, y) * Math.SQRT2 - x - y;
+      return [{ ...c, size: Math.max(0, size) }];
+    }),
+    radius.map((r, i) => Math.max(0, r - Math.min(...gaps[i]))) as Four,
+    w - left - right,
+    h - top - bottom,
+  );
+  const [from, to] = o.straight(SIDES.top)[0] ?? [0, 0];
+  return {
+    /** Drawn from the frame's own corner, `left` and `top` px into the card. */
+    path: `M${o.start(1)}${[1, 2, 3].map((i) => o.corner(i) + o.side(i)).join("")}${o.corner(0)}`,
+    top: [left + from, left + to],
+  };
+}
+
 /** The straight pieces of its top edge, as from-to px from the left. */
 export const topPieces = (cuts: Cut[], radius: Four, w: number, h: number) =>
   outline(cuts, radius, w, h).straight(SIDES.top);

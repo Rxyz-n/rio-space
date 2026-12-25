@@ -1,7 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 
-import { CardSlot } from "@/components/board/card-slot";
-import { Fills } from "@/components/board/fills";
+import { CardPreview } from "@/components/board/card-preview";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Icon } from "@/components/ui/icon";
@@ -19,8 +18,6 @@ const SAMPLE = {
 } as Card;
 /** Largest a card is drawn, px: the rest is room for its shadow. */
 const MAX = { w: 164, h: 120 };
-
-const noop = () => {};
 
 interface Props {
   open: boolean;
@@ -95,35 +92,15 @@ export function CardDialog({ open, doc, onClose, onPick }: Props) {
   );
 }
 
-/** A card as it would be added with this component, smaller, over the page's background. */
+/** A card as it would be added with this component, smaller. */
 function Preview({ doc, component }: { doc: Doc; component: Component }) {
   const { w, h } = componentSize(component.id, doc.cards);
-  const card = { ...SAMPLE, w, h, style: component.style };
   return (
-    <div
-      class="relative isolate h-38 overflow-clip rounded-md border border-solid border-line"
-      inert
-    >
-      <Fills fills={doc.frame.fills} />
-      <div
-        class="absolute top-1/2 left-1/2 -translate-1/2"
-        style={{
-          width: `${w}px`,
-          height: `${h}px`,
-          scale: `${Math.min(1, MAX.w / w, MAX.h / h)}`,
-        }}
-      >
-        <CardSlot
-          card={card}
-          rect={card}
-          z={0}
-          editing={false}
-          dragging={false}
-          onSelect={noop}
-          onDragStart={noop}
-          onEdit={noop}
-        />
-      </div>
-    </div>
+    <CardPreview
+      doc={doc}
+      card={{ ...SAMPLE, w, h, style: component.style }}
+      scale={Math.min(1, MAX.w / w, MAX.h / h)}
+      height="h-38"
+    />
   );
 }

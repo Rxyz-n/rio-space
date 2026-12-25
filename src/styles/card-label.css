@@ -1,0 +1,373 @@
+/* A card's label (board/card-label.tsx), drawn by its look. .title and .tag are its words, .fill the room between them, <i> what a look adds beside them. --h: its height, --start and --end: from the card's sides to the words, --u: 1px that grows with the card's text. */
+.card-label {
+  --u: calc(1px * var(--ts));
+  --strong: color-mix(in srgb, var(--card-accent) var(--edge), transparent);
+  position: absolute;
+  padding: 0 var(--end) 0 var(--start);
+  overflow: clip;
+  font-size: calc(15 * var(--u));
+  font-weight: 700;
+  line-height: var(--h);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  user-select: none;
+  &,
+  .middle,
+  .side {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: start;
+    align-items: center;
+    /* What wraps is far enough down for its accents to stay out of sight too. */
+    gap: 1em 0.5em;
+    min-width: 0;
+    height: var(--h);
+    /* Keeps the first line as tall as the label, whatever is left on it. */
+    &::before {
+      content: "";
+      width: 0;
+      height: var(--h);
+      margin-right: -0.5em;
+    }
+  }
+  /* Cut to the capitals, so that the middle of the letters is level with what is drawn beside them, whatever their size. */
+  .title,
+  .tag {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: clip;
+    text-overflow: ellipsis;
+    text-box: trim-both cap alphabetic;
+  }
+  .tag {
+    color: var(--secondary);
+    font-size: 0.8em;
+  }
+  .fill {
+    flex: 1 0 1.2em;
+    height: var(--h);
+  }
+}
+
+/* A title on the accent color. --plate: how tall that is. */
+.card-label:is(
+    [data-look="tab"],
+    [data-look="folder"],
+    [data-look="pixel"],
+    [data-look="crest"],
+    [data-look="step"]
+  )
+  .title {
+  --plate: var(--h);
+  height: var(--plate);
+  background: var(--card-accent);
+  color: var(--page-text);
+  line-height: var(--plate);
+  @supports (text-box: trim-both cap alphabetic) {
+    padding-block: calc((var(--plate) - 1cap) / 2);
+  }
+}
+
+/* From the card's side. */
+.card-label:is([data-look="tab"], [data-look="pixel"], [data-look="step"])
+  .title {
+  margin-left: calc(-1 * var(--start));
+  max-width: calc(100% + var(--start));
+  padding-left: var(--start);
+}
+
+/* A title in the accent color. */
+.card-label:is([data-look="line"], [data-look="frame"], [data-look="circuit"])
+  .title {
+  color: var(--card-accent);
+}
+
+.card-label[data-look="tab"] {
+  .title {
+    padding-right: 1.4em;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 0.9em) 100%, 0 100%);
+  }
+  .fill {
+    padding: 0.75em 0;
+    background: repeating-linear-gradient(
+        135deg,
+        var(--strong) 0 3px,
+        transparent 3px 7px
+      )
+      content-box;
+  }
+}
+
+.card-label[data-look="bar"] {
+  background: var(--card-accent);
+  color: var(--page-text);
+  .tag {
+    color: inherit;
+  }
+}
+
+.card-label[data-look="line"] .fill {
+  height: 2px;
+  background: var(--strong);
+}
+
+/* A rounded tab standing on a line. */
+.card-label[data-look="folder"] {
+  box-shadow: inset 0 calc(-3 * var(--u)) var(--card-accent);
+  .title {
+    --plate: calc(27 * var(--u));
+    margin-top: calc(5 * var(--u));
+    padding-inline: 0.9em;
+    border-radius: calc(8 * var(--u)) calc(8 * var(--u)) 0 0;
+  }
+  .tag {
+    margin-top: calc(5 * var(--u));
+  }
+}
+
+/* The title in the middle of the card, however long the tag is. */
+.card-label:is(
+  [data-look="window"],
+  [data-look="center"],
+  [data-look="crest"]
+) {
+  display: grid;
+  grid-template-columns:
+    minmax(var(--left, 0), 1fr) fit-content(100%)
+    minmax(var(--right, 0), 1fr);
+  &::before {
+    content: none;
+  }
+  .title {
+    grid-column: 2;
+  }
+  .side {
+    grid-column: 3;
+    justify-content: end;
+    /* All of it or nothing. */
+    > * {
+      max-width: none;
+    }
+  }
+  .middle {
+    justify-content: center;
+  }
+}
+
+/* The top of an app's window. */
+.card-label[data-look="window"] {
+  --left: calc(42 * var(--u));
+  background: color-mix(in srgb, var(--card-accent) var(--soft), transparent);
+  box-shadow: inset 0 -1.5px
+    color-mix(in srgb, var(--card-accent) var(--hover), transparent);
+  i {
+    width: var(--left);
+    height: calc(10 * var(--u));
+    background:
+      radial-gradient(
+        circle closest-side,
+        var(--card-accent) calc(100% - 0.5px),
+        transparent
+      )
+      calc(-3 * var(--u)) 0 / calc(16 * var(--u)) 100%;
+  }
+}
+
+/* Between two lines, each ending in a diamond. */
+.card-label[data-look="center"] {
+  --left: calc(12 * var(--u));
+  --right: var(--left);
+  i {
+    position: relative;
+    height: 2px;
+    background: var(--strong);
+    &::after {
+      content: "";
+      position: absolute;
+      top: calc(1px - 4 * var(--u));
+      right: 0;
+      width: calc(8 * var(--u));
+      height: calc(8 * var(--u));
+      background: var(--card-accent);
+      rotate: 45deg;
+    }
+    &:last-child::after {
+      right: auto;
+      left: 0;
+    }
+  }
+}
+
+/* Slanted bars before the title, each fainter. */
+.card-label[data-look="slash"] i {
+  width: calc(26 * var(--u));
+  height: calc(16 * var(--u));
+  /* As far as they lean out. */
+  margin-inline: calc(3 * var(--u));
+  background:
+    linear-gradient(var(--card-accent) 0 0) 0 0 / calc(6 * var(--u)) 100%
+    no-repeat,
+    linear-gradient(var(--strong) 0 0) 50% 0 / calc(6 * var(--u)) 100% no-repeat,
+    linear-gradient(
+      color-mix(in srgb, var(--card-accent) var(--hover), transparent) 0 0
+    )
+    100% 0 / calc(6 * var(--u)) 100% no-repeat;
+  transform: skewX(-22deg);
+}
+.card-label[data-look="slash"] .title {
+  max-width: calc(100% - 32 * var(--u) - 0.5em);
+}
+
+/* The top of a thin frame inside the card, opened by the words. */
+.card-label[data-look="frame"] {
+  .title {
+    max-width: calc(100% - 8 * var(--u) - 0.5em);
+  }
+  i,
+  .fill {
+    height: 1.5px;
+    background: var(--strong);
+  }
+  i {
+    width: calc(8 * var(--u));
+  }
+}
+
+/* A plate hanging from the middle of the top edge, on a rail. */
+.card-label[data-look="crest"] {
+  background:
+    linear-gradient(var(--strong) 0 0) 0 0 / 100% calc(4 * var(--u)) no-repeat;
+  gap: 0;
+  .title {
+    --plate: calc(29 * var(--u));
+    max-width: none;
+    /* Its slanted ends may go over the padding. */
+    margin: 0 calc(-14 * var(--u)) calc(3 * var(--u));
+    padding-inline: calc(25 * var(--u));
+    clip-path: polygon(
+      0 0,
+      100% 0,
+      100% calc(4 * var(--u)),
+      calc(100% - 25 * var(--u)) 100%,
+      calc(25 * var(--u)) 100%,
+      0 calc(4 * var(--u))
+    );
+  }
+  .side {
+    padding-left: calc(14 * var(--u));
+  }
+  .tag {
+    margin-bottom: calc(3 * var(--u));
+  }
+}
+
+/* A thick edge that steps up past the title. */
+.card-label[data-look="step"] {
+  --rail: calc(8 * var(--u));
+  background:
+    linear-gradient(var(--card-accent) 0 0) 0 0 / 100% var(--rail) no-repeat;
+  .title {
+    padding-right: calc(26 * var(--u));
+    clip-path: polygon(
+      0 0,
+      100% 0,
+      100% var(--rail),
+      calc(100% + var(--rail) - var(--h)) 100%,
+      0 100%
+    );
+    @supports (text-box: trim-both cap alphabetic) {
+      /* A little lower, level with the tag under the rail. */
+      padding-block: calc((var(--plate) - 1cap + var(--rail) / 2) / 2)
+        calc((var(--plate) - 1cap - var(--rail) / 2) / 2);
+    }
+  }
+  .tag {
+    margin-top: calc(var(--rail) / 2);
+  }
+}
+
+.card-label[data-look="circuit"] {
+  .fill {
+    display: flex;
+    flex-basis: calc(68 * var(--u));
+    justify-content: end;
+    /* Cuts the line, which starts far to the left. */
+    overflow: clip;
+  }
+  svg {
+    flex: none;
+    height: var(--h);
+    overflow: visible;
+    fill: none;
+    stroke: var(--strong);
+    stroke-width: 1.5;
+  }
+  circle {
+    stroke: var(--card-accent);
+  }
+}
+
+/* Cells, the last ones faint. */
+.card-label[data-look="gauge"] .fill {
+  --cell: calc(12 * var(--u));
+  flex-basis: calc(3 * var(--cell));
+  height: calc(10 * var(--u));
+  background: linear-gradient(
+    90deg,
+    /* Both ends are in a gap, never in a cell. */
+    var(--card-accent) calc(round(65%, var(--cell)) - 1.5 * var(--u)),
+    color-mix(in srgb, var(--card-accent) var(--hover), transparent) 0
+  );
+  mask:
+    repeating-linear-gradient(
+      90deg,
+      var(--card-accent) 0 calc(9 * var(--u)),
+      transparent calc(9 * var(--u)) var(--cell)
+    )
+    0 0 / calc(round(down, 100% + 3 * var(--u), var(--cell)) - 2 * var(--u))
+    100% no-repeat;
+}
+
+/* Warning stripes from side to side, under the words. */
+.card-label[data-look="hazard"] {
+  --band: calc(7 * var(--u));
+  row-gap: 2em;
+  &::before {
+    height: calc(var(--h) - var(--band));
+  }
+  .fill {
+    height: 0;
+  }
+  &::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: var(--band);
+    background: repeating-linear-gradient(
+      135deg,
+      var(--card-accent) 0 calc(8 * var(--u)),
+      color-mix(in srgb, var(--card-accent) var(--soft), transparent)
+        calc(8 * var(--u)) calc(16 * var(--u))
+    );
+  }
+}
+
+/* The strip breaks up into squares. */
+.card-label[data-look="pixel"] {
+  .title {
+    padding-right: 0.4em;
+  }
+  .fill {
+    flex-basis: 2.4em;
+    /* Over the end of the strip, or a gap would show between them. */
+    margin-left: calc(-0.5em - 1px);
+    background: var(--card-accent);
+    mask:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 8' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h4v1h-4zM5 0h2v1h-2zM8 0h1v1h-1zM11 0h1v1h-1zM0 1h3v1h-3zM4 1h2v1h-2zM7 1h1v1h-1zM10 1h1v1h-1zM13 1h1v1h-1zM0 2h5v1h-5zM6 2h2v1h-2zM9 2h1v1h-1zM15 2h1v1h-1zM0 3h4v1h-4zM5 3h1v1h-1zM7 3h2v1h-2zM10 3h1v1h-1zM12 3h1v1h-1zM0 4h6v1h-6zM7 4h1v1h-1zM9 4h1v1h-1zM14 4h1v1h-1zM0 5h3v1h-3zM4 5h3v1h-3zM8 5h1v1h-1zM11 5h1v1h-1zM0 6h5v1h-5zM6 6h2v1h-2zM9 6h2v1h-2zM13 6h1v1h-1zM16 6h1v1h-1zM0 7h4v1h-4zM5 7h1v1h-1zM7 7h2v1h-2zM12 7h1v1h-1z'/%3E%3C/svg%3E")
+      0 0 / auto 100% no-repeat;
+  }
+  /* Without a title it starts at the card's side. */
+  .fill:first-child {
+    margin-left: calc(-1 * var(--start));
+  }
+}

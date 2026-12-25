@@ -6,6 +6,7 @@ import {
   DEFAULT_BORDER,
   DEFAULT_SHADOW,
   DEFAULT_STYLE,
+  NO_LABEL,
   solid,
 } from "@/model/constants";
 import type { Border, Fill, Style } from "@/model/types";
@@ -38,9 +39,9 @@ describe("labelRoom", () => {
   it("grows with the text, and is nothing without words", () => {
     const text = { ...DEFAULT_STYLE.text, size: 150 };
     const style = { ...DEFAULT_STYLE, text };
-    expect(labelRoom({ style, label: { title: "A", tag: "" } })).toBe(48);
-    expect(labelRoom({ style, label: { title: "", tag: "A" } })).toBe(48);
-    expect(labelRoom({ style, label: { title: "", tag: "" } })).toBe(0);
+    expect(labelRoom({ style, label: { ...NO_LABEL, title: "A" } })).toBe(48);
+    expect(labelRoom({ style, label: { ...NO_LABEL, tag: "A" } })).toBe(48);
+    expect(labelRoom({ style, label: NO_LABEL })).toBe(0);
   });
 });
 

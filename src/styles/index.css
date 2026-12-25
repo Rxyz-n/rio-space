@@ -10,6 +10,7 @@
 @import "./utilities.css";
 @import "./motion.css";
 @import "./effects.css";
+@import "./card-label.css";
 @import "./base.css";
 @import "./components.css";
 @source "../components";

@@ -951,18 +951,18 @@ describe("parseDoc", () => {
 
   it("keeps each card's label, and gives an empty one to a card without", () => {
     const doc = fullPage();
-    doc.cards[0].label = { title: "✿ QUEST LOG", tag: "DAILY" };
+    doc.cards[0].label = { look: "crest", title: "✿ QUEST LOG", tag: "DAILY" };
     expect(parseDoc(toSaved(doc))).toEqual(doc);
     const read = parseDoc({
       version: 5,
       cards: [
         { type: "note" },
-        { type: "note", label: { title: 3, tag: "A" } },
+        { type: "note", label: { look: "none", title: 3, tag: "A" } },
       ],
     })!;
     expect(read.cards.map((c) => c.label)).toEqual([
-      { title: "", tag: "" },
-      { title: "", tag: "A" },
+      { look: "tab", title: "", tag: "" },
+      { look: "tab", title: "", tag: "A" },
     ]);
   });
 

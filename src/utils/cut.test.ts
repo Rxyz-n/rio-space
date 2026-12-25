@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { cutPath, sidePath } from "./cut";
+import { cutPath, innerFrame, sidePath } from "./cut";
 
 const square = [0, 0, 0, 0] as const;
 
@@ -79,5 +79,30 @@ describe("sidePath", () => {
 
   it("starts the left side at the bottom", () => {
     expect(sidePath([], [...square], 100, 60, "left")).toBe("M0 60L0 0");
+  });
+});
+
+describe("innerFrame", () => {
+  it("follows the card's rounded corners, open along the top", () => {
+    expect(innerFrame([], [16, 16, 16, 16], 100, 80, [16, 8, 8, 8])).toEqual({
+      path: "M76 0A8 8 0 0 1 84 8L84 48A8 8 0 0 1 76 56L8 56A8 8 0 0 1 0 48L0 8A8 8 0 0 1 8 0",
+      top: [16, 84],
+    });
+  });
+
+  it("stays as far from a cut corner as from the sides, and leaves out dents of the top", () => {
+    const { path, top } = innerFrame(
+      [
+        { type: "corner", corner: "bottomRight", size: 24 },
+        { type: "notch", side: "top", at: 50, width: 20, depth: 4 },
+      ],
+      [...square],
+      100,
+      80,
+      [8, 8, 8, 8],
+    );
+    // 24 + 8√2 − 16.
+    expect(path).toBe("M84 0L84 44.69L64.69 64L0 64L0 0");
+    expect(top).toEqual([8, 92]);
   });
 });

@@ -32,6 +32,7 @@ import { EffectSection } from "./effect-section";
 import { FourRow } from "./four-row";
 import { GapRow } from "./gap-row";
 import { Panel } from "./index";
+import { LabelLookField } from "./label-look-field";
 import { BorderSection, FillsSection, ShadowSection } from "./layers-section";
 import { PositionSection } from "./position-section";
 import { StickerColors } from "./sticker-fields";
@@ -118,9 +119,10 @@ export function CardPanel({ doc, card, locking, onLock, onMark }: Props) {
           >
             {hasLabel && (
               <div class="grid gap-2">
+                <LabelLookField doc={doc} card={card} />
                 <TextField
                   tag="Title"
-                  label="Title, on a tab along the top of the card"
+                  label="Title, along the top of the card"
                   value={card.label.title}
                   placeholder={DEFAULT_LABEL.title}
                   onChange={(title) => setLabel(card.id, { title })}
