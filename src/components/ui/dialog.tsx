@@ -51,9 +51,8 @@ export function Dialog({
         // While fading out, clicks go to the page: a double click would add two widgets.
         "not-open:pointer-events-none",
       )}
-      // Keys and presses in here must not reach the page: Delete would remove the selected card, holding would start editing.
+      // Keys in here must not reach the page: Delete would remove the selected card.
       onKeyDown={(e) => e.stopPropagation()}
-      onPointerDown={(e) => e.stopPropagation()}
       onClose={onClose}
     >
       <h2 id={id} class="m-0 mb-3 pr-8 text-[15px]/[1.4] font-semibold">

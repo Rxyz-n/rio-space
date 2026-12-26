@@ -4,7 +4,6 @@ import { useRef, useState } from "preact/hooks";
 import { Pet } from "@/components/widgets/pet";
 import { useCardDrag } from "@/hooks/use-card-drag";
 import { useGapDrag } from "@/hooks/use-gap-drag";
-import { useHold } from "@/hooks/use-hold";
 import { useMarquee } from "@/hooks/use-marquee";
 import { usePaddingDrag } from "@/hooks/use-padding-drag";
 import type { Spot } from "@/hooks/use-spacing-drag";
@@ -40,7 +39,8 @@ interface Props {
   /** Set while a card is being chosen for this sticker to lock to. */
   locking: string | null;
   onSelect: (ids: string[]) => void;
-  onHold: (id: string | null) => void;
+  /** Starts editing the page, with this card selected. */
+  onEdit: (id: string) => void;
   onLock: (card: string) => void;
 }
 
@@ -54,7 +54,7 @@ export function Board({
   marked,
   locking,
   onSelect,
-  onHold,
+  onEdit,
   onLock,
 }: Props) {
   const { drag, startDrag } = useCardDrag({
@@ -69,7 +69,6 @@ export function Board({
   const all = drag?.cards ?? doc.cards;
   // Cards in a Group are drawn by it: for the page, a Group is one card.
   const cards = pageCards(all);
-  const startHold = useHold({ cards, onHold, startDrag });
   const content = useRef<HTMLDivElement>(null);
   const chosen = editing ? all.filter((c) => selected.includes(c.id)) : [];
   const active = chosen.length === 1 ? chosen[0] : undefined;
@@ -190,7 +189,7 @@ export function Board({
       // A sticker can't be locked to.
       lockable={locking ? c.type !== "sticker" : undefined}
       onSelect={() => onSelect([c.id])}
-      onEdit={() => onHold(c.id)}
+      onEdit={() => onEdit(c.id)}
       onDragStart={(e) => {
         if (!locking) return startDrag(e, c, null);
         e.preventDefault();
@@ -239,7 +238,6 @@ export function Board({
           // The content covers everything, so a press on the scroller itself means the scrollbar was pressed.
           if (e.button !== 0 || e.target === e.currentTarget || locking) return;
           if (editing) startMarquee(e, content.current!);
-          else startHold(e);
         }}
       >
         <div

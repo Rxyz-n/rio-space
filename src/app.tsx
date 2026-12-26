@@ -93,7 +93,7 @@ export function App() {
         marked={marked}
         locking={lockingNow}
         onSelect={select}
-        onHold={(id) => setEditing(true, id)}
+        onEdit={(id) => setEditing(true, id)}
         onLock={(to) => {
           lockSticker(lockingNow!, to);
           setLocking(null);

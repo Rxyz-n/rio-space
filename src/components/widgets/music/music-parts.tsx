@@ -146,8 +146,6 @@ export const Seek = ({ song, at, line, onSeek }: SeekProps) => (
     style={{ "--at": `${(at / song.length) * 100}%` }}
     aria-label="Position in the song"
     aria-valuetext={`${clockText(at)} of ${clockText(song.length)}`}
-    // Pressing and holding must not reach the card, which would start editing the page.
-    onPointerDown={(e) => e.stopPropagation()}
     onKeyDown={(e) => {
       const by = KEYS[e.key];
       if (!by) return;

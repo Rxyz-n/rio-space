@@ -77,7 +77,7 @@ export function Pictures({ card }: Props) {
       <Message
         icon="eyeOff"
         title="All pictures are hidden"
-        text="Hold the card to choose which ones show."
+        text="Press Ctrl+E to choose which ones show."
         keepButton
       >
         <button
@@ -545,7 +545,6 @@ function WholePicture({
   const whole = wholeBox(natural, size);
   const from = tile && ontoTile(whole, tile, picture);
   return (
-    // Not draggable: dragging the image would break press and hold.
     <img
       class={clsx(
         "absolute origin-top-left transition-[transform,clip-path] ease-out motion-reduce:transition-none",

@@ -77,8 +77,6 @@ export function Popover({
           "pop inset-auto m-0 overscroll-contain text-start font-normal shadow-xl shadow-shade/40",
           inner,
         )}
-        // Pressing and holding in here must not reach the card, which would start editing the page.
-        onPointerDown={(e) => e.stopPropagation()}
         onBeforeToggle={(e) => {
           if (e.newState !== "open") return;
           const host = under && button.current!.closest(under);
