@@ -173,12 +173,7 @@ export function CardSlot({
                 ),
             )}
           <div
-            class={clsx(
-              "pointer-events-auto absolute inset-0 overflow-clip",
-              // In a Group, the card with the focus shows it.
-              card.type !== "group" &&
-                "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent",
-            )}
+            class="pointer-events-auto absolute inset-0 overflow-clip"
             style={{
               ...cardCss({ ...card.style, radius: box }, !!path),
               ...clip,
