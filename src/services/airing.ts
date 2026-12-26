@@ -5,10 +5,11 @@ import {
   startOfDay,
 } from "@/components/widgets/airing/model";
 import { obj } from "@/utils";
+import { HOUR } from "@/utils/date";
 import { loadUi, saveUi } from "./platform";
 
 /** How long a schedule is used before downloading a new one, in ms. */
-const FRESH = 6 * 3_600_000;
+const FRESH = 6 * HOUR;
 /** At 50 episodes a page, more than any week has. */
 const MAX_PAGES = 6;
 

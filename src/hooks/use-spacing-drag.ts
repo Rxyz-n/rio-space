@@ -100,7 +100,7 @@ export function useGrab<G extends Grabbed>({
     },
     /** Whether the press was on one, which then takes it. */
     onPointerDown(e: PointerEvent): boolean {
-      const found = editing ? grabAt(e) : null;
+      const found = editing && e.button === 0 ? grabAt(e) : null;
       if (!found) return false;
       const { group } = found.place;
       onSelect(group);

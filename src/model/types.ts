@@ -543,7 +543,6 @@ export interface Lock {
   dy: number;
 }
 
-/** x, y, w, h: px from the frame's top left corner. */
 /** How a card's label is drawn: see styles/card-label.css. */
 export type LabelLook =
   | "tab"
@@ -568,6 +567,7 @@ export interface Label {
   tag: string;
 }
 
+/** x, y, w, h: px from the frame's top left corner. */
 interface CardBase extends Rect {
   id: string;
   /** Id of the component this card follows. `style` is still the whole look: the component's, except for the parts changed on this card. */

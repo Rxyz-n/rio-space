@@ -306,7 +306,7 @@ const finish = (
   };
 };
 
-/** Moving: edges and center align with those of other cards and with the edges and quarters of the frame, or keep the gap to a card and the padding to the frame. */
+/** Moving: edges and center align with those of other cards and with the edges and divisions of the frame, or keep the gap to a card and the padding to the frame. */
 export function snapMove(live: Rect, around: Surroundings): Snapped {
   const rect = {
     ...live,

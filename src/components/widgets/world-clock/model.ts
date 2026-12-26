@@ -17,13 +17,21 @@ export function isZone(zone: unknown): zone is string {
   }
 }
 
+/** By zone: making one is slow. */
+const formats = new Map<string, Intl.DateTimeFormat>();
+
 /** How far a zone's clocks are ahead of UTC, in ms. */
 export function zoneOffset(zone: string, at: number): number {
+  let format = formats.get(zone);
+  if (!format) {
+    format = new Intl.DateTimeFormat("en-US", {
+      timeZone: zone,
+      timeZoneName: "longOffset",
+    });
+    formats.set(zone, format);
+  }
   // "GMT+05:30".
-  const name = new Intl.DateTimeFormat("en-US", {
-    timeZone: zone,
-    timeZoneName: "longOffset",
-  }).format(at);
+  const name = format.format(at);
   const [, sign, h, m] = /GMT([+-])(\d+):(\d+)/.exec(name) ?? [];
   return sign
     ? Number(`${sign}1`) * (Number(h) * HOUR + Number(m) * MINUTE)
@@ -57,9 +65,9 @@ export function sunHeight(at: number, lat: number, lon: number): number {
 }
 
 /** Night, dawn or dusk, low sun, day. */
-export type Light = 0 | 1 | 2 | 3;
+type Light = 0 | 1 | 2 | 3;
 
-export function lightOf(height: number): Light {
+function lightOf(height: number): Light {
   if (height < -6) return 0;
   if (height < 0) return 1;
   return height < 8 ? 2 : 3;
@@ -103,7 +111,7 @@ export function cityTime(city: City, at: number, here: number): CityTime {
 }
 
 /** Part of a day with the same light. from, to: % of the piece it is in. */
-export interface LightSpan {
+interface LightSpan {
   light: Light;
   from: number;
   to: number;
@@ -121,7 +129,13 @@ const STEP = 5 * MINUTE;
 export function dayAround(city: City, now: number): DayPiece[] {
   const [start, end] = [now - DAY / 2, now + DAY / 2];
   const offset = zoneOffset(city.zone, now);
-  const midnight = Math.ceil((start + offset) / DAY) * DAY - offset;
+  const near = Math.ceil((start + offset) / DAY) * DAY - offset;
+  // The clocks may change between then and now.
+  const midnight = clamp(
+    near + offset - zoneOffset(city.zone, near),
+    start,
+    end,
+  );
   return [
     [start, midnight],
     [midnight, end],

@@ -18,10 +18,6 @@
   background-clip: text;
   -webkit-text-fill-color: transparent;
 }
-/* Medium weight for fonts that only have regular and bold, like Segoe UI: weight 500 would look the same as regular. */
-@utility medium-stroke {
-  -webkit-text-stroke: 0.02em;
-}
 /* The main part of a widget: in the card's accent color, the page's unless it follows a component. */
 @utility card-accent {
   color: var(--card-accent);

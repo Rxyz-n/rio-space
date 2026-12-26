@@ -1,7 +1,6 @@
-import { useState } from "preact/hooks";
-
 import { Icon, isIconName } from "@/components/ui/icon";
 import { useImage } from "@/hooks/use-image";
+import { useImageFailed } from "@/hooks/use-image-failed";
 import { brandById, brandOf } from "@/model/brands";
 import type { LogoColor, Site } from "@/model/types";
 import { imageUrl } from "@/services/images";
@@ -49,33 +48,20 @@ export function SiteIcon({ site, color, among }: Props) {
   // Draws again once an image from the computer is loaded.
   useImage(site.image);
   const image = siteImage(site);
-  /** The address that couldn't be loaded. */
-  const [failed, setFailed] = useState("");
+  const [failed, setFailed] = useImageFailed();
   if (brand) return <BrandMark brand={brand} color={color} />;
-  const blank = !custom && !site.title && !site.url;
-  const icon =
-    image && image !== failed ? (
-      <img
-        class="size-[1em] object-contain"
-        src={image}
-        alt=""
-        draggable={false}
-        onError={() => setFailed(image)}
-      />
-    ) : (
-      <span class="card-accent [&>svg]:size-[1em]">
-        {isIconName(site.glyph) || blank ? (
-          <Icon name={isIconName(site.glyph) ? site.glyph : "link"} />
-        ) : (
-          // Spread, because an emoji can be longer than title[0].
-          (!isImageUrl(custom) && custom) ||
-          [...siteTitle(site)][0].toUpperCase()
-        )}
-      </span>
-    );
-  if (!among) return icon;
+  const shown = image !== "" && image !== failed;
+  const picture = (size: string) => (
+    <img
+      class={clsx("object-contain", size)}
+      src={image}
+      alt=""
+      draggable={false}
+      onError={() => setFailed(image)}
+    />
+  );
   // An image made for this card fills a tile.
-  if (site.image && image && image !== failed)
+  if (among && site.image && shown)
     return (
       <span
         class={clsx(
@@ -83,18 +69,23 @@ export function SiteIcon({ site, color, among }: Props) {
           color === "tiles" && "rounded-[24%]",
         )}
       >
-        <img
-          class={clsx(
-            "object-contain",
-            color === "tiles" ? "size-full" : "size-[0.8em]",
-          )}
-          src={image}
-          alt=""
-          draggable={false}
-          onError={() => setFailed(image)}
-        />
+        {picture(color === "tiles" ? "size-full" : "size-[0.8em]")}
       </span>
     );
+  const blank = !custom && !site.title && !site.url;
+  const icon = shown ? (
+    picture("size-[1em]")
+  ) : (
+    <span class="card-accent [&>svg]:size-[1em]">
+      {isIconName(site.glyph) || blank ? (
+        <Icon name={isIconName(site.glyph) ? site.glyph : "link"} />
+      ) : (
+        // Spread, because an emoji can be longer than title[0].
+        (!isImageUrl(custom) && custom) || [...siteTitle(site)][0].toUpperCase()
+      )}
+    </span>
+  );
+  if (!among) return icon;
   return (
     <span class="grid size-[1em] place-items-center overflow-clip leading-none whitespace-nowrap">
       <span class="grid place-items-center text-[0.8em]">{icon}</span>

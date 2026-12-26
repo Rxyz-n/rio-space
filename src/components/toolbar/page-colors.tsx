@@ -1,6 +1,7 @@
 import { PaletteFields, ResetPalette } from "@/components/panel/palette-fields";
 import { Popover } from "@/components/ui/popover";
 import type { Palette } from "@/model/types";
+import { holdDrag } from "@/store";
 
 /** Shown on the button. */
 const DOTS = ["text", "accent", "card"] as const;
@@ -30,7 +31,7 @@ export const PageColors = ({ palette }: Props) => (
   >
     {() => (
       // Laid out inside: a display class on the popover itself would keep it shown while closed.
-      <div class="flex flex-col gap-2">
+      <div class="flex flex-col gap-2" onGotPointerCapture={holdDrag}>
         <div class="flex h-9 items-center justify-between">
           <h3 class="m-0 text-[13px] font-semibold">Page colors</h3>
           <ResetPalette palette={palette} />

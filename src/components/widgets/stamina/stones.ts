@@ -190,15 +190,18 @@ export interface Stone {
   facets: { shade: number; d: string }[];
 }
 
-export const STONES = Object.fromEntries(
-  Object.entries(FACETS).map(([shape, { outline, facets }]) => [
-    shape,
-    {
-      outline: pathOf(outline),
-      facets: facets
-        .map(([shade, ...corners]) => ({ shade, corners }))
-        .sort((a, b) => middle(b.corners) - middle(a.corners))
-        .map(({ shade, corners }) => ({ shade, d: pathOf(corners) })),
-    },
-  ]),
-) as Record<StoneShape, Stone>;
+function cut(shape: StoneShape): Stone {
+  const { outline, facets } = FACETS[shape];
+  return {
+    outline: pathOf(outline),
+    facets: facets
+      .map(([shade, ...corners]) => ({ shade, corners }))
+      .sort((a, b) => middle(b.corners) - middle(a.corners))
+      .map(({ shade, corners }) => ({ shade, d: pathOf(corners) })),
+  };
+}
+
+const made: Partial<Record<StoneShape, Stone>> = {};
+
+/** Made when first shown: most pages have none. */
+export const stoneOf = (shape: StoneShape) => (made[shape] ??= cut(shape));

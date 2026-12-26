@@ -1,6 +1,7 @@
 import { AIRING_FANS_MIN } from "@/model/constants";
 import type { AiringCountry, AiringFormat, CardData } from "@/model/types";
 import { list, obj, safeUrl } from "@/utils";
+import { HOUR } from "@/utils/date";
 
 /** An episode on the schedule. */
 export interface Episode {
@@ -124,4 +125,4 @@ export function leftText(now: number, at: number) {
 
 /** How full the ring is: empty an hour or more before, full when it airs. */
 export const ringFill = (now: number, at: number) =>
-  1 - Math.min(Math.max(at - now, 0), 3_600_000) / 3_600_000;
+  1 - Math.min(Math.max(at - now, 0), HOUR) / HOUR;

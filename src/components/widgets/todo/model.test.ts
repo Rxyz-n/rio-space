@@ -64,6 +64,12 @@ describe("parseTask", () => {
   });
 
   it("reads the priority", () => {
+    expect(parseTask("Clean @home @today !1", NOW)).toEqual({
+      title: "Clean @home",
+      priority: 1,
+      due: NOW,
+    });
+    expect(parseTask("Buy !10 eggs !1", NOW).title).toBe("Buy !10 eggs");
     expect(parseTask("!2 Reply", NOW)).toMatchObject({
       title: "Reply",
       priority: 2,

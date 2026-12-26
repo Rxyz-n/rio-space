@@ -162,14 +162,23 @@ export function Note({ card }: Props) {
             if (link && (e.ctrlKey || e.metaKey))
               open(link.href, "_blank", "noopener");
           }}
-          onPaste={(e) => {
-            const data = e.clipboardData!;
-            const pasted = data.getData("text/html");
+          onBeforeInput={(e) => {
+            const data = e.dataTransfer;
+            if (!data || !/^insertFrom(Paste|Drop)$/.test(e.inputType)) return;
+            const added = data.getData("text/html");
             // The browser handles plain text well by itself. Anything else, like an image, can't be in a note.
-            if (!pasted && data.getData("text/plain")) return;
+            if (!added && data.getData("text/plain")) return;
             e.preventDefault();
-            if (pasted)
-              document.execCommand("insertHTML", false, cleanHtml(pasted));
+            const clean = cleanHtml(added);
+            // Inserting nothing would delete the selected text.
+            if (!clean) return;
+            // A drop goes where the pointer is, not where the caret was.
+            const [at] = e.getTargetRanges();
+            const place = document.createRange();
+            place.setStart(at.startContainer, at.startOffset);
+            place.setEnd(at.endContainer, at.endOffset);
+            select(place);
+            document.execCommand("insertHTML", false, clean);
           }}
         />
         {!html && <Empty fromTop={valign === "start"} />}

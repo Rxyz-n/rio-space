@@ -58,7 +58,6 @@ export function Board({
   onLock,
 }: Props) {
   const { drag, startDrag } = useCardDrag({
-    doc,
     W,
     H,
     scroller,
@@ -238,7 +237,7 @@ export function Board({
         }}
         onPointerDown={(e) => {
           // The content covers everything, so a press on the scroller itself means the scrollbar was pressed.
-          if (e.target === e.currentTarget || locking) return;
+          if (e.button !== 0 || e.target === e.currentTarget || locking) return;
           if (editing) startMarquee(e, content.current!);
           else startHold(e);
         }}

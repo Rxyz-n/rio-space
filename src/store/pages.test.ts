@@ -6,9 +6,11 @@ import { freeName } from "@/model/pages";
 import { blankPage, createCard } from "@/model/templates";
 import type { Card, Doc } from "@/model/types";
 
+/** Resolves when images are done loading. */
+const images = vi.hoisted(() => ({ loaded: Promise.resolve() }));
 const removeUnused = vi.hoisted(() => vi.fn(async (_used: string[]) => {}));
 vi.mock("@/services/images", () => ({
-  preload: async () => {},
+  preload: () => images.loaded,
   decodeFrame: async () => {},
   decodeImages: async () => {},
   framePicture: () => ({ url: "" }),
@@ -117,6 +119,20 @@ describe("freeName", () => {
 });
 
 describe("pages", () => {
+  it("a new tab gets what another tab saves while its images load", async () => {
+    const tab = await openTab();
+    let done = () => {};
+    images.loaded = new Promise((resolve) => {
+      done = resolve;
+    });
+    const opening = openTab();
+    await settle();
+    tab.write(setGap(33));
+    await settle();
+    done();
+    expect((await opening).getDoc().frame.gapX).toBe(33);
+  });
+
   it("turns the layout saved before there were pages into the first page", async () => {
     const doc = setGap(33)(build());
     saved.canvas = toSaved(doc);

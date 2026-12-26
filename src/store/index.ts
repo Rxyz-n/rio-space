@@ -20,7 +20,7 @@ import {
   shareImages,
 } from "@/services/images";
 import * as platform from "@/services/platform";
-import { newId } from "@/utils";
+import { isEqual, newId } from "@/utils";
 import { fillsCss } from "@/utils/style";
 
 const HISTORY_LIMIT = 100;
@@ -78,7 +78,6 @@ export async function init() {
   platform.rememberPage(page);
   doc = stored ?? blankPage();
   rememberBackground();
-  await loadImages(doc);
   platform.onChange((key, value) => {
     if ((value as { rev?: string }).rev === rev) return;
     if (key === PAGES_KEY) return showPages(parsePages(value) ?? pages);
@@ -101,6 +100,8 @@ export async function init() {
     "visibilitychange",
     () => document.hidden && flush(),
   );
+  // Last: another tab can save while they load.
+  await loadImages(doc);
 }
 
 /** For the next tab that opens on this page. */
@@ -201,7 +202,8 @@ export function commit(
     !!key && gesture?.key === key && (held || now - gesture.at < MERGE_MS);
   const base = merging ? gesture!.base : doc;
   const asked = change(doc, base);
-  if (asked === doc) return;
+  // Choosing what is already there is nothing to undo.
+  if (isEqual(asked, doc)) return;
   const changed = follows ? followGroups(asked, doc, base) : asked;
   // Stuck stickers go where their cards now are, and cards leave a Group that is gone.
   const cards = settle(changed.cards);

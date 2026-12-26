@@ -1,17 +1,15 @@
 import { Checkbox } from "@/components/ui/checkbox";
-import { Icon } from "@/components/ui/icon";
-import { NumberField } from "@/components/ui/number-field";
 import { Section } from "@/components/ui/section";
 import { Separator } from "@/components/ui/separator";
-import type { Doc } from "@/model/types";
+import type { Doc, Frame } from "@/model/types";
 import { getPage } from "@/store";
 import { alignLayout, setFrame, setSpacing } from "@/store/actions";
 import { AlignButtons } from "./align-buttons";
 import { EffectSection } from "./effect-section";
 import { FourRow } from "./four-row";
+import { GapRow } from "./gap-row";
 import { Panel } from "./index";
 import { BorderSection, FillsSection } from "./layers-section";
-import { LockRow } from "./lock-row";
 import { PaletteFields, ResetPalette } from "./palette-fields";
 
 interface Props {
@@ -20,7 +18,6 @@ interface Props {
 
 export function FramePanel({ doc }: Props) {
   const { padding, gapX, gapY, fills, effect, borders, overflow } = doc.frame;
-  const setGaps = (n: number) => setSpacing({ gapX: n, gapY: n }, "gap");
 
   return (
     <Panel title="Frame">
@@ -34,35 +31,14 @@ export function FramePanel({ doc }: Props) {
             setSpacing({ padding: next }, `padding.${key}`)
           }
         />
-        <LockRow
-          title="Gap"
+        <GapRow
           lockKey={`gapLocked.${getPage()}`}
-          lockLabel="Change both together"
-          same={gapX === gapY}
-          onEven={() => setGaps(gapX)}
-          one={
-            <NumberField
-              tag={<Icon name="gap" />}
-              label="Gap, both directions"
-              value={gapX}
-              onChange={setGaps}
-            />
-          }
-          each={
-            <>
-              <NumberField
-                tag="X"
-                label="Horizontal gap"
-                value={gapX}
-                onChange={(n) => setSpacing({ gapX: n }, "gapX")}
-              />
-              <NumberField
-                tag="Y"
-                label="Vertical gap"
-                value={gapY}
-                onChange={(n) => setSpacing({ gapY: n }, "gapY")}
-              />
-            </>
+          gapX={gapX}
+          gapY={gapY}
+          auto={false}
+          // Never Auto here, so never null.
+          onChange={(patch, key = "gap") =>
+            setSpacing(patch as Partial<Pick<Frame, "gapX" | "gapY">>, key)
           }
         />
         <Checkbox

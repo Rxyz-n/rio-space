@@ -46,6 +46,16 @@ it("choosing what a card already has keeps the redo history", async () => {
   expect([canUndo(), canRedo()]).toEqual([false, true]);
 });
 
+it("so does choosing what the page already has", async () => {
+  const { setPalette, setSpacing, undo, canUndo, canRedo, getDoc } =
+    await open();
+  setPalette({ text: "#aabbcc" });
+  undo();
+  setSpacing({ padding: [...getDoc().frame.padding] }, "padding");
+  setPalette({ text: getDoc().palette.text });
+  expect([canUndo(), canRedo()]).toEqual([false, true]);
+});
+
 it("a new component keeps the colors its card shows; its cards follow the page again once detached", async () => {
   const { setPalette, createComponent, unlinkCard, getDoc } = await open();
   setPalette({ text: "#f0e0d0", accent: "#e5243b", secondary: "#a0a4ae" });

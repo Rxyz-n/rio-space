@@ -1,4 +1,4 @@
-import { useRef, useState } from "preact/hooks";
+import { useState } from "preact/hooks";
 
 import { CardPreview } from "@/components/board/card-preview";
 import { Dialog } from "@/components/ui/dialog";
@@ -20,9 +20,6 @@ interface Props {
 /** Field with the look of a card's label; opens a dialog that shows each look on this card. */
 export function LabelLookField({ doc, card }: Props) {
   const [picking, setPicking] = useState(false);
-  // Not drawn until it is needed, then kept, or the cards would be gone while it fades out.
-  const opened = useRef(false);
-  if (picking) opened.current = true;
   const { look } = card.label;
   return (
     <>
@@ -43,24 +40,23 @@ export function LabelLookField({ doc, card }: Props) {
         onClose={() => setPicking(false)}
       >
         <div class="-mx-1 grid grid-cols-2 p-1 sm:grid-cols-3">
-          {opened.current &&
-            (Object.keys(LABEL_LOOKS) as LabelLook[]).map((l) => (
-              <button
-                key={l}
-                type="button"
-                class="min-w-0 cursor-pointer rounded-lg border-0 bg-transparent p-1.5 text-start transition-colors hover:bg-field active:bg-line aria-pressed:bg-field aria-pressed:text-accent motion-reduce:transition-none focus-ring"
-                aria-pressed={l === look}
-                onClick={() => {
-                  setPicking(false);
-                  if (l !== look) setLabel(card.id, { look: l });
-                }}
-              >
-                <Preview doc={doc} card={card} look={l} />
-                <span class="block truncate px-1 pt-1.5 font-semibold">
-                  {LABEL_LOOKS[l]}
-                </span>
-              </button>
-            ))}
+          {(Object.keys(LABEL_LOOKS) as LabelLook[]).map((l) => (
+            <button
+              key={l}
+              type="button"
+              class="min-w-0 cursor-pointer rounded-lg border-0 bg-transparent p-1.5 text-start transition-colors hover:bg-field active:bg-line aria-pressed:bg-field aria-pressed:text-accent motion-reduce:transition-none focus-ring"
+              aria-pressed={l === look}
+              onClick={() => {
+                setPicking(false);
+                if (l !== look) setLabel(card.id, { look: l });
+              }}
+            >
+              <Preview doc={doc} card={card} look={l} />
+              <span class="block truncate px-1 pt-1.5 font-semibold">
+                {LABEL_LOOKS[l]}
+              </span>
+            </button>
+          ))}
         </div>
       </Dialog>
     </>

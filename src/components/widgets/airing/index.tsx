@@ -59,6 +59,14 @@ export function Airing({ card }: Props) {
     now,
   );
   if (!next.length) {
+    if (upcoming(episodes, now).length)
+      return (
+        <Message
+          icon="filter"
+          title="No shows match"
+          text="Choose more countries, formats or fewer fans in Content."
+        />
+      );
     if (failed)
       return (
         <Offline
@@ -69,14 +77,6 @@ export function Airing({ card }: Props) {
         />
       );
     if (loading) return <Message icon="tv" title="Loading the schedule…" />;
-    if (upcoming(episodes, now).length)
-      return (
-        <Message
-          icon="filter"
-          title="No shows match"
-          text="Choose more countries, formats or fewer fans in Content."
-        />
-      );
     return (
       <Message
         icon="tv"
@@ -280,12 +280,9 @@ function Week({ episodes, now }: TimedProps) {
                 episode={e}
                 class="mb-[0.53em] block rounded-sm"
               >
-                <Poster src={e.cover} class="aspect-[2/3] rounded-[4px]" />
+                <Poster src={e.cover} class="aspect-[2/3]" />
                 <span
-                  class={clsx(
-                    e === hot ? HOT_PILL : PLAIN_PILL,
-                    "mt-[0.27em] px-[0.4em] text-[0.67em] leading-[1.6em]",
-                  )}
+                  class={clsx(e === hot ? HOT_PILL : PLAIN_PILL, "mt-[0.27em]")}
                 >
                   {timeText(e.at)}
                 </span>
@@ -304,17 +301,10 @@ function Week({ episodes, now }: TimedProps) {
 /** Where a poster would be, in a day with fewer episodes than the busiest: fainter than a poster, and as tall as one with its time, so that the rows line up. */
 const EmptySlot = () => (
   <span aria-hidden="true" class="mb-[0.53em] block">
-    <span class="grid aspect-[2/3] place-items-center rounded-[4px] bg-current/(--soft) [&>svg]:h-auto [&>svg]:w-[min(40%,32px)] [&>svg]:opacity-50">
+    <span class="grid aspect-[2/3] place-items-center rounded-[6px] bg-current/(--soft) [&>svg]:h-auto [&>svg]:w-[min(40%,32px)] [&>svg]:opacity-50">
       <Icon name="tv" />
     </span>
-    <span
-      class={clsx(
-        PLAIN_PILL,
-        "invisible mt-[0.27em] px-[0.4em] text-[0.67em] leading-[1.6em]",
-      )}
-    >
-      00:00
-    </span>
+    <span class={clsx(PLAIN_PILL, "invisible mt-[0.27em]")}>00:00</span>
   </span>
 );
 

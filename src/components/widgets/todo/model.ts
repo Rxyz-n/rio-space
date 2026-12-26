@@ -55,24 +55,24 @@ function dayOf(
 const DATES: [RegExp, (groups: string[], now: string) => string][] = [
   // 25/12, 25/12/2026
   [
-    /(?:^|\s)@\s?(\d{1,2})[/-](\d{1,2})(?:[/-](\d{4}))?(?=\s|$)/,
+    /(?:^|\s)@\s?(\d{1,2})[/-](\d{1,2})(?:[/-](\d{4}))?(?=\s|$)/g,
     ([d, m, y], now) => dayOf(d, Number(m), y, now),
   ],
   // 25 Dec, 25 December 2026
   [
-    /(?:^|\s)@\s?(\d{1,2}) ?([a-z]+)(?: (\d{4}))?(?=\s|$)/i,
+    /(?:^|\s)@\s?(\d{1,2}) ?([a-z]+)(?: (\d{4}))?(?=\s|$)/gi,
     ([d, m, y], now) =>
       dayOf(d, indexOfName(MONTHS, m.toLowerCase()) + 1, y, now),
   ],
   // Dec 25, December 25 2026
   [
-    /(?:^|\s)@\s?([a-z]+) (\d{1,2})(?: (\d{4}))?(?=\s|$)/i,
+    /(?:^|\s)@\s?([a-z]+) (\d{1,2})(?: (\d{4}))?(?=\s|$)/gi,
     ([m, d, y], now) =>
       dayOf(d, indexOfName(MONTHS, m.toLowerCase()) + 1, y, now),
   ],
   // today, tomorrow, Sunday
   [
-    /(?:^|\s)@\s?([a-z]+)(?=\s|$)/i,
+    /(?:^|\s)@\s?([a-z]+)(?=\s|$)/gi,
     ([text], now) => {
       const word = text.toLowerCase();
       if (Object.hasOwn(NEAR, word)) return addDays(now, NEAR[word]);
@@ -84,26 +84,26 @@ const DATES: [RegExp, (groups: string[], now: string) => string][] = [
   ],
 ];
 
+const cut = (text: string, found: RegExpExecArray) =>
+  text.slice(0, found.index) + text.slice(found.index + found[0].length);
+
+function readDate(title: string, now: string) {
+  for (const [pattern, read] of DATES)
+    for (const found of title.matchAll(pattern)) {
+      const due = read(found.slice(1), now);
+      if (due) return { due, title: cut(title, found) };
+    }
+  return { due: "", title };
+}
+
 /** Reads a task as typed: "!1" to "!3" is its priority ("!" alone is 1), "@" its date. What isn't understood, like "@home", stays in the title. */
 export function parseTask(
   text: string,
   now: string,
 ): Pick<Task, "title" | "priority" | "due"> {
-  let title = text;
-  let priority: Priority = 0;
-  let due = "";
-  const mark = /(?:^|\s)!([1-3]?)(?=\s|$)/.exec(title);
-  if (mark) {
-    priority = Number(mark[1] || 1) as Priority;
-    title = title.replace(mark[0], "");
-  }
-  for (const [pattern, read] of DATES) {
-    const found = pattern.exec(title);
-    due = found ? read(found.slice(1), now) : "";
-    if (!due) continue;
-    title = title.replace(found![0], "");
-    break;
-  }
+  const mark = /(?:^|\s)!([1-3]?)(?=\s|$)/.exec(text);
+  const priority = (mark ? Number(mark[1] || 1) : 0) as Priority;
+  const { due, title } = readDate(mark ? cut(text, mark) : text, now);
   return { title: title.trim().replace(/\s+/g, " "), priority, due };
 }
 

@@ -89,6 +89,19 @@ describe("dayAround", () => {
     }
   });
 
+  it("is cut at midnight on the days the clocks change", () => {
+    const cut = (now: string) => {
+      const at = Date.parse(now);
+      return new Date(at - 12 * HOUR + dayAround(newYork, at)[0].length);
+    };
+    expect(cut("2026-11-01T05:00-05:00")).toEqual(
+      new Date("2026-11-01T00:00-04:00"),
+    );
+    expect(cut("2026-03-08T10:00-04:00")).toEqual(
+      new Date("2026-03-08T00:00-05:00"),
+    );
+  });
+
   it("is one piece when it is noon there", () => {
     const noon = Date.parse("2026-12-25T12:00:00Z");
     expect(dayAround(london, noon)).toHaveLength(1);

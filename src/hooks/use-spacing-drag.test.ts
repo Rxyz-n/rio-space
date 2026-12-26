@@ -88,7 +88,11 @@ it("a drag counts from the number just applied by a field that was being typed i
       return grab;
     },
   });
-  const e = { currentTarget: { setPointerCapture() {} }, clientX: 0 };
+  const e = {
+    button: 0,
+    currentTarget: { setPointerCapture() {} },
+    clientX: 0,
+  };
   onPointerDown(e as unknown as PointerEvent);
   drag.onMove({ clientX: 4 } as PointerEvent);
   expect(left).toEqual([64]);

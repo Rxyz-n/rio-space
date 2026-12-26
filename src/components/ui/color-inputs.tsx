@@ -1,6 +1,7 @@
+import { useScrub } from "@/hooks/use-scrub";
 import { clamp, clsx } from "@/utils";
 import { readHex } from "@/utils/color";
-import { arrowStep, scrub } from "@/utils/nudge";
+import { arrowStep } from "@/utils/nudge";
 import { FieldInput, isAuto } from "./field-input";
 
 interface HexProps {
@@ -84,25 +85,30 @@ interface OpacityProps {
 }
 
 /** The opacity at the end of a color's FieldBox, behind a line. Dragging its % sideways changes it, as the tag of a NumberField. */
-export const OpacityInput = ({ label, value, dim, onChange }: OpacityProps) => (
-  <span
-    class="flex h-full w-12 flex-none items-center border-0 border-l border-solid border-line"
-    title={label}
-  >
-    <WholeInput
-      class={clsx("text-right tabular-nums", dim && "text-dim")}
-      label={label}
-      value={value}
-      max={100}
-      onChange={onChange}
-    />
+export const OpacityInput = ({ label, value, dim, onChange }: OpacityProps) => {
+  const startScrub = useScrub(
+    Math.round(value),
+    (n) => clamp(n, 0, 100),
+    onChange,
+  );
+  return (
     <span
-      class="scrub flex flex-none cursor-ew-resize touch-none items-center self-stretch pr-1.5 pl-1 text-dim select-none"
-      onPointerDown={(e) =>
-        scrub(e, Math.round(value), (n) => clamp(n, 0, 100), onChange)
-      }
+      class="flex h-full w-12 flex-none items-center border-0 border-l border-solid border-line"
+      title={label}
     >
-      %
+      <WholeInput
+        class={clsx("text-right tabular-nums", dim && "text-dim")}
+        label={label}
+        value={value}
+        max={100}
+        onChange={onChange}
+      />
+      <span
+        class="flex flex-none cursor-ew-resize touch-none items-center self-stretch pr-1.5 pl-1 text-dim select-none"
+        onPointerDown={startScrub}
+      >
+        %
+      </span>
     </span>
-  </span>
-);
+  );
+};

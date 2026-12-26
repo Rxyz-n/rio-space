@@ -213,7 +213,7 @@ function Cat({ id, colors, scene }: CatProps) {
     };
   const life = useRef<ReturnType<typeof startPet> | null>(null);
   const { dots, dense, editing, map, mood } = scene;
-  strip ??= trace(Object.values(FRAMES));
+  strip ??= trace(Object.values(FRAMES).map((draw) => draw()));
   useLayoutEffect(() => {
     const pet = startPet(id, el, scene);
     life.current = pet;

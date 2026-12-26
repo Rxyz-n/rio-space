@@ -185,21 +185,12 @@ interface ActionsProps {
 
 /** An icon button that opens a list of actions. */
 const Actions = ({ icon, label, children }: ActionsProps) => (
-  // biome-ignore lint/a11y/noStaticElementInteractions: only keeps a key from going further
-  <div
-    onKeyDown={(e) => {
-      // Esc only closes the list, it doesn't deselect the card.
-      if (e.key === "Escape" && e.currentTarget.querySelector(":popover-open"))
-        e.stopPropagation();
-    }}
+  <Popover
+    label={label}
+    trigger={<Icon name={icon} />}
+    triggerClass="grid size-7 cursor-pointer place-items-center rounded-md border-0 bg-transparent p-0 text-dim transition-colors hover:bg-field hover:text-ink active:bg-line motion-reduce:transition-none focus-ring"
+    class="max-h-[60vh] overflow-y-auto p-1 slim-scrollbar"
   >
-    <Popover
-      label={label}
-      trigger={<Icon name={icon} />}
-      triggerClass="grid size-7 cursor-pointer place-items-center rounded-md border-0 bg-transparent p-0 text-dim transition-colors hover:bg-field hover:text-ink active:bg-line motion-reduce:transition-none focus-ring"
-      class="max-h-[60vh] overflow-y-auto p-1 slim-scrollbar"
-    >
-      {children}
-    </Popover>
-  </div>
+    {children}
+  </Popover>
 );

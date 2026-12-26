@@ -14,8 +14,13 @@ const PICTURE = ["APIC", "PIC"];
 const ENCODINGS = ["windows-1252", "utf-16", "utf-16be", "utf-8"];
 
 /** A text, whose encoding is a number the file gives. */
-const decode = (bytes: Uint8Array, encoding: number) =>
-  new TextDecoder(ENCODINGS[encoding] ?? "windows-1252").decode(bytes);
+function decode(bytes: Uint8Array, encoding: number) {
+  // UTF-16 starts with a mark for the order of its bytes, which the decoder doesn't follow.
+  const big = encoding === 1 && bytes[0] === 0xfe && bytes[1] === 0xff;
+  return new TextDecoder(
+    ENCODINGS[big ? 2 : encoding] ?? "windows-1252",
+  ).decode(bytes);
+}
 
 const number = (bytes: Uint8Array, bits: 7 | 8) =>
   bytes.reduce((n, b) => n * 2 ** bits + b, 0);

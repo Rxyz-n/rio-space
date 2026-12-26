@@ -1,7 +1,12 @@
 import { useEffect, useMemo, useState } from "preact/hooks";
 
 import type { Border, Four } from "@/model/types";
-import { decodeFrame, framePicture, imageUrl } from "@/services/images";
+import {
+  decodeFrame,
+  framePicture,
+  imageUrl,
+  loadImage,
+} from "@/services/images";
 import { useImage } from "./use-image";
 
 /** The picture of a frame, see framePicture. Keeps the last one until a new one can be drawn at once, or the frame would blink while the radius changes. */
@@ -17,10 +22,15 @@ export function useFrame(border: Border, radius: Four | null) {
   useEffect(() => {
     if (ready) return;
     let active = true;
-    decodeFrame(next.url)
+    const load = async () => {
+      // Without its image yet, a frame would draw as a plain border.
+      await loadImage(border.image);
+      const picture = framePicture(border, radius);
       // A broken file: nothing better to wait for.
-      .catch(() => {})
-      .then(() => active && setDrawn(next));
+      await decodeFrame(picture.url).catch(() => {});
+      if (active) setDrawn(picture);
+    };
+    load();
     return () => {
       active = false;
     };

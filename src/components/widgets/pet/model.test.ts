@@ -506,7 +506,8 @@ describe("petMind", () => {
 
 describe("the drawings", () => {
   it("are all of one size, in colors that are set", () => {
-    for (const rows of Object.values(FRAMES)) {
+    for (const draw of Object.values(FRAMES)) {
+      const rows = draw();
       expect(rows).toHaveLength(H + BELOW);
       for (const row of rows) {
         expect(row).toHaveLength(W);

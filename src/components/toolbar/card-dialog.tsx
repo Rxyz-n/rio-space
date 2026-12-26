@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "preact/hooks";
+import { useLayoutEffect, useState } from "preact/hooks";
 
 import { CardPreview } from "@/components/board/card-preview";
 import { Button } from "@/components/ui/button";
@@ -33,9 +33,6 @@ export function CardDialog({ open, doc, onClose, onPick }: Props) {
   useLayoutEffect(() => {
     if (open) setQuery("");
   }, [open]);
-  // Not drawn until it is needed, then kept, or the cards would be gone while it fades out.
-  const opened = useRef(false);
-  if (open) opened.current = true;
   const named = doc.components.filter((c) => nameHas(c.name, query));
   const found = [
     { title: "Your components", list: named.filter((c) => !isBuiltIn(c.id)) },
@@ -46,33 +43,32 @@ export function CardDialog({ open, doc, onClose, onPick }: Props) {
       <SearchField noun="component" value={query} onChange={setQuery} />
       {/* The same height for any number of components, so the dialog doesn't jump while typing. Two rows fit, and a bit of the next one, which shows there is more below. */}
       <div class="-mx-1 mt-2 h-114 max-h-[calc(100vh-200px)] overflow-y-auto p-1 slim-scrollbar">
-        {opened.current &&
-          found.map((g) => (
-            <section key={g.title} class="not-first:mt-3">
-              <h3 class="m-0 mb-1 px-1 text-[11px] font-semibold text-dim">
-                {g.title}
-              </h3>
-              <div class="grid grid-cols-2 sm:grid-cols-3">
-                {g.list.map((c) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    class="min-w-0 cursor-pointer rounded-lg border-0 bg-transparent p-1.5 text-start transition-colors hover:bg-field active:bg-line motion-reduce:transition-none focus-ring"
-                    title={c.name}
-                    onClick={() => {
-                      onClose();
-                      onPick(c);
-                    }}
-                  >
-                    <Preview doc={doc} component={c} />
-                    <span class="block truncate px-1 pt-1.5 font-semibold">
-                      {c.name}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </section>
-          ))}
+        {found.map((g) => (
+          <section key={g.title} class="not-first:mt-3">
+            <h3 class="m-0 mb-1 px-1 text-[11px] font-semibold text-dim">
+              {g.title}
+            </h3>
+            <div class="grid grid-cols-2 sm:grid-cols-3">
+              {g.list.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  class="min-w-0 cursor-pointer rounded-lg border-0 bg-transparent p-1.5 text-start transition-colors hover:bg-field active:bg-line motion-reduce:transition-none focus-ring"
+                  title={c.name}
+                  onClick={() => {
+                    onClose();
+                    onPick(c);
+                  }}
+                >
+                  <Preview doc={doc} component={c} />
+                  <span class="block truncate px-1 pt-1.5 font-semibold">
+                    {c.name}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
+        ))}
         {found.length === 0 && (
           <NoneFound noun="component" onReset={() => setQuery("")} />
         )}

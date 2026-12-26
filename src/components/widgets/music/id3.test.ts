@@ -36,6 +36,11 @@ const file = (version: number, body: number[], flags = 0) =>
 const PNG = [0x89, 0x50, 0x4e, 0x47, 0, 0xff, 7];
 
 describe("readTags", () => {
+  it("reads UTF-16 in either order of bytes", () => {
+    const song = [0xfe, 0xff, ...ascii("Song").flatMap((c) => [0, c])];
+    expect(readTags(file(3, frame("TIT2", [1, ...song])))?.title).toBe("Song");
+  });
+
   it("reads version 2.3, with a description of the picture in UTF-16", () => {
     const tags = readTags(
       file(3, [

@@ -2,7 +2,7 @@ import { useId } from "preact/hooks";
 
 import type { StaminaShape, StoneShape } from "@/model/types";
 import { clamp, clsx } from "@/utils";
-import { STONES } from "./stones";
+import { stoneOf } from "./stones";
 
 const STEPS = ["--faint", "--soft", "--hover", "--press", "--edge"];
 const see = (step: string) =>
@@ -44,7 +44,7 @@ interface StoneProps extends Props {
 /** A cut stone whose facets light up one after another, from the bottom up. */
 function Stone({ shape, level, still, class: size }: StoneProps) {
   const id = useId();
-  const { outline, facets } = STONES[shape];
+  const { outline, facets } = stoneOf(shape);
   const lit = level * facets.length;
   const sparkling = level >= 1 && !still;
   return (

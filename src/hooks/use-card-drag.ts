@@ -12,7 +12,8 @@ import {
   placeOf,
 } from "@/model/group";
 import { changePlace, freeCards, lockOf } from "@/model/lock";
-import type { Card, Doc, Point, Rect } from "@/model/types";
+import type { Card, Point, Rect } from "@/model/types";
+import { getDoc } from "@/store";
 import { dropCards, moveCards, setRect } from "@/store/actions";
 import { clamp } from "@/utils";
 import { useDrag } from "./use-drag";
@@ -41,7 +42,6 @@ interface Drag {
 }
 
 interface Options {
-  doc: Doc;
   W: number;
   H: number;
   scroller: RefObject<HTMLDivElement | null>;
@@ -50,20 +50,14 @@ interface Options {
 }
 
 /** Drags and resizes cards; written to the layout on release, as one undo step. A card of a selected group moves the whole group. Cards go into the Group under the pointer, and out of theirs once the pointer leaves it. In a Group they only snap to it and to one another. */
-export function useCardDrag({
-  doc,
-  W,
-  H,
-  scroller,
-  selected,
-  onSelect,
-}: Options) {
+export function useCardDrag({ W, H, scroller, selected, onSelect }: Options) {
   const start = useDrag();
   const [drag, setDrag] = useState<Drag | null>(null);
-  /** The cards in the same place as this one, the page or a Group. Stuck stickers go with their cards: nothing snaps to them, and they stay out of groups. */
-  const beside = (card: Card) => freeCards(doc.cards, card.group);
 
-  function begin(e: PointerEvent, card: Card, handle: Handle | null) {
+  function begin(e: PointerEvent, id: string, handle: Handle | null) {
+    // Read again: a field being typed in has just been applied.
+    const doc = getDoc();
+    const card = doc.cards.find((c) => c.id === id)!;
     const dragged =
       !handle && selected.length > 1 && selected.includes(card.id)
         ? doc.cards.filter((c) => selected.includes(c.id))
@@ -100,19 +94,17 @@ export function useCardDrag({
         group === card.group ? doc.cards : changePlace(doc.cards, ids, group);
       const moving = cards.filter((c) => ids.includes(c.id));
       const place = placeOf(doc, group, { W, H });
-      const inGroup = !!group;
       const others = freeCards(cards, group).filter((c) => !ids.includes(c.id));
       return {
         group,
         cards,
         moving,
         origin: boundsOf(moving),
-        inGroup,
         around: {
           others,
           frame: place,
           size: place,
-          inGroup,
+          inGroup: !!group,
           contents:
             handle && card.type === "group" ? contentsOf(doc, card) : undefined,
         },
@@ -122,7 +114,6 @@ export function useCardDrag({
     let pointer = { x: e.clientX, y: e.clientY };
     let current: Snapped | null = null;
     let shift: Point = [0, 0];
-    let rects = new Map<string, Rect>();
     let reach = { x: 0, y: 0, w: 0, h: 0 };
     let lastTime = performance.now();
 
@@ -132,7 +123,8 @@ export function useCardDrag({
       if (!current && Math.hypot(dx, dy) < 4) return;
       const under = handle ? card.group : groupUnder(pointer);
       if (under !== at.group) at = enter(under);
-      const { cards, moving, origin, inGroup, around } = at;
+      const { cards, moving, origin, around } = at;
+      let rects: Map<string, Rect>;
       current = handle
         ? snapResize(resizeRect(origin, handle, dx, dy), handle, around)
         : snapMove({ ...origin, x: origin.x + dx, y: origin.y + dy }, around);
@@ -154,7 +146,7 @@ export function useCardDrag({
           moving.map((c) => [c.id, { ...rectOf(c), x: c.x + mx, y: c.y + my }]),
         );
       }
-      if (!inGroup) {
+      if (!at.group) {
         const { x, y, w, h } = boundsOf(ids.map((id) => rects.get(id)!));
         reach = {
           ...reach,
@@ -212,8 +204,8 @@ export function useCardDrag({
     if (e.shiftKey && !handle) {
       if (e.button !== 0) return;
       e.stopPropagation();
-      // Only cards in one place are selected together.
-      const free = beside(card).map((c) => c.id);
+      // Only cards in one place are selected together, without stuck stickers.
+      const free = freeCards(getDoc().cards, card.group).map((c) => c.id);
       onSelect(
         selected.includes(card.id)
           ? selected.filter((id) => id !== card.id)
@@ -221,7 +213,7 @@ export function useCardDrag({
       );
       return;
     }
-    start(e, () => begin(e, card, handle));
+    start(e, () => begin(e, card.id, handle));
   }
 
   return { drag, startDrag };

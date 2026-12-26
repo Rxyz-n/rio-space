@@ -1,6 +1,7 @@
 import { useState } from "preact/hooks";
 
 import { Icon } from "@/components/ui/icon";
+import { NamedRow } from "@/components/ui/named-row";
 import { Section } from "@/components/ui/section";
 import { Separator } from "@/components/ui/separator";
 import { useSticker } from "@/hooks/use-sticker";
@@ -90,13 +91,9 @@ export function StickerColors({ id, data }: Props) {
               />
             );
             return name ? (
-              <div
-                key={from}
-                class="flex h-7 items-center justify-between gap-2"
-              >
-                <span class="truncate text-dim">{name}</span>
-                <div class="flex w-36 flex-none">{field}</div>
-              </div>
+              <NamedRow key={from} name={name}>
+                {field}
+              </NamedRow>
             ) : (
               field
             );

@@ -70,7 +70,7 @@ export async function loadForecast(city: string): Promise<Forecast | null> {
     return forecast;
   } catch (error) {
     // Offline: the saved hours still tell the weather for now.
-    if (saved) return saved;
+    if (saved?.hours.some((h) => Date.now() < h.time + HOUR)) return saved;
     throw error;
   }
 }

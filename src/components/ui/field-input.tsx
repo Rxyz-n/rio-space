@@ -1,6 +1,8 @@
 import type { TargetedKeyboardEvent } from "preact";
+import { useRef } from "preact/hooks";
 
 import { clsx } from "@/utils";
+import { isShortcut, SHORTCUTS } from "@/utils/shortcuts";
 
 /** Whether what was typed asks for Auto: nothing, or the word. */
 export const isAuto = (text: string) => /^\s*(auto)?\s*$/i.test(text);
@@ -23,7 +25,7 @@ interface Props {
   onKeyDown?: (e: TargetedKeyboardEvent<HTMLInputElement>) => void;
 }
 
-/** The text input inside a FieldBox. Applied on blur or Enter, not while typing; Esc discards the draft. */
+/** The text input inside a FieldBox. Applied on blur or Enter, not while typing; Esc discards the draft. Undo and redo then only change what was typed. */
 export function FieldInput({
   label,
   value,
@@ -34,6 +36,8 @@ export function FieldInput({
   onCommit,
   onKeyDown,
 }: Props) {
+  /** Typed in since it got the focus, or since a key like Up saved a number. */
+  const typed = useRef(false);
   return (
     <input
       class={clsx(INPUT, extra)}
@@ -42,9 +46,25 @@ export function FieldInput({
       value={value}
       placeholder={placeholder}
       spellcheck={false}
-      onFocus={(e) => e.currentTarget.select()}
+      onFocus={(e) => {
+        typed.current = false;
+        e.currentTarget.select();
+      }}
+      onInput={() => {
+        typed.current = true;
+      }}
       onKeyDown={(e) => {
-        if (e.key !== "Enter" && e.key !== "Escape") return onKeyDown?.(e);
+        const undoing = isShortcut(e, SHORTCUTS.undo);
+        if (typed.current && (undoing || isShortcut(e, SHORTCUTS.redo))) {
+          // The browser does it, not the page. With nothing left to undo here, it would go on in another field.
+          if (undoing && e.currentTarget.value === value) e.preventDefault();
+          return e.stopPropagation();
+        }
+        if (e.key !== "Enter" && e.key !== "Escape") {
+          onKeyDown?.(e);
+          if (e.defaultPrevented) typed.current = false;
+          return;
+        }
         e.stopPropagation();
         if (e.key === "Escape") e.currentTarget.value = value;
         e.currentTarget.blur();

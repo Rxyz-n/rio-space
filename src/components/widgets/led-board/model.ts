@@ -30,7 +30,7 @@ export interface Show {
 }
 
 /** How many rows the words take. */
-export const textRows = (show: Show) =>
+const textRows = (show: Show) =>
   (show.effect === "scroll" ? show.round : show.phrases.flat())[0]?.length ?? 0;
 
 /** The rows with a dot lit, from `top` to `bottom`; none when bottom is below top. */

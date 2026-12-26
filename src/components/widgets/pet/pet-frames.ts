@@ -419,20 +419,23 @@ const perch = (
     [head, 11 + sway, 5],
   );
 
-function frame(...parts: Part[]): Rows {
-  const grid = Array.from({ length: H + BELOW }, () =>
-    Array<string>(W).fill("."),
-  );
-  for (const [part, x, up] of parts) {
-    // `up`: rows between the part's last row and the ground.
-    const top = H - part.length - up;
-    part.forEach((row, j) => {
-      [...row].forEach((c, i) => {
-        if (c !== "." && grid[top + j]?.[x + i]) grid[top + j][x + i] = c;
+/** Drawn when asked for: most pages have no cat. */
+function frame(...parts: Part[]) {
+  return (): Rows => {
+    const grid = Array.from({ length: H + BELOW }, () =>
+      Array<string>(W).fill("."),
+    );
+    for (const [part, x, up] of parts) {
+      // `up`: rows between the part's last row and the ground.
+      const top = H - part.length - up;
+      part.forEach((row, j) => {
+        [...row].forEach((c, i) => {
+          if (c !== "." && grid[top + j]?.[x + i]) grid[top + j][x + i] = c;
+        });
       });
-    });
-  }
-  return grid.map((r) => r.join(""));
+    }
+    return grid.map((r) => r.join(""));
+  };
 }
 
 const walking = (legs: Part[], bob: number, tail: Rows) =>

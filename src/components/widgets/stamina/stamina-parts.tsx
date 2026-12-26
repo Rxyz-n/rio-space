@@ -43,6 +43,8 @@ export function Amount({ card, game, now }: AmountProps) {
   const field = useRef<HTMLSpanElement>(null);
   /** It just got the focus: this press selects it all, the next ones place the caret. */
   const entered = useRef(false);
+  /** The number when it got the focus. */
+  const before = useRef("");
   const text = `${amountAt(game, now)}`;
 
   // Written by hand: what is being typed must stay when a point is added.
@@ -73,8 +75,9 @@ export function Amount({ card, game, now }: AmountProps) {
       aria-label={`${staminaName(game)} now`}
       title="Type the number in the game, or -40 for what you spent"
       spellcheck={false}
-      onFocus={() => {
+      onFocus={(e) => {
         entered.current = true;
+        before.current = e.currentTarget.textContent;
         selectAll();
       }}
       onClick={() => {
@@ -90,7 +93,7 @@ export function Amount({ card, game, now }: AmountProps) {
       onKeyDown={(e) => {
         if (e.isComposing || (e.key !== "Enter" && e.key !== "Escape")) return;
         e.preventDefault();
-        if (e.key === "Escape") e.currentTarget.textContent = text;
+        if (e.key === "Escape") e.currentTarget.textContent = before.current;
         e.currentTarget.blur();
       }}
       onBlur={(e) => {
@@ -98,7 +101,7 @@ export function Amount({ card, game, now }: AmountProps) {
         getSelection()!.removeAllRanges();
         // Shows the new number once it is saved.
         e.currentTarget.textContent = text;
-        if (typed !== text) save(typed);
+        if (typed !== before.current) save(typed);
       }}
     />
   );

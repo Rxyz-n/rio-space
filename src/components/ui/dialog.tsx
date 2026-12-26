@@ -28,6 +28,9 @@ export function Dialog({
   // Keeps its title while fading out, even if what was picked changes it.
   const shownTitle = useRef(title);
   if (open) shownTitle.current = title;
+  // Its content isn't drawn until it is needed, then kept, or it would be gone while it fades out.
+  const opened = useRef(false);
+  if (open) opened.current = true;
   useLayoutEffect(() => {
     if (open) dialog.current!.showModal();
     else dialog.current!.close();
@@ -56,7 +59,7 @@ export function Dialog({
       <h2 id={id} class="m-0 mb-3 pr-8 text-[15px]/[1.4] font-semibold">
         {shownTitle.current}
       </h2>
-      {children}
+      {opened.current && children}
       {/* Last, so the dialog opens with focus on its content. */}
       <div class="absolute top-3 right-3">
         <IconButton icon="close" label="Close" onClick={onClose} />

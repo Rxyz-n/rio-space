@@ -1,7 +1,8 @@
 import type { ComponentChildren } from "preact";
 
+import { useScrub } from "@/hooks/use-scrub";
 import { clamp } from "@/utils";
-import { arrowStep, scrub } from "@/utils/nudge";
+import { arrowStep } from "@/utils/nudge";
 import { FieldBox } from "./field-box";
 import { FieldInput, isAuto } from "./field-input";
 
@@ -38,11 +39,12 @@ export function NumberField({
   const saved = auto ? "Auto" : String(rounded(value));
   const toRange = (n: number) => clamp(rounded(n), min, max);
   const parse = (text: string) => parseFloat(text.replace(",", "."));
+  const startScrub = useScrub(value, toRange, onChange);
   return (
     <FieldBox label={label}>
       <span
-        class="scrub flex flex-none items-center cursor-ew-resize touch-none self-stretch px-2 leading-[26px] text-dim select-none"
-        onPointerDown={(e) => scrub(e, value, toRange, onChange)}
+        class="flex flex-none items-center cursor-ew-resize touch-none self-stretch px-2 leading-[26px] text-dim select-none"
+        onPointerDown={startScrub}
       >
         {tag}
       </span>

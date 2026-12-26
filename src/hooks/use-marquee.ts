@@ -3,6 +3,7 @@ import { useState } from "preact/hooks";
 import { overlaps } from "@/layout/place";
 import { freeCards } from "@/model/lock";
 import type { Card, Rect } from "@/model/types";
+import { getDoc } from "@/store";
 import { useDrag } from "./use-drag";
 
 interface Options {
@@ -43,7 +44,7 @@ export function useMarquee({ cards, selected, onSelect }: Options) {
         };
         setMarquee(box);
         // Stickers locked to a card stay out of groups.
-        const hit = freeCards(cards)
+        const hit = freeCards(getDoc().cards)
           .filter((c) => overlaps(c, box))
           .map((c) => c.id);
         onSelect([...new Set([...before, ...hit])]);

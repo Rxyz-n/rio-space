@@ -94,7 +94,16 @@ async function keep(id: string, blob: Blob) {
   urls.set(id, URL.createObjectURL(await toShow(blob)));
 }
 
-export async function loadImage(id: string) {
+/** Images being loaded: several cards may ask for one at once. */
+const loads = new Map<string, Promise<void>>();
+
+export function loadImage(id: string): Promise<void> {
+  const load = loads.get(id) ?? read(id).finally(() => loads.delete(id));
+  loads.set(id, load);
+  return load;
+}
+
+async function read(id: string) {
   if (urls.has(id)) return;
   try {
     const ofApp = (FRAMES.get(id) ?? RIO.get(id))?.url;

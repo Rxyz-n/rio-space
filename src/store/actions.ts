@@ -57,7 +57,7 @@ import type {
   Style,
 } from "@/model/types";
 import { resetRun } from "@/services/focus";
-import { clamp, isEqual, newId } from "@/utils";
+import { clamp, newId } from "@/utils";
 import { insideBorder } from "@/utils/style";
 import { commit, getDoc, windowSize, write } from "./index";
 
@@ -232,7 +232,6 @@ export const fitGroup = (id: string) =>
       };
       const dx = group.style.padding[3] - box.x;
       const dy = group.style.padding[0] - box.y;
-      if (!dx && !dy && sameRect(group, to)) return d;
       return {
         ...d,
         cards: d.cards.map((c) =>
@@ -288,21 +287,16 @@ export const moveCards = (
   to: (box: Rect) => Partial<Rect>,
   key = "",
 ) =>
-  commit((d) => {
-    const chosen = d.cards.filter((c) => ids.includes(c.id));
-    // Undo took them away while their place was being typed.
-    if (!chosen.length) return d;
-    const box = boundsOf(chosen);
-    const { x = box.x, y = box.y } = to(box);
-    const [dx, dy] = [x - box.x, y - box.y];
-    if (!dx && !dy) return d;
-    return {
-      ...d,
-      cards: d.cards.map((c) =>
-        ids.includes(c.id) ? { ...c, x: c.x + dx, y: c.y + dy } : c,
-      ),
-    };
-  }, key && `${ids.join()}.${key}`);
+  placeCards(
+    ids,
+    (cards) => {
+      const box = boundsOf(cards);
+      const { x = box.x, y = box.y } = to(box);
+      const [dx, dy] = [x - box.x, y - box.y];
+      return cards.map((c) => ({ ...c, x: c.x + dx, y: c.y + dy }));
+    },
+    key && `${ids.join()}.${key}`,
+  );
 
 /** The page in the window as it is now, or a Group. */
 const placeIn = (d: Doc, group: string | null) =>
@@ -321,8 +315,6 @@ const placeCards = (
     const area = placeIn(d, chosen[0].group);
     const places = place(chosen.map(rectOf), area);
     const moved = new Map(chosen.map((c, i) => [c, places[i]]));
-    // Already in place: nothing to undo.
-    if (chosen.every((c) => sameRect(c, moved.get(c)!))) return d;
     return {
       ...d,
       cards: d.cards.map((c) => {
@@ -369,11 +361,10 @@ export const distributeCards = (ids: string[], axis: "x" | "y") =>
   );
 
 const editCard = (id: string, edit: (c: Card) => Card, key = "") =>
-  commit((d) => {
-    const cards = d.cards.map((c) => (c.id === id ? edit(c) : c));
-    // Choosing what it already has is nothing to undo.
-    return isEqual(cards, d.cards) ? d : { ...d, cards };
-  }, key && `${id}.${key}`);
+  commit(
+    (d) => ({ ...d, cards: d.cards.map((c) => (c.id === id ? edit(c) : c)) }),
+    key && `${id}.${key}`,
+  );
 
 export const setStyle = (id: string, patch: Partial<Style>, key?: string) =>
   editCard(id, (c) => ({ ...c, style: { ...c.style, ...patch } }), key);
@@ -476,6 +467,19 @@ export const setData = <T extends CardType>(
 ) =>
   editCard(id, (c) => ({ ...c, data: { ...c.data, ...patch } }) as Card, key);
 
+/** Works out a change from the data a widget has now. Nothing changes in a card that holds another one. */
+const withData = <T extends CardType>(
+  c: Card,
+  type: T,
+  change: (data: CardData[T]) => Partial<CardData[T]>,
+): Card =>
+  c.type === type
+    ? ({
+        ...c,
+        data: { ...c.data, ...change(c.data as CardData[T]) },
+      } as Card)
+    : c;
+
 /** Changes a widget's data during normal use, as ticking a task: not added to the undo history. */
 export const writeData = <T extends CardType>(
   type: T,
@@ -484,14 +488,7 @@ export const writeData = <T extends CardType>(
 ) =>
   write((d) => ({
     ...d,
-    cards: d.cards.map((c) =>
-      c.id === id && c.type === type
-        ? ({
-            ...c,
-            data: { ...c.data, ...change(c.data as CardData[T]) },
-          } as Card)
-        : c,
-    ),
+    cards: d.cards.map((c) => (c.id === id ? withData(c, type, change) : c)),
   }));
 
 /** Changes a focus timer's settings, which starts it over, even while it runs. */
@@ -507,47 +504,29 @@ export function setFocus(
 /** Changes one site of a shortcut. */
 export const setSite = (id: string, site: string, patch: Partial<Site>) =>
   editCard(id, (c) =>
-    c.type === "shortcut"
-      ? {
-          ...c,
-          data: {
-            ...c.data,
-            sites: c.data.sites.map((s) =>
-              s.id === site ? { ...s, ...patch } : s,
-            ),
-          },
-        }
-      : c,
+    withData(c, "shortcut", ({ sites }) => ({
+      sites: sites.map((s) => (s.id === site ? { ...s, ...patch } : s)),
+    })),
   );
 
 /** Adds pictures to a card, after those it has by now: storing them takes a while. */
-export const addPictures = (id: string, images: string[]) =>
+export const addPictures = (id: string, added: string[]) =>
   editCard(id, (c) =>
-    c.type === "pictures"
-      ? {
-          ...c,
-          data: {
-            ...c.data,
-            images: [...c.data.images, ...images.map(newPicture)],
-          },
-        }
-      : c,
+    withData(c, "pictures", ({ images }) => ({
+      images: [...images, ...added.map(newPicture)],
+    })),
   );
 
 /** Adds a city to a world clock, after those it has by now: finding it takes a while. */
 export const addCity = (id: string, city: City) =>
   editCard(id, (c) =>
-    c.type === "world-clock"
-      ? { ...c, data: { ...c.data, cities: [...c.data.cities, city] } }
-      : c,
+    withData(c, "world-clock", ({ cities }) => ({ cities: [...cities, city] })),
   );
 
 /** Adds songs to a card, after those it has by now: storing them takes a while. */
-export const addSongs = (id: string, songs: Song[]) =>
+export const addSongs = (id: string, added: Song[]) =>
   editCard(id, (c) =>
-    c.type === "music"
-      ? { ...c, data: { ...c.data, songs: [...c.data.songs, ...songs] } }
-      : c,
+    withData(c, "music", ({ songs }) => ({ songs: [...songs, ...added] })),
   );
 
 /** The card's box in the shape of a sticker, width divided by height: as large and with the same center, so the selection goes around the sticker. It goes no further past the frame's padding than the card already did. */
@@ -607,7 +586,7 @@ export function setWidget(id: string, type: CardType) {
   commit((d) => {
     const cards = d.cards.map((c) => (c.id === id ? filled(c) : c));
     const out = cards.filter((c) => c.id === id && c.group && !canGroup(c));
-    return isEqual(cards, d.cards) ? d : { ...d, cards: takeOut(cards, out) };
+    return { ...d, cards: takeOut(cards, out) };
   });
   // The card may have had a timer before.
   if (type === "focus") resetRun(id);

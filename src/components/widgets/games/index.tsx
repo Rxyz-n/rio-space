@@ -119,7 +119,7 @@ const List = ({ games }: LookProps) => (
         <GameLink
           game={game}
           class={clsx(
-            "relative flex min-h-[3.6em] items-center gap-[var(--gx,0.53em)] overflow-hidden rounded-[8px] px-[0.67em] py-[0.4em] [@container(width<12em)]:flex-col [@container(width<12em)]:items-start [@container(width<12em)]:justify-center [@container(width<12em)]:gap-[0.2em]",
+            "relative flex min-h-[3.6em] items-center gap-[var(--gx,0.53em)] overflow-hidden px-[0.67em] py-[0.4em] [@container(width<12em)]:flex-col [@container(width<12em)]:items-start [@container(width<12em)]:justify-center [@container(width<12em)]:gap-[0.2em]",
             ON_PICTURE,
           )}
         >

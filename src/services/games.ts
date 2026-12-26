@@ -1,9 +1,10 @@
 import type { Game } from "@/components/widgets/games/model";
 import { parseGames } from "@/components/widgets/games/model";
+import { HOUR } from "@/utils/date";
 import { loadUi, saveUi } from "./platform";
 
 /** How long a list is used before downloading a new one, in ms. */
-const FRESH = 6 * 3_600_000;
+const FRESH = 6 * HOUR;
 
 /** `at`: when the list was downloaded, in ms. Shared by every card and tab. */
 const loadSaved = () =>

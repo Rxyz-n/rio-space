@@ -126,7 +126,7 @@ export function CpuRam({ card }: Props) {
     );
     // Distance between the lights. Closer than this, they would run together.
     const pitch = clamp(Math.min(w / 30, h / 16), 4.6, 12);
-    /** Too narrow for anything between a name and its number. */
+    /** Wide enough for a drawing between a name and its number. */
     const bars = w >= 110;
     const cpuDrawing = (
       // Tiles and lights color their busy parts on their own.

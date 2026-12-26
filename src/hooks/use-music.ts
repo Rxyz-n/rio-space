@@ -13,7 +13,7 @@ import {
   setSongs,
 } from "@/services/music";
 import { RESTART } from "@/services/player";
-import { getPage, getPages } from "@/store";
+import { getDoc, getPage, getPages } from "@/store";
 
 /** A card's music: its current song and where it is. There must be at least one song for the functions. */
 export function useMusic({ id, data }: CardOf<"music">) {
@@ -33,7 +33,10 @@ export function useMusic({ id, data }: CardOf<"music">) {
     if (playing) start(next, 0);
     else seek(id, next, 0);
   };
-  useEffect(() => onMusicChange(id, resume, () => redraw((n) => n + 1)));
+  useEffect(
+    () => onMusicChange(id, resume, () => redraw((n) => n + 1)),
+    [id, resume],
+  );
   useEffect(() => setSongs(id, songs), [songs]);
   /** The last song found here: one never seen was just added in another tab. */
   const seen = useRef("");
@@ -69,11 +72,15 @@ export function useMusicEnd({ id, data }: CardOf<"music">) {
   stays.current = background;
   useEffect(() => {
     const page = getPage();
-    // Only the card itself is gone when its page still shows; or its whole page was deleted.
-    const deleted = () =>
-      getPage() === page || !getPages().some((p) => p.id === page);
     return () => {
-      if (isPlaying(id) && (!stays.current || deleted())) pause();
+      const here = getPage() === page;
+      // Only drawn elsewhere: it went into a Group or out of it.
+      if (here && getDoc().cards.some((c) => c.id === id && c.type === "music"))
+        return;
+      // Only the card itself is gone when its page still shows; or its whole page was deleted.
+      const deleted = here || !getPages().some((p) => p.id === page);
+      if (isPlaying(id) && (deleted || (!stays.current && isStartedHere())))
+        pause();
     };
   }, [id]);
   useEffect(() => {

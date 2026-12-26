@@ -261,7 +261,7 @@ export function CardPanel({ doc, card, locking, onLock, onMark }: Props) {
               <TextSection
                 text={text}
                 shown={shown}
-                showsColor={showsTextColor(card)}
+                showsColor={hasLabel || showsTextColor(card)}
                 onReset={reset(...TEXT_PARTS)}
                 onChange={(patch, key) =>
                   setText(card.id, patch, key && `text.${key}`)

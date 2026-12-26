@@ -15,7 +15,7 @@ import type {
 import { svgUrl } from "@/utils";
 import { secondaryOf, splitAlpha, toRgb, withAlpha } from "@/utils/color";
 
-export const FLEX = {
+const FLEX = {
   start: "flex-start",
   center: "center",
   end: "flex-end",
