@@ -78,6 +78,8 @@ export function ComponentSection({ doc, card, component, own }: Props) {
       />
     );
 
+  // The two directions of the gap are one thing to change.
+  const changes = own.filter((p) => p !== "gapY" || !own.includes("gapX"));
   const count = cards.filter((c) => c.component === component.id).length;
   return (
     <Section title="Component">
@@ -151,7 +153,7 @@ export function ComponentSection({ doc, card, component, own }: Props) {
       </div>
       <p class="m-0 text-dim">
         {own.length > 0
-          ? `${own.length} ${own.length === 1 ? "change" : "changes"} on this card`
+          ? `${changes.length} ${changes.length === 1 ? "change" : "changes"} on this card`
           : `Used by ${count} ${count === 1 ? "card" : "cards"}`}
       </p>
       {own.length > 0 && (
