@@ -21,6 +21,7 @@ import {
   canGroup,
   groupRoom,
   insideGroup,
+  onPage,
   pageCards,
   placeOf,
   takeOut,
@@ -30,9 +31,12 @@ import {
   freeCards,
   lockOf,
   lockTo,
+  renewIds,
+  settle,
   stuckTo,
   withLock,
 } from "@/model/lock";
+import { freeName } from "@/model/pages";
 import { withPalette } from "@/model/palette";
 import { RIO } from "@/model/rio";
 import { stickerById } from "@/model/stickers";
@@ -113,30 +117,121 @@ function goingWith(cards: Card[], ids: string[]): Card[] {
   );
 }
 
+/** How far a copy is from the card under it, px. */
+const COPY_STEP = 24;
+
+/** Moves copies together. Those in a Group or stuck to a card that is copied too go along by themselves. */
+function shiftCopies(copies: Card[], dx: number, dy: number): Card[] {
+  const ids = new Set(copies.map((c) => c.id));
+  return copies.map((c) => {
+    const lock = lockOf(c);
+    if ([c.group, lock?.card].some((id) => id && ids.has(id))) return c;
+    const moved = { ...c, x: c.x + dx, y: c.y + dy };
+    return lock
+      ? withLock(moved, { ...lock, dx: lock.dx + dx, dy: lock.dy + dy })
+      : moved;
+  });
+}
+
 /** Copies the cards a little lower and to the right, with the stickers stuck to them and the cards in them. A stuck sticker copied alone is stuck to the same card. A pet is not copied: a page has one at most. Returns the ids of the copies of `cards`, or of the cards themselves when there are none. */
 export function duplicate(cards: Card[]): string[] {
   const chosen = cards.filter((c) => c.type !== "pet").map((c) => c.id);
   if (!chosen.length) return cards.map((c) => c.id);
   // In layer order, so stickers under their card stay under its copy.
-  const copied = goingWith(getDoc().cards, chosen);
-  const ids = new Map(copied.map((c) => [c.id, newId()]));
-  const copies = copied.map((c) => {
-    // Its place counts from the Group, which is copied too.
-    const inside = c.group && ids.get(c.group);
-    if (inside) return { ...c, id: ids.get(c.id)!, group: inside };
-    const copy = { ...c, id: ids.get(c.id)!, x: c.x + 24, y: c.y + 24 };
-    const lock = lockOf(c);
-    if (!lock) return copy;
-    const card = ids.get(lock.card);
-    return withLock(
-      copy,
-      card
-        ? { ...lock, card }
-        : { ...lock, dx: lock.dx + 24, dy: lock.dy + 24 },
-    );
-  });
-  commit((d) => ({ ...d, cards: [...d.cards, ...copies] }));
+  const { ids, copies } = renewIds(goingWith(getDoc().cards, chosen));
+  const added = shiftCopies(copies, COPY_STEP, COPY_STEP);
+  commit((d) => ({ ...d, cards: [...d.cards, ...added] }));
   return chosen.map((id) => ids.get(id)!);
+}
+
+/** What was copied last, in this tab, for any of its pages. `chosen`: the ids of the cards selected then, placed on the page; `cards` also has what goes with them. `components`: those of the page they were on. Not kept for later tabs: the images of cards that were cut could be cleaned up by then. */
+let copied: { chosen: string[]; cards: Card[]; components: Component[] } = {
+  chosen: [],
+  cards: [],
+  components: [],
+};
+
+/** Keeps the cards as they are now for `paste`, with the stickers stuck to them and the cards in them. */
+export function copy(chosen: string[]) {
+  const { cards, components } = getDoc();
+  // Where they are on screen: they may be pasted out of their Group.
+  const out = cards.filter((c) => c.group && chosen.includes(c.id));
+  copied = {
+    chosen,
+    cards: goingWith(takeOut(cards, out), chosen),
+    components,
+  };
+}
+
+/** How far a box has to move to be inside the padding of a Group; its top left corner when it is too large. */
+function wayInto(box: Rect, { x, y, W, H, padding }: Place): Point {
+  const [top, right, bottom, left] = padding;
+  const move = (at: number, size: number, start: number, end: number) =>
+    Math.max(Math.min(at, end - size), start) - at;
+  return [
+    move(box.x, box.w, x + left, x + W - right),
+    move(box.y, box.h, y + top, y + H - bottom),
+  ];
+}
+
+/** Adds the copied cards where they were, or a little lower and to the right of a card that is still there. `group`: id of the Group they go into, but for what can't be in one. The components they follow come along; one the page already has gives them its look. A pet is left out when the page has one. Returns the ids of the cards that were selected when copying, none when nothing is added. */
+export function paste(group: string | null): string[] {
+  const doc = getDoc();
+  const hasPet = doc.cards.some((c) => c.type === "pet");
+  const chosen = copied.cards
+    .filter((c) => copied.chosen.includes(c.id))
+    .filter((c) => !(hasPet && c.type === "pet"))
+    .map((c) => c.id);
+  if (!chosen.length) return [];
+  const { ids, copies } = renewIds(goingWith(copied.cards, chosen));
+  const pasted = chosen.map((id) => ids.get(id)!);
+
+  const components = copied.components
+    .filter((c) => copies.some((o) => o.component === c.id))
+    .filter((c) => !doc.components.some((o) => o.id === c.id))
+    .map((c) => ({ ...c, name: freeName(c.name, doc.components) }));
+  const styled = copies.map((c) => {
+    const [was, now] = [copied, doc].map((d) =>
+      d.components.find((o) => o.id === c.component),
+    );
+    if (!was || !now) return c;
+    const own = ownParts(c.style, was.style);
+    return { ...c, style: takeParts(now.style, c.style, own) };
+  });
+
+  // A sticker copied alone goes to where its card is now, or comes unstuck on another page.
+  const placed = settle([...doc.cards, ...styled]).slice(doc.cards.length);
+  const entering = placed.filter(
+    (c) => group && pasted.includes(c.id) && canGroup(c),
+  );
+  let [dx, dy] = entering.length
+    ? wayInto(boundsOf(entering), placeIn(doc, group))
+    : [0, 0];
+  const first = placed.find((c) => c.id === pasted[0])!;
+  const isTaken = () =>
+    doc.cards.some((c) =>
+      sameRect(
+        onPage(
+          c,
+          doc.cards.find((o) => o.id === c.group),
+        ),
+        { ...first, x: first.x + dx, y: first.y + dy },
+      ),
+    );
+  while (isTaken()) {
+    dx += COPY_STEP;
+    dy += COPY_STEP;
+  }
+  commit((d) => ({
+    ...d,
+    components: [...d.components, ...components],
+    cards: changePlace(
+      [...d.cards, ...shiftCopies(placed, dx, dy)],
+      entering.map((c) => c.id),
+      group,
+    ),
+  }));
+  return pasted;
 }
 
 /** Deletes cards, the stickers stuck to them and the cards in them. */

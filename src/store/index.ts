@@ -7,7 +7,7 @@ import {
   toSaved,
 } from "@/model/doc";
 import { followGroups } from "@/model/group";
-import { lockOf, settle, withLock } from "@/model/lock";
+import { renewIds, settle } from "@/model/lock";
 import { cleanName, FIRST_PAGE, parsePages } from "@/model/pages";
 import { blankPage } from "@/model/templates";
 import type { Doc, Page } from "@/model/types";
@@ -314,17 +314,8 @@ async function changePages(change: (list: Page[]) => Page[]) {
 /** Adds a page with this layout and opens it. */
 export async function createPage(name: string, layout: Doc) {
   const id = newId();
-  // New card ids, so a copy of a page shares none with the original. Stickers stay stuck to the same cards, and cards stay in the same Groups.
-  const ids = new Map(layout.cards.map((c) => [c.id, newId()]));
-  const cards = layout.cards.map((c) => {
-    const lock = lockOf(c);
-    const copy = {
-      ...c,
-      id: ids.get(c.id)!,
-      group: c.group && ids.get(c.group)!,
-    };
-    return lock ? withLock(copy, { ...lock, card: ids.get(lock.card)! }) : copy;
-  });
+  // New card ids, so a copy of a page shares none with the original.
+  const cards = renewIds(layout.cards).copies;
   await platform.save(keyOf(id), { ...toSaved({ ...layout, cards }), rev });
   const added = { id, name: cleanName(name) || "Page" };
   showPages(await changePages((list) => [...list, added]));

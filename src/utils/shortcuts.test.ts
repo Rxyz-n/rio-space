@@ -29,6 +29,9 @@ describe("shortcuts", () => {
     expect(pressed("e", { ctrlKey })).toEqual(["edit"]);
     expect(pressed("b", { ctrlKey })).toEqual(["togglePanel"]);
     expect(pressed("d", { ctrlKey })).toEqual(["duplicate"]);
+    expect(pressed("c", { ctrlKey })).toEqual(["copy"]);
+    expect(pressed("x", { ctrlKey })).toEqual(["cut"]);
+    expect(pressed("v", { ctrlKey })).toEqual(["paste"]);
     expect(pressed("Delete")).toEqual(["delete"]);
     expect(pressed("Backspace")).toEqual(["delete"]);
     expect(pressed("Escape")).toEqual(["back", "cancelDrag"]);

@@ -788,3 +788,94 @@ it("fitting a Group at the corner of the page keeps it there, and moves its card
     { x: 152, y: 10, w: 100, h: 80 },
   ]);
 });
+
+it("pasted cards go a step further each time, and back in place once cut", async () => {
+  const { copy, paste, remove, undo, getDoc } = await open();
+  expect(paste(null)).toEqual([]);
+  copy([card.id]);
+  paste(null);
+  paste(null);
+  expect(getDoc().cards.map(({ x, y }) => [x, y])).toEqual([
+    [0, 0],
+    [24, 24],
+    [48, 48],
+  ]);
+  undo();
+  expect(getDoc().cards).toHaveLength(2);
+  remove(getDoc().cards.map((c) => c.id));
+  const [id] = paste(null);
+  expect(getDoc().cards).toEqual([{ ...card, id }]);
+});
+
+it("on another page, cards are pasted where they were, with their component", async () => {
+  const s = await openGroup();
+  s.createComponent(s.at(card.id));
+  s.setStyle(card.id, { opacity: 50 });
+  s.groupCards([card.id, s.second.id]);
+  const before = s.onPage(card.id);
+  const [own] = s.getDoc().components.slice(-1);
+  s.copy([card.id]);
+  const blank = blankPage();
+  const other = { ...own, id: "other" };
+  s.commit(() => ({ ...blank, components: [...blank.components, other] }));
+  const [id] = s.paste(null);
+  expect(s.at(id)).toMatchObject({ group: null, component: own.id });
+  expect(s.onPage(id)).toEqual(before);
+  expect(s.getDoc().components.at(-1)).toEqual({
+    ...own,
+    name: `${own.name} 2`,
+  });
+  // The sticker came along, stuck to the copy.
+  const sticker = s.getDoc().cards.find((c) => c.type === "sticker")!;
+  expect(sticker).toMatchObject({ data: { lock: { card: id } } });
+
+  // A page that has the component: its look, but for what the card has on its own.
+  const style = { ...own.style, radius: [9, 9, 9, 9] as Four };
+  s.commit(() => ({ ...blank, components: [{ ...own, style }] }));
+  const [again] = s.paste(null);
+  expect(s.getDoc().components).toHaveLength(1);
+  expect(s.at(again).style).toEqual({ ...style, opacity: 50 });
+});
+
+it("cards pasted into a Group are in sight there, and stickers stay on the page", async () => {
+  const s = await openGroup();
+  const id = s.groupCards([card.id, s.second.id]);
+  s.copy([s.between.id, s.top.id]);
+  const pasted = s.paste(id);
+  expect(pasted.map((c) => s.at(c).group)).toEqual([id, id]);
+  const area = insideGroup(s.at(id));
+  const [x, y] = s.onPage(pasted[0]);
+  expect(x + 200).toBeLessThanOrEqual(area.x + area.w);
+  expect(y).toBeGreaterThanOrEqual(area.y);
+  s.unlockSticker(s.sticker.id);
+  s.copy([s.sticker.id]);
+  expect(s.at(s.paste(id)[0])).toMatchObject({ group: null, x: 284, y: 4 });
+  // A Group is not put in another one.
+  s.copy([id]);
+  const [group] = s.paste(id);
+  expect(s.at(group).group).toBeNull();
+  expect(s.getDoc().cards.filter((c) => c.group === group)).toHaveLength(4);
+});
+
+it("a stuck sticker pasted alone is stuck to the same card, or to none on another page", async () => {
+  const s = await openGroup();
+  s.copy([s.sticker.id]);
+  s.moveCards([card.id], ({ x }) => ({ x: x + 100 }));
+  const [id] = s.paste(null);
+  expect(s.at(id)).toMatchObject({ x: 384, y: 4 });
+  expect(s.at(id)).toMatchObject({ data: { lock: { card: card.id } } });
+  s.commit(blankPage);
+  const [alone] = s.paste(null);
+  expect(s.at(alone)).toMatchObject({ x: 260, y: -20, data: { lock: null } });
+});
+
+it("a pet is pasted only on a page without one", async () => {
+  const { addCard, copy, paste, remove, getDoc } = await open();
+  const id = addCard("pet", getDoc(), { W: 1920, H: 991 });
+  copy([id]);
+  expect(paste(null)).toEqual([]);
+  copy([card.id, id]);
+  expect(paste(null)).toHaveLength(1);
+  remove([id]);
+  expect(paste(null)).toHaveLength(2);
+});

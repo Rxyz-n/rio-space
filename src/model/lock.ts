@@ -1,4 +1,4 @@
-import { clamp } from "@/utils";
+import { clamp, newId } from "@/utils";
 import { insideGroup, onPage, settleGroups, takeOut } from "./group";
 import type { Card, Lock, Point, Rect } from "./types";
 
@@ -13,6 +13,20 @@ export const freeCards = (cards: Card[], group: string | null = null) =>
 /** The same card, stuck elsewhere or unstuck. Only a sticker can be stuck. */
 export const withLock = (c: Card, lock: Lock | null): Card =>
   c.type === "sticker" ? { ...c, data: { ...c.data, lock } } : c;
+
+/** Copies of these cards with new ids, which `ids` gives by the old ones. Those in a Group or stuck to a card that is copied too are now in its copy, or stuck to it. */
+export function renewIds(cards: Card[]) {
+  const ids = new Map(cards.map((c) => [c.id, newId()]));
+  const copies = cards.map((c) => {
+    const lock = lockOf(c);
+    const group = c.group && (ids.get(c.group) ?? c.group);
+    const copy = { ...c, id: ids.get(c.id)!, group };
+    return lock
+      ? withLock(copy, { ...lock, card: ids.get(lock.card) ?? lock.card })
+      : copy;
+  });
+  return { ids, copies };
+}
 
 /** Sticks a sticker, where it is, to a card: to the corner, middle of an edge or center of the card nearest to its own center. */
 export function lockTo(sticker: Rect, card: Card): Lock {

@@ -31,6 +31,10 @@ export const SHORTCUTS = {
   cancelDrag: { keys: ["Escape"], shift: "any" },
   selectAll: { keys: ["a"], mod: true },
   duplicate: { keys: ["d"], mod: true },
+  copy: { keys: ["c"], mod: true },
+  cut: { keys: ["x"], mod: true },
+  /** Also on another page, into the selected Group or the one a selected card is in. */
+  paste: { keys: ["v"], mod: true },
   group: { keys: ["g"], mod: true },
   /** Takes the selected cards out of their Group, or every card out of the selected Groups. */
   ungroup: { keys: ["g"], mod: true, shift: true },

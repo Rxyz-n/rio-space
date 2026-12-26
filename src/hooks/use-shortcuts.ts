@@ -4,9 +4,11 @@ import { canMerge } from "@/model/group";
 import { freeCards, lockOf } from "@/model/lock";
 import { getDoc, redo, undo } from "@/store";
 import {
+  copy,
   duplicate,
   groupCards,
   moveCards,
+  paste,
   remove,
   ungroup,
 } from "@/store/actions";
@@ -62,14 +64,33 @@ export function useShortcuts({
       const target = e.target as HTMLElement;
       // While typing in the properties panel, Backspace and arrow keys belong to that field, not to the cards.
       if (target.closest(".panel")) return;
-      // In a text field, Ctrl+A selects its text.
-      if (isShortcut(e, SHORTCUTS.selectAll) && !target.matches("input"))
+      // In a text field, these keys are for its text.
+      const typing = target.matches("input");
+      if (isShortcut(e, SHORTCUTS.selectAll) && !typing)
         // Of the Group a selected card is in, else of the page. Stickers locked to a card stay out of groups.
         return run(() => {
           const all = freeCards(getDoc().cards, cards[0]?.group);
           onSelect(all.map((c) => c.id));
         });
+      if (isShortcut(e, SHORTCUTS.paste) && !typing)
+        return run(() => {
+          const [card] = cards;
+          const isGroup = cards.length === 1 && card.type === "group";
+          const ids = paste(isGroup ? card.id : (card?.group ?? null));
+          if (ids.length) onSelect(ids);
+        });
       if (!cards.length) return;
+      const cutting = isShortcut(e, SHORTCUTS.cut);
+      if (cutting || isShortcut(e, SHORTCUTS.copy)) {
+        // Text selected in the panel is for the browser to copy.
+        if (typing || getSelection()?.toString()) return;
+        return run(() => {
+          copy(selected);
+          if (!cutting) return;
+          remove(selected);
+          onSelect([]);
+        });
+      }
       if (isShortcut(e, SHORTCUTS.duplicate))
         return run(() => onSelect(duplicate(cards)));
       if (isShortcut(e, SHORTCUTS.delete)) {
