@@ -41,7 +41,7 @@ export function CardContent({ card, onEdit }: Props) {
     case "countdown":
       return <Countdown card={card} />;
     case "weather":
-      return <Weather card={card} />;
+      return <Weather card={card} onEdit={onEdit} />;
     case "greeting":
       return <Greeting data={card.data} text={card.style.text} />;
     case "shortcut":

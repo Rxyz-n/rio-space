@@ -1,5 +1,6 @@
 import { Fragment } from "preact";
 
+import { ACCENT_ACTION, Message, Offline } from "@/components/shared/message";
 import {
   LED_TRIM,
   ONE_LINE,
@@ -20,12 +21,6 @@ import { describeSky, sceneryAt, sunArc, upcoming } from "./model";
 import { SkyIcon } from "./sky-icon";
 import { WeatherScene } from "./weather-scene";
 
-const MESSAGES = {
-  loading: "Loading…",
-  missing: "City not found",
-  offline: "Can't load the weather",
-};
-
 const TEXT =
   "text-[length:calc(var(--base)*var(--ts))] leading-[calc(1.3*var(--lh))]";
 
@@ -41,18 +36,55 @@ const range = ({ high, low }: Day) => `↑${degrees(high)}\u2002↓${degrees(low
 
 interface Props {
   card: CardOf<"weather">;
+  /** Opens the card's settings. */
+  onEdit: () => void;
 }
 
-export function Weather({ card }: Props) {
+export function Weather({ card, onEdit }: Props) {
   const { data, style } = card;
   const now = useNow(false).getTime();
-  const weather = useWeather(data.city);
-  if (!data.city) return <Message text="No city" />;
-  if (typeof weather === "string") return <Message text={MESSAGES[weather]} />;
-  const { place, offset, hours, days } = weather;
-  const current = hours.find((h) => h.time <= now && now < h.time + HOUR);
+  const { weather, loading, retry } = useWeather(data.city);
+  if (!data.city)
+    return (
+      <Message
+        icon="sun"
+        title="No city yet"
+        text="Choose one to see its weather."
+        keepButton
+      >
+        <button type="button" class={ACCENT_ACTION} onClick={onEdit}>
+          Choose city
+        </button>
+      </Message>
+    );
+  if (weather === "missing")
+    return (
+      <Message
+        icon="search"
+        title="City not found"
+        text={`Check how “${data.city}” is spelled, or try its English name.`}
+        keepButton
+      >
+        <button type="button" class={ACCENT_ACTION} onClick={onEdit}>
+          Change city
+        </button>
+      </Message>
+    );
+  if (weather === "offline")
+    return (
+      <Offline
+        title="Can't load the weather"
+        text="It shows up here once you're back online."
+        loading={loading}
+        onRetry={retry}
+      />
+    );
+  const current =
+    weather !== "loading" &&
+    weather.hours.find((h) => h.time <= now && now < h.time + HOUR);
   // A saved forecast that has run out, until the new one arrives.
-  if (!current) return <Message text={MESSAGES.loading} />;
+  if (!current) return <Message icon="sun" title="Loading the weather…" />;
+  const { place, offset, hours, days } = weather;
   const today = days.findLast((d) => d.time <= now);
   if (data.look === "scene")
     return (
@@ -356,15 +388,5 @@ const Hours = ({ moments, hourAt, light, text }: HoursProps) => (
         </Fragment>
       ))}
     </div>
-  </div>
-);
-
-interface MessageProps {
-  text: string;
-}
-
-const Message = ({ text }: MessageProps) => (
-  <div class="text-[length:calc(15px*var(--ts))] leading-[calc(1.3*var(--lh))]">
-    {text}
   </div>
 );
