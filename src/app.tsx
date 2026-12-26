@@ -46,9 +46,9 @@ export function App() {
     [],
   );
 
-  // Opening another page is like pressing Done.
+  // Opening another page is like pressing Done, unless it has no cards yet: there is nothing to do there but add some.
   useLayoutEffect(() => {
-    if (editing) setEditing(false);
+    if (editing) setEditing(!doc.cards.length);
   }, [page]);
 
   // Undo can take away selected cards.

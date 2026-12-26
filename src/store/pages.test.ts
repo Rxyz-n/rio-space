@@ -116,6 +116,15 @@ describe("freeName", () => {
     expect(freeName("Home", pages)).toBe("Home");
     expect(freeName("Work", pages)).toBe("Work 3");
   });
+
+  it("cuts a long name to leave room for what makes it another one", () => {
+    const [long, copy] = ["a".repeat(30), `${"a".repeat(25)} copy`];
+    const pages = [{ id: "a", name: long }];
+    expect(freeName(long, pages, " copy")).toBe(copy);
+    expect(freeName(long, [...pages, { id: "b", name: copy }], " copy")).toBe(
+      `${"a".repeat(23)} copy 2`,
+    );
+  });
 });
 
 describe("pages", () => {

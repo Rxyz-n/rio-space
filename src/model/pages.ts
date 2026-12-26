@@ -8,11 +8,13 @@ export const FIRST_PAGE: Page = { id: "first", name: "Page 1" };
 
 export const cleanName = (name: string) => name.trim().slice(0, MAX_NAME);
 
-/** `base`, or with a number after it if another page has that name. */
-export function freeName(base: string, pages: Page[]): string {
-  let name = base;
+/** `base` with `suffix`, and a number after it if another page has that name. A long base is cut to leave them room. */
+export function freeName(base: string, pages: Page[], suffix = ""): string {
+  const withEnd = (end: string) =>
+    base.slice(0, MAX_NAME - end.length).trimEnd() + end;
+  let name = withEnd(suffix);
   for (let n = 2; pages.some((p) => p.name === name); n++)
-    name = `${base} ${n}`;
+    name = withEnd(`${suffix} ${n}`);
   return name;
 }
 

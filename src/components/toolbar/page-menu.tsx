@@ -32,8 +32,6 @@ export function PageMenu({ pages, page, doc, onError }: Props) {
       console.error(error, err);
       onError(error);
     });
-  const create = (base: string, layout: Doc) =>
-    createPage(freeName(base, pages), layout);
 
   const rename = () => {
     if (!cleanName(draft)) return;
@@ -63,7 +61,7 @@ export function PageMenu({ pages, page, doc, onError }: Props) {
                 text: "Blank",
                 onPick: () =>
                   run(
-                    create("New page", blankPage()),
+                    createPage(freeName("New page", pages), blankPage()),
                     "Couldn't create the page.",
                   ),
               },
@@ -85,7 +83,7 @@ export function PageMenu({ pages, page, doc, onError }: Props) {
                 text: "Duplicate",
                 onPick: () =>
                   run(
-                    create(`${name} copy`, doc),
+                    createPage(freeName(name, pages, " copy"), doc),
                     "Couldn't duplicate the page.",
                   ),
               },
