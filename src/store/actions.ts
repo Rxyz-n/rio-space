@@ -527,30 +527,23 @@ export const updateComponent = (card: Card) =>
 export const resetCard = (id: string, { style }: Component, parts: Part[]) =>
   editCard(id, (c) => ({ ...c, style: takeParts(c.style, style, parts) }));
 
-/** A card no longer following a component: it keeps its look, except the accent color, which only components and a pet's bed keep. It follows the page's now. */
-const detached = (c: Card): Card => ({
-  ...c,
-  component: null,
-  style:
-    c.type === "pet"
-      ? c.style
-      : { ...c.style, text: { ...c.style.text, accent: "" } },
-});
-
-/** The cards that use it keep their look, see `detached`. */
+/** The cards that use it keep their look. */
 export const deleteComponent = (id: string) =>
   commit((d) => ({
     ...d,
     components: d.components.filter((c) => c.id !== id),
-    cards: d.cards.map((c) => (c.component === id ? detached(c) : c)),
+    cards: d.cards.map((c) =>
+      c.component === id ? { ...c, component: null } : c,
+    ),
   }));
 
 /** Gives a card a component's look, which it follows from now on. */
 export const linkCard = (id: string, { id: component, style }: Component) =>
   editCard(id, (c) => ({ ...c, component, style }));
 
-/** The card stops following its component, see `detached`. */
-export const unlinkCard = (id: string) => editCard(id, detached);
+/** The card stops following its component, and keeps its look. */
+export const unlinkCard = (id: string) =>
+  editCard(id, (c) => ({ ...c, component: null }));
 
 export const setLabel = (id: string, patch: Partial<Label>) =>
   editCard(id, (c) => ({ ...c, label: { ...c.label, ...patch } }));

@@ -30,6 +30,7 @@ import { AddDelete } from "./add-delete";
 import { AlignButtons } from "./align-buttons";
 import { BedSection } from "./bed-section";
 import { CatSection } from "./cat-section";
+import { ColorsSection } from "./colors-section";
 import { ComponentSection } from "./component-section";
 import { ContentSection } from "./content-section";
 import { CutsSection } from "./cuts-section";
@@ -42,6 +43,10 @@ import { BorderSection, FillsSection, ShadowSection } from "./layers-section";
 import { PositionSection } from "./position-section";
 import { StickerColors } from "./sticker-fields";
 import { TextSection } from "./text-section";
+
+/** Parts of the text style with a section of their own, Colors. */
+const COLOR_PARTS: Part[] = ["color", "secondary", "accent"];
+const LETTER_PARTS = TEXT_PARTS.filter((p) => !COLOR_PARTS.includes(p));
 
 /** Whether the text color shows on a card. Pictures and emoji keep their own colors. */
 function showsTextColor(card: Card) {
@@ -256,13 +261,27 @@ export function CardPanel({ doc, card, locking, onLock, onMark }: Props) {
           />
           <Separator />
 
+          {/* On a Group, only its label has colors. */}
+          {!isPet && (!isGroup || card.label.on) && (
+            <>
+              <ColorsSection
+                text={text}
+                shown={shown}
+                showsText={card.label.on || showsTextColor(card)}
+                onReset={reset(...COLOR_PARTS)}
+                onChange={(patch, key) =>
+                  setText(card.id, patch, key && `text.${key}`)
+                }
+              />
+              <Separator />
+            </>
+          )}
+
           {!isGroup && !isPet && (
             <>
               <TextSection
                 text={text}
-                shown={shown}
-                showsColor={card.label.on || showsTextColor(card)}
-                onReset={reset(...TEXT_PARTS)}
+                onReset={reset(...LETTER_PARTS)}
                 onChange={(patch, key) =>
                   setText(card.id, patch, key && `text.${key}`)
                 }

@@ -7,7 +7,6 @@ import { Select } from "@/components/ui/select";
 import { useFonts } from "@/hooks/use-fonts";
 import { LED_FONT, MAX_OUTLINE } from "@/model/constants";
 import type { Style } from "@/model/types";
-import { secondaryOf } from "@/utils/color";
 import { AlignRow } from "./align-row";
 import { ColorField } from "./color-field";
 
@@ -38,23 +37,13 @@ const WEIGHTS: Record<string, string> = {
 
 interface Props {
   text: Style["text"];
-  /** The same as the card shows it, with its Auto colors taken from the page. */
-  shown: Style["text"];
-  /** Whether the text color shows on this card; its field is hidden if not. */
-  showsColor: boolean;
   /** `key` merges consecutive changes from the same field into one undo step. */
   onChange: (patch: Partial<Style["text"]>, key?: string) => void;
   /** See Section. */
   onReset?: () => void;
 }
 
-export function TextSection({
-  text,
-  shown,
-  showsColor,
-  onChange,
-  onReset,
-}: Props) {
+export function TextSection({ text, onChange, onReset }: Props) {
   const installed = useFonts().filter((f) => !FONTS.includes(f));
   const known = [...FONTS, ...installed];
   // A layout can come with a font that isn't on this computer.
@@ -81,24 +70,6 @@ export function TextSection({
           options={WEIGHTS}
           onChange={(weight) => onChange({ weight: Number(weight) })}
         />
-        {showsColor && (
-          <>
-            <ColorField
-              label="Text color; clear it for Auto"
-              value={shown.color}
-              auto={!text.color}
-              onAuto={() => onChange({ color: "" })}
-              onChange={(color) => onChange({ color }, "color")}
-            />
-            <ColorField
-              label="Secondary text color, for what is beside the main text; clear it for Auto"
-              value={secondaryOf(shown.secondary, shown.color)}
-              auto={!text.secondary}
-              onAuto={() => onChange({ secondary: "" })}
-              onChange={(secondary) => onChange({ secondary }, "secondary")}
-            />
-          </>
-        )}
         <NumberField
           tag={<Icon name="textSize" />}
           label="Text size (%)"

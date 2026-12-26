@@ -214,7 +214,7 @@ export interface Style {
     color: string;
     /** Color of what is beside the main text, e.g. the date under a clock. "": Auto, the text color at 70% when the card sets its own, else the page's Secondary text color. */
     secondary: string;
-    /** Color of the widget's main part, e.g. the time of a clock. "": Auto, the page's Accent color. Only a component's cards and a pet's have their own. */
+    /** Color of the widget's main part, e.g. the time of a clock. "": Auto, the page's Accent color. */
     accent: string;
     align: Align;
     valign: Align;

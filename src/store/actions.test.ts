@@ -56,7 +56,7 @@ it("so does choosing what the page already has", async () => {
   expect([canUndo(), canRedo()]).toEqual([false, true]);
 });
 
-it("a new component keeps the colors its card shows; its cards follow the page again once detached", async () => {
+it("a new component keeps the colors its card shows; its cards keep them once detached", async () => {
   const { setPalette, createComponent, unlinkCard, getDoc } = await open();
   setPalette({ text: "#f0e0d0", accent: "#e5243b", secondary: "#a0a4ae" });
   const id = createComponent(card);
@@ -74,7 +74,7 @@ it("a new component keeps the colors its card shows; its cards follow the page a
   unlinkCard(card.id);
   expect(getDoc().cards[0].style.text).toMatchObject({
     color: "#f0e0d0",
-    accent: "",
+    accent: "#e5243b",
   });
 });
 
@@ -94,13 +94,22 @@ it("a pet is not copied, alone or with other cards", async () => {
   expect(canUndo()).toBe(true);
 });
 
-it("a pet's bed keeps its color once its card is detached", async () => {
-  const { setWidget, setText, createComponent, unlinkCard, getDoc } =
-    await open();
-  setWidget(card.id, "pet");
-  createComponent(getDoc().cards[0]);
+it("a card's own accent color stays once it is detached or its component deleted", async () => {
+  const {
+    setText,
+    createComponent,
+    deleteComponent,
+    unlinkCard,
+    undo,
+    getDoc,
+  } = await open();
+  const id = createComponent(getDoc().cards[0]);
   setText(card.id, { accent: "#3ddc97" });
   unlinkCard(card.id);
+  expect(getDoc().cards[0].style.text.accent).toBe("#3ddc97");
+  undo();
+  deleteComponent(id);
+  expect(getDoc().cards[0]).toMatchObject({ component: null });
   expect(getDoc().cards[0].style.text.accent).toBe("#3ddc97");
 });
 
