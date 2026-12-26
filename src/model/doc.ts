@@ -7,7 +7,6 @@ import {
   MAX_STAMINA,
 } from "@/components/widgets/stamina/model";
 import { isZone } from "@/components/widgets/world-clock/model";
-import { reachable } from "@/layout/place";
 import type { Obj } from "@/utils";
 import { clamp, list, newId, obj } from "@/utils";
 import { isDay } from "@/utils/date";
@@ -712,8 +711,9 @@ function cleanCard(raw: unknown, components: Component[]): Card | null {
   return {
     id: idOf(r.id),
     type,
-    ...reachable(cleanRect(r, type)),
+    ...cleanRect(r, type),
     component: component?.id ?? null,
+    group: isId(r.group) ? r.group : null,
     style: component
       ? takeParts(
           component.style,

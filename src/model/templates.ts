@@ -20,6 +20,7 @@ export const createCard = (type: CardType, { x, y, w, h }: Rect) =>
     id: newId(),
     type,
     component: null,
+    group: null,
     x,
     y,
     w,

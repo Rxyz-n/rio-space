@@ -18,6 +18,7 @@ import { lockOf } from "@/model/lock";
 import { withPalette } from "@/model/palette";
 import type { Card, Doc, Style } from "@/model/types";
 import {
+  alignLayout,
   resetCard,
   setData,
   setLabel,
@@ -25,6 +26,7 @@ import {
   setText,
 } from "@/store/actions";
 import { AddDelete } from "./add-delete";
+import { AlignButtons } from "./align-buttons";
 import { BedSection } from "./bed-section";
 import { CatSection } from "./cat-section";
 import { ComponentSection } from "./component-section";
@@ -81,6 +83,9 @@ export function CardPanel({ doc, card, locking, onLock, onMark }: Props) {
   const hasLabel = !!(card.label.title || card.label.tag);
   /** A sticker is drawn without the card's box: nothing that goes on the box or inside it shows. */
   const box = card.type !== "sticker";
+  /** A Group shows other cards, with their own text, and always cuts them off at its edges. */
+  const isGroup = card.type === "group";
+  const filled = isGroup && doc.cards.some((c) => c.group === card.id);
   const isPet = card.type === "pet";
   /** The text style as the card shows it, with its Auto colors taken from the page. */
   const shown = withPalette(card.style, doc.palette).text;
@@ -121,7 +126,8 @@ export function CardPanel({ doc, card, locking, onLock, onMark }: Props) {
           <Separator />
         </>
       )}
-      {!isPet && (
+      {/* A Group has nothing to set. */}
+      {!isPet && !isGroup && (
         <>
           <ContentSection card={card} text={shown} />
           <Separator />
@@ -168,11 +174,26 @@ export function CardPanel({ doc, card, locking, onLock, onMark }: Props) {
       <PositionSection
         card={card}
         lockedTo={lock ? doc.cards.find((c) => c.id === lock.card) : undefined}
+        filled={filled}
         locking={locking}
         onLock={onLock}
         onMark={onMark}
       />
       <Separator />
+
+      {isGroup && (
+        <>
+          <Section title="Alignment">
+            <div class="flex justify-between">
+              <AlignButtons
+                disabled={!filled}
+                onAlign={(axis, to) => alignLayout(axis, to, card.id)}
+              />
+            </div>
+          </Section>
+          <Separator />
+        </>
+      )}
 
       <Section
         title="Appearance"
@@ -206,7 +227,7 @@ export function CardPanel({ doc, card, locking, onLock, onMark }: Props) {
             />
           )}
         </FieldGrid>
-        {box && !isPet && (
+        {box && !isGroup && !isPet && (
           <Checkbox
             label="Clip content"
             checked={style.overflow === "clip"}
@@ -234,7 +255,7 @@ export function CardPanel({ doc, card, locking, onLock, onMark }: Props) {
           />
           <Separator />
 
-          {!isPet && (
+          {!isGroup && !isPet && (
             <>
               <TextSection
                 text={text}
@@ -253,13 +274,14 @@ export function CardPanel({ doc, card, locking, onLock, onMark }: Props) {
             <FourRow
               title="Padding"
               of="sides"
-              lockKey="cardPaddingLocked"
+              lockKey={`paddingLocked.${card.id}`}
               value={padding}
               onReset={reset("padding")}
               onChange={(next, key) => set({ padding: next }, `padding.${key}`)}
             />
             {!isPet && (
               <GapRow
+                lockKey={`gapLocked.${card.id}`}
                 gapX={style.gapX}
                 gapY={style.gapY}
                 onReset={reset("gapX", "gapY")}
@@ -269,7 +291,7 @@ export function CardPanel({ doc, card, locking, onLock, onMark }: Props) {
             <FourRow
               title="Radius"
               of="corners"
-              lockKey="radiusLocked"
+              lockKey={`radiusLocked.${card.id}`}
               value={radius}
               onReset={reset("radius")}
               onChange={(next, key) => set({ radius: next }, `radius.${key}`)}

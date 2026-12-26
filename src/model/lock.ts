@@ -1,12 +1,14 @@
 import { clamp } from "@/utils";
-import type { Card, Lock, Rect } from "./types";
+import { insideGroup, onPage, settleGroups, takeOut } from "./group";
+import type { Card, Lock, Point, Rect } from "./types";
 
 /** Where a sticker is stuck, if it is. */
 export const lockOf = (c: Card): Lock | null =>
   c.type === "sticker" ? c.data.lock : null;
 
-/** The cards that place themselves: all but the stickers stuck to a card. */
-export const freeCards = (cards: Card[]) => cards.filter((c) => !lockOf(c));
+/** The cards that place themselves on the page, or in a Group: all there but the stickers stuck to a card. */
+export const freeCards = (cards: Card[], group: string | null = null) =>
+  cards.filter((c) => c.group === group && !lockOf(c));
 
 /** The same card, stuck elsewhere or unstuck. Only a sticker can be stuck. */
 export const withLock = (c: Card, lock: Lock | null): Card =>
@@ -37,8 +39,43 @@ export const lockedRect = (sticker: Rect, lock: Lock, card: Rect): Rect => ({
   h: sticker.h,
 });
 
-/** Puts each stuck sticker on its card. One whose card is gone, or has become a sticker, comes unstuck where it is. Returns `cards` itself when nothing changes. */
-export function settle(cards: Card[]): Card[] {
+/** Puts cards of the page or of a Group elsewhere, where they are on screen, then moves them by `by`: into the Group `group`, over the cards it has, or on the page when null, just above the Group they were in. The stickers stuck to them stay on the page, next to the Group: those above their card just above it, those under just under. */
+export function changePlace(
+  cards: Card[],
+  ids: string[],
+  group: string | null,
+  [dx, dy]: Point = [0, 0],
+): Card[] {
+  const out = cards.filter((c) => c.group && ids.includes(c.id));
+  const all = (out.length ? takeOut(cards, out) : cards).map((c) =>
+    ids.includes(c.id) ? { ...c, x: c.x + dx, y: c.y + dy } : c,
+  );
+  const into = all.find((c) => c.id === group);
+  if (!into) return all;
+  const corner = insideGroup(into);
+  const added: Card[] = [];
+  const under: Card[] = [];
+  const above: Card[] = [];
+  const rest = all.filter((c, i) => {
+    if (ids.includes(c.id)) {
+      added.push({ ...c, group, x: c.x - corner.x, y: c.y - corner.y });
+      return false;
+    }
+    const lock = lockOf(c);
+    if (!lock || !ids.includes(lock.card)) return true;
+    const at = all.findIndex((o) => o.id === lock.card);
+    (i < at ? under : above).push(c);
+    return false;
+  });
+  return [
+    ...rest.flatMap((c) => (c === into ? [...under, c, ...above] : [c])),
+    ...added,
+  ];
+}
+
+/** Puts each stuck sticker on its card, also one in a Group. One whose card is gone or has become a sticker comes unstuck where it is. Cards that can't be in their Group leave it, see `settleGroups`. Returns `cards` itself when nothing changes. */
+export function settle(all: Card[]): Card[] {
+  const cards = settleGroups(all);
   const byId = new Map(cards.map((c) => [c.id, c]));
   let changed = false;
   const next = cards.map((c) => {
@@ -49,7 +86,8 @@ export function settle(cards: Card[]): Card[] {
       changed = true;
       return withLock(c, null);
     }
-    const { x, y } = lockedRect(c, lock, card);
+    const group = card.group ? byId.get(card.group) : undefined;
+    const { x, y } = lockedRect(c, lock, onPage(card, group));
     if (x === c.x && y === c.y) return c;
     changed = true;
     return { ...c, x, y };

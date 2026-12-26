@@ -1,7 +1,7 @@
 import type { Four, Size } from "@/model/types";
 import { clamp } from "@/utils";
 
-/** A side of the frame, as its place in the padding: top, right, bottom, left. */
+/** A side of the frame or a Group, as its place in the padding: top, right, bottom, left. */
 export type Side = 0 | 1 | 2 | 3;
 
 /** How close to an edge its padding can be grabbed, even when thinner, so a padding of 0 can be too. */
@@ -11,7 +11,7 @@ export const MAX = 1000;
 /** Shift moves the padding by this much. */
 export const STEP = 8;
 
-/** The side whose padding is under the point, in the frame's px; the one closest to its edge where two meet. */
+/** The side whose padding is under the point, in the px of the page or Group; the one closest to its edge where two meet. */
 export function paddingAt(
   x: number,
   y: number,

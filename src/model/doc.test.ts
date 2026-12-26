@@ -151,7 +151,7 @@ describe("parseDoc", () => {
       { type: "color", color: DARK, opacity: 100, visible: true },
     ]);
     expect(doc.cards).toHaveLength(2);
-    expect(doc.cards[0]).toMatchObject({ x: 0, y: 20000, w: 24, h: 252 });
+    expect(doc.cards[0]).toMatchObject({ x: -5, y: 20000, w: 24, h: 252 });
     expect(doc.cards[0].style.borders).toEqual([]);
     expect(doc.cards[0].style.cuts).toEqual([
       { type: "corner", corner: "topLeft", size: 0 },
@@ -342,6 +342,27 @@ describe("parseDoc", () => {
       data: { lock: { card: "card-1", ax: 1, ay: 0, dx: -10, dy: 5 } },
     });
     expect(lone).toMatchObject({ x: 0, data: { lock: null } });
+  });
+
+  it("group: keeps cards in a Group that is there, takes out the others", () => {
+    const inside = (type: string, group: unknown) => ({ type, group, x: 5 });
+    const { cards } = parseDoc({
+      version: 5,
+      cards: [
+        { id: "group-1", type: "group", x: 100 },
+        inside("clock", "group-1"),
+        inside("sticker", "group-1"),
+        inside("clock", "gone-1"),
+        inside("clock", 7),
+      ],
+    })!;
+    expect(cards.map((c) => [c.group, c.x])).toEqual([
+      [null, 100],
+      ["group-1", 5],
+      [null, 105],
+      [null, 5],
+      [null, 5],
+    ]);
   });
 
   it("text colors: keeps Auto and valid ones, repairs broken ones", () => {

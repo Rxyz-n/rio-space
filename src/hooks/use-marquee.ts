@@ -18,7 +18,10 @@ export function useMarquee({ cards, selected, onSelect }: Options) {
 
   /** `area` is what the cards are placed in; it moves when the frame scrolls. */
   function startMarquee(e: PointerEvent, area: HTMLElement) {
-    const before = e.shiftKey ? selected : [];
+    // Cards in a Group aren't selected together with those on the page.
+    const before = e.shiftKey
+      ? selected.filter((id) => cards.some((c) => c.id === id))
+      : [];
     if (!e.shiftKey) onSelect([]);
     start(e, () => {
       const at = (ev: PointerEvent) => {

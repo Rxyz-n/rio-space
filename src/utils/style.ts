@@ -238,7 +238,7 @@ export function cardCss(
     fontFamily: `${JSON.stringify(text.font)}, "Segoe UI", system-ui, sans-serif`,
     fontWeight: text.weight,
     // Under the letters, so only the outer half shows. Widgets' text takes it, and marquee phrases change it.
-    ...(text.outline > 0 && { WebkitTextStrokeWidth: `${text.outline * 2}px` }),
+    WebkitTextStrokeWidth: `${text.outline * 2}px`,
     WebkitTextStrokeColor: text.outlineColor,
     paintOrder: "stroke fill",
     textAlign: text.align,
@@ -246,17 +246,17 @@ export function cardCss(
     "--pr": `${right}px`,
     "--pb": `${bottom}px`,
     "--pl": `${left}px`,
-    // Missing while automatic: widgets then use their own.
-    ...(s.gapX !== null && { "--gx": `${s.gapX}px` }),
-    ...(s.gapY !== null && { "--gy": `${s.gapY}px` }),
+    // "initial" is as good as missing, for widgets to use their own, but keeps a Group's from its cards.
+    "--gx": s.gapX === null ? "initial" : `${s.gapX}px`,
+    "--gy": s.gapY === null ? "initial" : `${s.gapY}px`,
     "--ts": text.size / 100,
     // Mixed with transparent, so the color space makes no difference.
     "--secondary":
       text.secondary || `color-mix(in srgb, ${text.color} 70%, transparent)`,
     "--card-accent": text.accent,
     "--lh": text.lineHeight / 100,
-    // Missing while off: see TRIMMED.
-    ...(text.trim && { "--trim": "trim-both cap alphabetic" }),
+    // As good as missing while off: see TRIMMED.
+    "--trim": text.trim ? "trim-both cap alphabetic" : "initial",
     "--ax": FLEX[text.align],
     "--ay": FLEX[text.valign],
   };

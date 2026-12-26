@@ -42,7 +42,13 @@ export function Toolbar({
 }: Props) {
   /** With an empty card selected, a widget goes into that card instead of a new one. */
   const blank = card?.type === "empty" ? card : undefined;
-  const widgetLabel = blank ? "Add widget to this card" : "Add widget";
+  /** The Group new cards go into: the selected one, or the one the selected card is in. */
+  const into = card?.type === "group" ? card.id : card?.group;
+  const widgetLabel = blank
+    ? "Add widget to this card"
+    : into
+      ? "Add widget to this group"
+      : "Add widget";
   const [adding, setAdding] = useState(false);
   const [picking, setPicking] = useState(false);
   return (
@@ -61,7 +67,7 @@ export function Toolbar({
         open={adding}
         doc={doc}
         onClose={() => setAdding(false)}
-        onPick={(c) => onSelect(addCard("empty", doc, size, c))}
+        onPick={(c) => onSelect(addCard("empty", doc, size, c, into))}
       />
       <Button label={widgetLabel} onClick={() => setPicking(true)}>
         <Icon name="plus" />
@@ -74,7 +80,7 @@ export function Toolbar({
         onClose={() => setPicking(false)}
         onPick={(type) => {
           if (blank) setWidget(blank.id, type);
-          else onSelect(addCard(type, doc, size));
+          else onSelect(addCard(type, doc, size, undefined, into));
         }}
       />
       <PageColors palette={doc.palette} />

@@ -4,14 +4,23 @@ import { Icon } from "@/components/ui/icon";
 import { IconButton } from "@/components/ui/icon-button";
 import { NumberField } from "@/components/ui/number-field";
 import { Section } from "@/components/ui/section";
-import { CARD_NAMES, FAR_PX, KEEP_PX, MIN_PX } from "@/model/constants";
+import { CARD_NAMES, FAR_PX, MIN_PX } from "@/model/constants";
 import type { Card, Rect } from "@/model/types";
-import { setRect, toLayer, unlockSticker } from "@/store/actions";
+import {
+  fitGroup,
+  setRect,
+  toLayer,
+  ungroup,
+  unlockSticker,
+} from "@/store/actions";
+import { SHORTCUTS, shortcutText } from "@/utils/shortcuts";
 
 interface Props {
   card: Card;
   /** The card a sticker is locked to. */
   lockedTo?: Card;
+  /** Whether it is a Group with cards in it. */
+  filled: boolean;
   /** Set while a card is being chosen for this sticker to lock to. */
   locking: boolean;
   onLock: () => void;
@@ -23,6 +32,7 @@ interface Props {
 export function PositionSection({
   card,
   lockedTo,
+  filled,
   locking,
   onLock,
   onMark,
@@ -49,6 +59,27 @@ export function PositionSection({
               label="Lock to a card"
               pressed={locking}
               onClick={onLock}
+            />
+          )}
+          {filled && (
+            <IconButton
+              icon="fit"
+              label="Fit content"
+              onClick={() => fitGroup(id)}
+            />
+          )}
+          {filled && (
+            <IconButton
+              icon="ungroup"
+              label={`Ungroup (${shortcutText(SHORTCUTS.ungroup)})`}
+              onClick={() => ungroup([id])}
+            />
+          )}
+          {card.group && (
+            <IconButton
+              icon="leaveGroup"
+              label={`Remove from group (${shortcutText(SHORTCUTS.ungroup)})`}
+              onClick={() => ungroup([id])}
             />
           )}
           <IconButton
@@ -87,8 +118,8 @@ export function PositionSection({
       {/* A locked sticker is placed by its card. */}
       <div class={lockedTo ? "opacity-50" : undefined} inert={!!lockedTo}>
         <FieldGrid>
-          {field("x", "X", KEEP_PX - card.w)}
-          {field("y", "Y", KEEP_PX - card.h)}
+          {field("x", "X", -FAR_PX)}
+          {field("y", "Y", -FAR_PX)}
           {field("w", "Width", MIN_PX)}
           {field("h", "Height", MIN_PX)}
         </FieldGrid>

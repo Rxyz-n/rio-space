@@ -1,8 +1,15 @@
 import { useLayoutEffect } from "preact/hooks";
 
-import { freeCards } from "@/model/lock";
+import { canMerge } from "@/model/group";
+import { freeCards, lockOf } from "@/model/lock";
 import { getDoc, redo, undo } from "@/store";
-import { duplicate, moveCards, remove } from "@/store/actions";
+import {
+  duplicate,
+  groupCards,
+  moveCards,
+  remove,
+  ungroup,
+} from "@/store/actions";
 import { ARROWS, isShortcut, SHORTCUTS } from "@/utils/shortcuts";
 
 interface Options {
@@ -35,21 +42,33 @@ export function useShortcuts({
           onEditing(!editing);
         });
       if (!editing) return;
+      const cards = getDoc().cards.filter((c) => selected.includes(c.id));
       if (isShortcut(e, SHORTCUTS.back)) {
         // The browser closes it, which is all this press does: also when the focus has left it, e.g. after a field saved on Enter.
         if (document.querySelector("[popover=auto]:popover-open")) return;
+        // From a card in a Group, to the Group.
+        const group = cards[0]?.group;
+        if (group) return onSelect([group]);
         return selected.length ? onSelect([]) : onEditing(false);
       }
       if (isShortcut(e, SHORTCUTS.undo)) return run(undo);
       if (isShortcut(e, SHORTCUTS.redo)) return run(redo);
+      // Also when there is nothing to group: in the browser these keys open the find bar.
+      if (isShortcut(e, SHORTCUTS.group))
+        return run(() => {
+          if (canMerge(cards)) onSelect([groupCards(selected)]);
+        });
+      if (isShortcut(e, SHORTCUTS.ungroup)) return run(() => ungroup(selected));
       const target = e.target as HTMLElement;
       // While typing in the properties panel, Backspace and arrow keys belong to that field, not to the cards.
       if (target.closest(".panel")) return;
       // In a text field, Ctrl+A selects its text.
       if (isShortcut(e, SHORTCUTS.selectAll) && !target.matches("input"))
-        // Stickers locked to a card stay out of groups.
-        return run(() => onSelect(freeCards(getDoc().cards).map((c) => c.id)));
-      const cards = getDoc().cards.filter((c) => selected.includes(c.id));
+        // Of the Group a selected card is in, else of the page. Stickers locked to a card stay out of groups.
+        return run(() => {
+          const all = freeCards(getDoc().cards, cards[0]?.group);
+          onSelect(all.map((c) => c.id));
+        });
       if (!cards.length) return;
       if (isShortcut(e, SHORTCUTS.duplicate))
         return run(() => onSelect(duplicate(cards)));
@@ -63,7 +82,7 @@ export function useShortcuts({
       if (!dir || !isShortcut(e, SHORTCUTS.nudge)) return;
       const n = e.shiftKey ? 10 : 1;
       // Stickers locked to a card don't move.
-      const free = freeCards(cards).map((c) => c.id);
+      const free = cards.filter((c) => !lockOf(c)).map((c) => c.id);
       if (!free.length) return run(() => {});
       run(() =>
         moveCards(

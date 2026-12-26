@@ -3,8 +3,8 @@ import { Icon } from "@/components/ui/icon";
 import { NumberField } from "@/components/ui/number-field";
 import { Section } from "@/components/ui/section";
 import { Separator } from "@/components/ui/separator";
-import { useUi } from "@/hooks/use-ui";
 import type { Doc } from "@/model/types";
+import { getPage } from "@/store";
 import { alignLayout, setFrame, setSpacing } from "@/store/actions";
 import { AlignButtons } from "./align-buttons";
 import { EffectSection } from "./effect-section";
@@ -20,13 +20,7 @@ interface Props {
 
 export function FramePanel({ doc }: Props) {
   const { padding, gapX, gapY, fills, effect, borders, overflow } = doc.frame;
-  const [gapLocked, setGapLocked] = useUi("gapLocked", true);
-
-  const setGap = (axis: "gapX" | "gapY", n: number) =>
-    setSpacing(
-      gapLocked ? { gapX: n, gapY: n } : { [axis]: n },
-      gapLocked ? "gap" : axis,
-    );
+  const setGaps = (n: number) => setSpacing({ gapX: n, gapY: n }, "gap");
 
   return (
     <Panel title="Frame">
@@ -34,7 +28,7 @@ export function FramePanel({ doc }: Props) {
         <FourRow
           title="Padding"
           of="sides"
-          lockKey="paddingLocked"
+          lockKey={`paddingLocked.${getPage()}`}
           value={padding}
           onChange={(next, key) =>
             setSpacing({ padding: next }, `padding.${key}`)
@@ -42,16 +36,16 @@ export function FramePanel({ doc }: Props) {
         />
         <LockRow
           title="Gap"
-          locked={gapLocked}
+          lockKey={`gapLocked.${getPage()}`}
           lockLabel="Change both together"
-          onLock={setGapLocked}
           same={gapX === gapY}
+          onEven={() => setGaps(gapX)}
           one={
             <NumberField
               tag={<Icon name="gap" />}
               label="Gap, both directions"
               value={gapX}
-              onChange={(n) => setGap("gapX", n)}
+              onChange={setGaps}
             />
           }
           each={
@@ -60,13 +54,13 @@ export function FramePanel({ doc }: Props) {
                 tag="X"
                 label="Horizontal gap"
                 value={gapX}
-                onChange={(n) => setGap("gapX", n)}
+                onChange={(n) => setSpacing({ gapX: n }, "gapX")}
               />
               <NumberField
                 tag="Y"
                 label="Vertical gap"
                 value={gapY}
-                onChange={(n) => setGap("gapY", n)}
+                onChange={(n) => setSpacing({ gapY: n }, "gapY")}
               />
             </>
           }

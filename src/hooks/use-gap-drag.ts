@@ -2,15 +2,23 @@ import { useState } from "preact/hooks";
 
 import type { Seam } from "@/layout/gap";
 import { dragGap, sameSeam, seamAt, seamsOf } from "@/layout/gap";
-import type { Card, Frame } from "@/model/types";
-import { loadUi } from "@/services/platform";
+import type { Place } from "@/model/group";
+import { freeCards } from "@/model/lock";
+import type { Card } from "@/model/types";
+import { loadUi, saveUi } from "@/services/platform";
+import { getPage } from "@/store";
 import { setSpacing } from "@/store/actions";
+import type { Spot } from "./use-spacing-drag";
 import { useSpacingDrag } from "./use-spacing-drag";
 
-/** The gap lock of the frame panel. */
-const isLocked = () => loadUi("gapLocked", true);
+const lockKey = ({ group }: Place) => `gapLocked.${group ?? getPage()}`;
+/** Whether the panel shows the gaps as locked: see LockRow. */
+const isLocked = (place: Place) =>
+  place.gapX === place.gapY && loadUi(lockKey(place), true);
 
 export interface GapGrab {
+  /** Where the cards are, as it was when grabbed. */
+  place: Place;
   seam: Seam;
   /** Both gaps change together. */
   locked: boolean;
@@ -19,25 +27,22 @@ export interface GapGrab {
 
 /** The gap between two cards under the pointer in edit mode, and dragging it. */
 export function useGapDrag(
+  spotAt: (e: PointerEvent) => Spot | null,
   cards: Card[],
-  frame: Frame,
   editing: boolean,
-  onSelect: (id: null) => void,
+  onSelect: (group: string | null) => void,
 ) {
   const start = useSpacingDrag();
   const [grab, setGrab] = useState<GapGrab | null>(null);
 
-  /** The frame's own area is under the pointer, in a gap: neither a card nor anything on it. */
   function grabAt(e: PointerEvent): GapGrab | null {
-    const box = e.currentTarget as HTMLElement;
-    if (e.target !== box) return null;
-    const r = box.getBoundingClientRect();
-    const seam = seamAt(
-      e.clientX - r.left,
-      e.clientY - r.top,
-      seamsOf(cards, frame),
-    );
-    return seam && { seam, locked: isLocked(), dragging: false };
+    const spot = spotAt(e);
+    if (!spot) return null;
+    const { place, x, y } = spot;
+    const { group } = place;
+    // Stuck stickers make no gaps: they go with their cards.
+    const seam = seamAt(x, y, seamsOf(freeCards(cards, group), place));
+    return seam && { place, seam, locked: isLocked(place), dragging: false };
   }
 
   function onPointerMove(e: PointerEvent) {
@@ -52,11 +57,12 @@ export function useGapDrag(
   function onPointerDown(e: PointerEvent): boolean {
     const found = editing ? grabAt(e) : null;
     if (!found) return false;
-    // The frame panel shows the numbers as they change.
-    onSelect(null);
-    const { seam, locked } = found;
+    const { place, seam, locked } = found;
+    // The panel shows the numbers as they change.
+    onSelect(place.group);
     start(e, () => {
-      const from = { gapX: frame.gapX, gapY: frame.gapY };
+      // Or both would lock by themselves when they become the same.
+      if (!locked) saveUi(lockKey(place), false);
       const key = locked ? "gap" : seam.axis === "x" ? "gapX" : "gapY";
       setGrab({ ...found, dragging: true });
       return {
@@ -64,8 +70,9 @@ export function useGapDrag(
           const d =
             seam.axis === "x" ? ev.clientX - e.clientX : ev.clientY - e.clientY;
           setSpacing(
-            dragGap(from, seam.axis, d, { shift: ev.shiftKey, locked }),
+            dragGap(place, seam.axis, d, { shift: ev.shiftKey, locked }),
             key,
+            place.group,
           );
         },
         onEnd() {

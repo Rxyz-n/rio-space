@@ -1,5 +1,8 @@
+import type { ComponentChildren } from "preact";
+
 import { Sticker } from "@/components/widgets/sticker";
 import { CARD_NAMES } from "@/model/constants";
+import { groupRoom } from "@/model/group";
 import type {
   Border,
   Bordered,
@@ -28,6 +31,10 @@ const FOLD_CUT: Cut = { type: "corner", corner: "bottomRight", size: FOLD };
 
 interface Props {
   card: Card;
+  /** The cards in it, when it is a Group. */
+  children?: ComponentChildren;
+  /** Whether it is a Group with a card in it selected: its cards then take the pointer. */
+  open?: boolean;
   /** Where it is shown on screen, px. */
   rect: Rect;
   z: number;
@@ -37,6 +44,7 @@ interface Props {
   lockable?: boolean;
   onSelect: () => void;
   onDragStart: (e: PointerEvent) => void;
+  onDblClick?: (e: MouseEvent) => void;
   /** Starts editing the page, with this card selected. */
   onEdit: () => void;
 }
@@ -44,6 +52,8 @@ interface Props {
 /** One card on the frame: position, look and content. */
 export function CardSlot({
   card,
+  children,
+  open = false,
   rect,
   z,
   editing,
@@ -51,6 +61,7 @@ export function CardSlot({
   lockable,
   onSelect,
   onDragStart,
+  onDblClick,
   onEdit,
 }: Props) {
   const { radius, opacity, effect } = card.style;
@@ -102,7 +113,9 @@ export function CardSlot({
           clsx(
             EDITABLE,
             // While a card to lock to is chosen, the board points out the one under the pointer instead.
-            lockable === undefined && "hover:after:outline",
+            lockable === undefined &&
+              // Not around a Group while the pointer is on a card in it.
+              "hover:not-has-[.slot:hover]:after:outline",
           ),
         lockable !== undefined
           ? lockable
@@ -129,6 +142,7 @@ export function CardSlot({
         editing && e.currentTarget.matches(":focus-visible") && onSelect()
       }
       onPointerDown={editing ? onDragStart : undefined}
+      onDblClick={editing ? onDblClick : undefined}
     >
       {card.type === "sticker" ? (
         // Only its box catches the pointer, as for other cards.
@@ -153,7 +167,12 @@ export function CardSlot({
                 ),
             )}
           <div
-            class="pointer-events-auto absolute inset-0 overflow-clip has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
+            class={clsx(
+              "pointer-events-auto absolute inset-0 overflow-clip",
+              // In a Group, the card with the focus shows it.
+              card.type !== "group" &&
+                "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent",
+            )}
             style={{ ...cardCss(card.style, !!path), ...clip }}
           >
             <Fills fills={card.style.fills} />
@@ -173,23 +192,38 @@ export function CardSlot({
             {label > 0 && (
               <CardLabel card={card} rect={rect} room={room} height={label} />
             )}
-            <div
-              class={clsx(
-                "absolute inset-0",
-                card.style.overflow === "auto"
-                  ? "overflow-auto [scrollbar-width:thin]"
-                  : "overflow-clip",
-              )}
-              // Inside the borders, while the fills also go under them.
-              style={{
-                inset: room.map((n, i) => `${i ? n : n + label}px`).join(" "),
-              }}
-              inert={editing}
-            >
-              <div class="absolute inset-[var(--pt)_var(--pr)_var(--pb)_var(--pl)] flex flex-col [align-items:var(--ax)] [justify-content:var(--ay)] [container-type:size]">
-                <CardContent card={card} onEdit={onEdit} />
+            {card.type === "group" ? (
+              <div
+                // Isolated, so its border and what is over it stay above the cards.
+                class="absolute isolate overflow-clip"
+                style={{
+                  inset: groupRoom(card)
+                    .map((n) => `${n}px`)
+                    .join(" "),
+                }}
+                inert={editing && !open}
+              >
+                {children}
               </div>
-            </div>
+            ) : (
+              <div
+                class={clsx(
+                  "absolute inset-0",
+                  card.style.overflow === "auto"
+                    ? "overflow-auto [scrollbar-width:thin]"
+                    : "overflow-clip",
+                )}
+                // Inside the borders, while the fills also go under them.
+                style={{
+                  inset: room.map((n, i) => `${i ? n : n + label}px`).join(" "),
+                }}
+                inert={editing}
+              >
+                <div class="absolute inset-[var(--pt)_var(--pr)_var(--pb)_var(--pl)] flex flex-col [align-items:var(--ax)] [justify-content:var(--ay)] [container-type:size]">
+                  <CardContent card={card} onEdit={onEdit} />
+                </div>
+              </div>
+            )}
             {folded && (
               <div
                 class="pointer-events-none absolute right-0 bottom-0 rounded-tl-lg bg-[color-mix(in_srgb,var(--card-accent)_var(--edge),var(--page-card))]"

@@ -82,5 +82,8 @@ export function CardContent({ card, onEdit }: Props) {
     case "pet":
       // Over every card, as the cat leaves this one: see Board.
       return null;
+    case "group":
+      // Other cards, up to its border: see CardSlot.
+      return null;
   }
 }

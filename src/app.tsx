@@ -52,7 +52,9 @@ export function App() {
   }, [page]);
 
   // Undo can take away selected cards.
-  const chosen = doc.cards.filter((c) => selected.includes(c.id));
+  const found = doc.cards.filter((c) => selected.includes(c.id));
+  // Or put some of them in a Group, or out of it: only cards in one place are selected together.
+  const chosen = found.filter((c) => c.group === found[0].group);
   const ids = chosen.map((c) => c.id);
   const card = chosen.length === 1 ? chosen[0] : undefined;
   const lockingNow = editing && card?.id === locking ? locking : null;
@@ -110,7 +112,7 @@ export function App() {
               onMark={mark}
             />
           ) : chosen.length > 1 ? (
-            <GroupPanel cards={chosen} />
+            <GroupPanel cards={chosen} onSelect={select} />
           ) : (
             <FramePanel doc={doc} />
           )}

@@ -1,13 +1,19 @@
 import type { RefObject } from "preact";
 import { useState } from "preact/hooks";
 
-import { boundsOf, rectOf, sameRect } from "@/layout/place";
+import { boundsOf, contains, rectOf, sameRect } from "@/layout/place";
 import type { Guide, Handle, Snapped } from "@/layout/snap";
 import { resizeRect, snapMove, snapResize } from "@/layout/snap";
-import { KEEP_PX } from "@/model/constants";
-import { freeCards, lockOf } from "@/model/lock";
-import type { Card, Doc, Rect } from "@/model/types";
-import { moveCards, setRect } from "@/store/actions";
+import {
+  canGroup,
+  contentsOf,
+  followGroups,
+  pageCards,
+  placeOf,
+} from "@/model/group";
+import { changePlace, freeCards, lockOf } from "@/model/lock";
+import type { Card, Doc, Point, Rect } from "@/model/types";
+import { dropCards, moveCards, setRect } from "@/store/actions";
 import { clamp } from "@/utils";
 import { useDrag } from "./use-drag";
 
@@ -23,7 +29,11 @@ function edgePush(pointer: number, start: number, size: number) {
 }
 
 interface Drag {
-  /** Where each dragged card is now, and will be after the drop. */
+  /** Every card, the dragged ones in the place they would be dropped in, but not moved yet. */
+  cards: Card[];
+  /** The Group they would be dropped in, when they come from elsewhere. */
+  into: string | null;
+  /** Where each dragged card is now, and will be after the drop: on the page, or in the Group they would be in, as `guides`. Also the cards in a Group being resized. */
   rects: Map<string, Rect>;
   guides: Guide[];
   /** From the frame's corner to the farthest the cards have been. The scroll area only grows during a drag: shrinking would scroll the frame under the user's hand. */
@@ -39,7 +49,7 @@ interface Options {
   onSelect: (ids: string[]) => void;
 }
 
-/** Drags and resizes cards; written to the layout on release, as one undo step. A card of a selected group moves the whole group. */
+/** Drags and resizes cards; written to the layout on release, as one undo step. A card of a selected group moves the whole group. Cards go into the Group under the pointer, and out of theirs once the pointer leaves it. In a Group they only snap to it and to one another. */
 export function useCardDrag({
   doc,
   W,
@@ -50,31 +60,68 @@ export function useCardDrag({
 }: Options) {
   const start = useDrag();
   const [drag, setDrag] = useState<Drag | null>(null);
+  /** The cards in the same place as this one, the page or a Group. Stuck stickers go with their cards: nothing snaps to them, and they stay out of groups. */
+  const beside = (card: Card) => freeCards(doc.cards, card.group);
 
   function begin(e: PointerEvent, card: Card, handle: Handle | null) {
-    const group =
+    const dragged =
       !handle && selected.length > 1 && selected.includes(card.id)
         ? doc.cards.filter((c) => selected.includes(c.id))
         : [card];
-    if (group.length === 1) onSelect([card.id]);
-    const ids = group.map((c) => c.id);
+    if (dragged.length === 1) onSelect([card.id]);
+    const ids = dragged.map((c) => c.id);
 
     const box = scroller.current!;
     const from = { x: box.scrollLeft, y: box.scrollTop };
-    const origin = boundsOf(group);
-    // Each card keeps part of itself on screen, so the group stops as a whole.
-    const least = {
-      x: Math.max(...group.map((c) => KEEP_PX - c.w - c.x)),
-      y: Math.max(...group.map((c) => KEEP_PX - c.h - c.y)),
+    const fitGroup = !handle && dragged.every(canGroup);
+    /** The Group under the pointer, unless another card covers it there. */
+    const groupUnder = ({ x, y }: { x: number; y: number }) => {
+      if (!fitGroup) return null;
+      const area = box.getBoundingClientRect();
+      // Past the edge of the window, as at the edge.
+      const point = {
+        x: clamp(x - area.left, 0, W) + box.scrollLeft,
+        y: clamp(y - area.top, 0, H) + box.scrollTop,
+        w: 0,
+        h: 0,
+      };
+      const top = pageCards(doc.cards).findLast(
+        (c) =>
+          !ids.includes(c.id) &&
+          c.type !== "sticker" &&
+          c.type !== "pet" &&
+          contains(c, point),
+      );
+      return top?.type === "group" ? top.id : null;
     };
-    const around = {
-      // Stuck stickers go with their cards: nothing snaps to them.
-      others: freeCards(doc.cards).filter((c) => !ids.includes(c.id)),
-      frame: doc.frame,
-      size: { W, H },
+    /** What the drag goes by while the cards are in a place, the page or a Group. */
+    const enter = (group: string | null) => {
+      const cards =
+        group === card.group ? doc.cards : changePlace(doc.cards, ids, group);
+      const moving = cards.filter((c) => ids.includes(c.id));
+      const place = placeOf(doc, group, { W, H });
+      const inGroup = !!group;
+      const others = freeCards(cards, group).filter((c) => !ids.includes(c.id));
+      return {
+        group,
+        cards,
+        moving,
+        origin: boundsOf(moving),
+        inGroup,
+        around: {
+          others,
+          frame: place,
+          size: place,
+          inGroup,
+          contents:
+            handle && card.type === "group" ? contentsOf(doc, card) : undefined,
+        },
+      };
     };
+    let at = enter(card.group);
     let pointer = { x: e.clientX, y: e.clientY };
     let current: Snapped | null = null;
+    let shift: Point = [0, 0];
     let rects = new Map<string, Rect>();
     let reach = { x: 0, y: 0, w: 0, h: 0 };
     let lastTime = performance.now();
@@ -83,32 +130,40 @@ export function useCardDrag({
       const dx = pointer.x - e.clientX + box.scrollLeft - from.x;
       const dy = pointer.y - e.clientY + box.scrollTop - from.y;
       if (!current && Math.hypot(dx, dy) < 4) return;
+      const under = handle ? card.group : groupUnder(pointer);
+      if (under !== at.group) at = enter(under);
+      const { cards, moving, origin, inGroup, around } = at;
       current = handle
         ? snapResize(resizeRect(origin, handle, dx, dy), handle, around)
-        : snapMove(
-            {
-              ...origin,
-              // Part of it stays on screen, even when the pointer leaves the window.
-              x: Math.min(origin.x + dx, W + box.scrollLeft - KEEP_PX),
-              y: Math.min(origin.y + dy, H + box.scrollTop - KEEP_PX),
-            },
-            around,
-          );
-      if (handle) rects = new Map([[card.id, current.rect]]);
-      else {
-        const mx = Math.max(current.rect.x - origin.x, least.x);
-        const my = Math.max(current.rect.y - origin.y, least.y);
+        : snapMove({ ...origin, x: origin.x + dx, y: origin.y + dy }, around);
+      if (handle) {
+        const { rect } = current;
+        const cards = doc.cards.map((c) =>
+          c.id === card.id ? { ...c, ...rect } : c,
+        );
+        // The cards in a Group already follow, as they will on release: see `commit`.
         rects = new Map(
-          group.map((c) => [c.id, { ...rectOf(c), x: c.x + mx, y: c.y + my }]),
+          followGroups({ ...doc, cards }, doc, doc)
+            .cards.filter((c) => c.id === card.id || c.group === card.id)
+            .map((c) => [c.id, rectOf(c)]),
+        );
+      } else {
+        shift = [current.rect.x - origin.x, current.rect.y - origin.y];
+        const [mx, my] = shift;
+        rects = new Map(
+          moving.map((c) => [c.id, { ...rectOf(c), x: c.x + mx, y: c.y + my }]),
         );
       }
-      const { x, y, w, h } = boundsOf([...rects.values()]);
-      reach = {
-        ...reach,
-        w: Math.max(reach.w, x + w),
-        h: Math.max(reach.h, y + h),
-      };
-      setDrag({ rects, guides: current.guides, reach });
+      if (!inGroup) {
+        const { x, y, w, h } = boundsOf(ids.map((id) => rects.get(id)!));
+        reach = {
+          ...reach,
+          w: Math.max(reach.w, x + w),
+          h: Math.max(reach.h, y + h),
+        };
+      }
+      const into = at.group === card.group ? null : at.group;
+      setDrag({ cards, into, rects, guides: current.guides, reach });
     };
     const autoScroll = (time: number) => {
       const step = (SCROLL_PX_PER_S * (time - lastTime)) / 1000;
@@ -128,14 +183,13 @@ export function useCardDrag({
       },
       onDrop() {
         // A press on a card of the group, without moving it, selects that card alone.
-        if (!current) return group.length > 1 && onSelect([card.id]);
+        if (!current) return dragged.length > 1 && onSelect([card.id]);
         if (handle) {
-          if (!sameRect(current.rect, origin)) setRect(card.id, current.rect);
+          if (!sameRect(current.rect, card)) setRect(card.id, current.rect);
           return;
         }
-        const moved = rects.get(card.id)!;
-        const dx = moved.x - card.x;
-        const dy = moved.y - card.y;
+        if (at.group !== card.group) return dropCards(ids, at.group, shift);
+        const [dx, dy] = shift;
         if (dx || dy) moveCards(ids, ({ x, y }) => ({ x: x + dx, y: y + dy }));
       },
       onEnd() {
@@ -158,7 +212,8 @@ export function useCardDrag({
     if (e.shiftKey && !handle) {
       if (e.button !== 0) return;
       e.stopPropagation();
-      const free = freeCards(doc.cards).map((c) => c.id);
+      // Only cards in one place are selected together.
+      const free = beside(card).map((c) => c.id);
       onSelect(
         selected.includes(card.id)
           ? selected.filter((id) => id !== card.id)

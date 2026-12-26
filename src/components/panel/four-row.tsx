@@ -1,7 +1,6 @@
 import type { IconName } from "@/components/ui/icon";
 import { Icon } from "@/components/ui/icon";
 import { NumberField } from "@/components/ui/number-field";
-import { useUi } from "@/hooks/use-ui";
 import type { Four } from "@/model/types";
 import { LockRow } from "./lock-row";
 
@@ -28,7 +27,7 @@ const CORNERS: Field[] = [
 interface Props {
   title: string;
   of: "sides" | "corners";
-  /** Where the state of the lock is remembered. */
+  /** See LockRow. */
   lockKey: string;
   value: Four;
   /** `key` merges consecutive changes from the same field into one undo step. */
@@ -46,15 +45,14 @@ export function FourRow({
   onChange,
   onReset,
 }: Props) {
-  const [locked, setLocked] = useUi(lockKey, true);
   const setAll = (n: number) => onChange([n, n, n, n], "all");
   return (
     <LockRow
       title={title}
-      locked={locked}
+      lockKey={lockKey}
       lockLabel={`Change all 4 ${of} together`}
-      onLock={setLocked}
       same={value.every((n) => n === value[0])}
+      onEven={() => setAll(value[0])}
       onReset={onReset}
       one={
         <NumberField
@@ -70,9 +68,7 @@ export function FourRow({
           tag={<Icon name={icon} />}
           label={`${title} ${name}`}
           value={value[at]}
-          onChange={(n) =>
-            locked ? setAll(n) : onChange(value.with(at, n) as Four, `${at}`)
-          }
+          onChange={(n) => onChange(value.with(at, n) as Four, `${at}`)}
         />
       ))}
     />

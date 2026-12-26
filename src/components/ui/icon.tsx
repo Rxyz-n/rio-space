@@ -131,6 +131,15 @@ const PATHS = {
     "M22 12A10 10 0 1 0 12 22ZM22 12h-2a8 8 0 0 0-8 8v2M8.5 9.5v-1M14.5 9.5v-1M7.5 13a4.5 4.5 0 0 0 3.5 2",
   // Four toes and a pad.
   paw: "M12 12c2.4 0 5 2.8 5 5.4 0 1.6-1.1 2.6-2.6 2.6-1 0-1.5-.5-2.4-.5s-1.4.5-2.4.5C8.1 20 7 19 7 17.4 7 14.8 9.6 12 12 12ZM3 11a1.5 2 0 1 0 3 0a1.5 2 0 1 0-3 0M7.5 6a1.5 2 0 1 0 3 0a1.5 2 0 1 0-3 0M13.5 6a1.5 2 0 1 0 3 0a1.5 2 0 1 0-3 0M18 11a1.5 2 0 1 0 3 0a1.5 2 0 1 0-3 0",
+  // A card with three smaller ones in it.
+  group:
+    "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM7 7h4v10H7ZM15 7h2v3h-2ZM15 14h2v3h-2Z",
+  // The same three, the card around them gone but for its corners.
+  ungroup:
+    "M3 6V5a2 2 0 0 1 2-2h1M18 3h1a2 2 0 0 1 2 2v1M21 18v1a2 2 0 0 1-2 2h-1M6 21H5a2 2 0 0 1-2-2v-1M7 7h4v10H7ZM15 7h2v3h-2ZM15 14h2v3h-2Z",
+  // Four corners closing in.
+  fit: "M8 3v5H3M16 3v5h5M8 21v-5H3M16 21v-5h5",
+  leaveGroup: "M14 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h9M9 12h12M17 8l4 4-4 4",
   // A cut stone.
   crystal: "M12 2L5 9v6l7 7 7-7V9ZM5 9l7 3 7-3M12 12v10",
   flag: "M5 22V4c5-3 9 3 14 0v10c-5 3-9-3-14 0",

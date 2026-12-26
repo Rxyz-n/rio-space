@@ -52,7 +52,28 @@ export function seamsOf(cards: Placed[], gaps: Gaps): Seam[] {
   return seams;
 }
 
-/** The gap under the point, in the frame's px. */
+/** From where to where the band over a gap goes, across `axis`: from the part between its two cards on both ways, until a card in its way or `ends`, where the padding starts. */
+export function bandSpan(
+  axis: Axis,
+  gap: Rect,
+  cards: Rect[],
+  ends: [number, number],
+): [number, number] {
+  const [at, len, across, breadth] = KEYS[axis];
+  const start = gap[across];
+  const end = start + gap[breadth];
+  let from = Math.min(ends[0], start);
+  let to = Math.max(ends[1], end);
+  for (const c of cards) {
+    if (c[at] >= gap[at] + gap[len] || c[at] + c[len] <= gap[at]) continue;
+    const cardEnd = c[across] + c[breadth];
+    if (c[across] < start) from = Math.max(from, Math.min(cardEnd, start));
+    if (cardEnd > end) to = Math.min(to, Math.max(c[across], end));
+  }
+  return [from, to];
+}
+
+/** The gap under the point, in the px of the page or Group the cards are in. */
 export const seamAt = (x: number, y: number, seams: Seam[]) =>
   seams.find(
     ({ rect: r }) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h,
@@ -67,9 +88,9 @@ export function dragGap(
   axis: Axis,
   d: number,
   { shift, locked }: { shift: boolean; locked: boolean },
-): Gaps {
+): Partial<Gaps> {
   const key = axis === "x" ? "gapX" : "gapY";
   const step = shift ? STEP : 1;
   const n = clamp(Math.round((start[key] + d) / step) * step, 0, MAX);
-  return locked ? { gapX: n, gapY: n } : { ...start, [key]: n };
+  return locked ? { gapX: n, gapY: n } : { [key]: n };
 }

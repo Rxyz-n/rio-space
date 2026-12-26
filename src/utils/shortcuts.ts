@@ -31,6 +31,9 @@ export const SHORTCUTS = {
   cancelDrag: { keys: ["Escape"], shift: "any" },
   selectAll: { keys: ["a"], mod: true },
   duplicate: { keys: ["d"], mod: true },
+  group: { keys: ["g"], mod: true },
+  /** Takes the selected cards out of their Group, or every card out of the selected Groups. */
+  ungroup: { keys: ["g"], mod: true, shift: true },
   delete: { keys: ["Delete", "Backspace"] },
   /** Farther with Shift. */
   nudge: {

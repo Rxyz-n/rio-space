@@ -26,7 +26,10 @@ export function useHold({ cards, onHold, startDrag }: Options) {
     const el = e.target as HTMLElement;
     // Dragging a scrollbar sends no pointermove, so it would look like holding still.
     if (e.button !== 0 || onScrollbar(e, el)) return;
-    const id = el.closest<HTMLElement>("[data-id]")?.dataset.id ?? null;
+    const slot = el.closest<HTMLElement>("[data-id]");
+    // On a card in a Group, the Group.
+    const outer = slot?.parentElement?.closest<HTMLElement>("[data-id]");
+    const id = (outer ?? slot)?.dataset.id ?? null;
     const timer = setTimeout(() => {
       stop();
       onHold(id);

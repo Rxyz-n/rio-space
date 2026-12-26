@@ -1,7 +1,8 @@
 import type { Grab } from "@/hooks/use-padding-drag";
 import type { Side } from "@/layout/padding";
 import { GRAB_PX } from "@/layout/padding";
-import type { Four } from "@/model/types";
+import type { Four, Rect, Size } from "@/model/types";
+import { Bands } from "./bands";
 import { SpacingHandle } from "./spacing-handle";
 
 const EDGES = ["top", "right", "bottom", "left"] as const;
@@ -11,18 +12,24 @@ const INWARD = ["below", "left", "above", "right"] as const;
 interface Props {
   grab: Grab;
   padding: Four;
+  /** Of the page or Group. */
+  size: Size;
 }
 
-/** Where the padding of `side` is: left and right stop at top and bottom when those are shown too, so the corners aren't colored twice. */
-function band(side: Side, padding: Four, sides: Side[]) {
-  const p = `${padding[side]}px`;
-  const shown = (s: Side) => (sides.includes(s) ? `${padding[s]}px` : 0);
-  if (side % 2 === 0) return { [EDGES[side]]: 0, left: 0, right: 0, height: p };
-  return { [EDGES[side]]: 0, top: shown(0), bottom: shown(2), width: p };
-}
+/** Where the padding of `side` is. */
+const band = (side: Side, padding: Four, { W, H }: Size): Rect => {
+  const p = padding[side];
+  return side % 2 === 0
+    ? { x: 0, y: side === 0 ? 0 : H - p, w: W, h: p }
+    : { x: side === 3 ? 0 : W - p, y: 0, w: p, h: H };
+};
 
 /** The padding of the sides that change, colored like the gap band of a snap, with a handle on the one under the pointer and its name and number. */
-export function PaddingHandle({ grab: { side, sides, mid }, padding }: Props) {
+export function PaddingHandle({
+  grab: { side, sides, mid },
+  padding,
+  size,
+}: Props) {
   const p = padding[side];
   const edge = EDGES[side];
   // Left and right are dragged sideways, so their handle stands upright.
@@ -31,13 +38,7 @@ export function PaddingHandle({ grab: { side, sides, mid }, padding }: Props) {
 
   return (
     <div class="pointer-events-none absolute inset-0 z-2001 font-ui">
-      {sides.map((s) => (
-        <div
-          key={s}
-          class="absolute bg-guide/45"
-          style={band(s, padding, sides)}
-        />
-      ))}
+      <Bands rects={sides.map((s) => band(s, padding, size))} />
       {/* A point in the middle of the band, or near the edge when it is thin. */}
       <SpacingHandle
         at={{ [edge]: `${Math.max(p, GRAB_PX) / 2}px`, [along]: `${mid}px` }}

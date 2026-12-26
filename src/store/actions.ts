@@ -2,21 +2,30 @@ import { align, alignAt, distribute } from "@/layout/arrange";
 import { follow } from "@/layout/follow";
 import {
   boundsOf,
+  contains,
   freeSpot,
-  reachable,
   rectOf,
   sameRect,
+  scrollSize,
 } from "@/layout/place";
 import type { Part } from "@/model/component";
 import { componentSize, ownParts, takeParts } from "@/model/component";
 import {
   DEFAULT_DATA,
   DEFAULT_SIZE,
-  KEEP_PX,
   MIN_PX,
   newPicture,
 } from "@/model/constants";
-import { freeCards, lockOf, lockTo, withLock } from "@/model/lock";
+import type { Place } from "@/model/group";
+import {
+  canGroup,
+  groupRoom,
+  insideGroup,
+  pageCards,
+  placeOf,
+  takeOut,
+} from "@/model/group";
+import { changePlace, freeCards, lockOf, lockTo, withLock } from "@/model/lock";
 import { withPalette } from "@/model/palette";
 import { RIO } from "@/model/rio";
 import { stickerById } from "@/model/stickers";
@@ -29,9 +38,11 @@ import type {
   City,
   Component,
   Doc,
+  Four,
   Frame,
   Label,
   Palette,
+  Point,
   Rect,
   Site,
   Size,
@@ -39,39 +50,73 @@ import type {
   Style,
 } from "@/model/types";
 import { resetRun } from "@/services/focus";
-import { isEqual, newId } from "@/utils";
+import { clamp, isEqual, newId } from "@/utils";
 import { insideBorder } from "@/utils/style";
 import { commit, getDoc, windowSize, write } from "./index";
 
+/** `into`: id of a Group to add it to, if it can be in one. It is made to fit there. A full Group grows down to hold it. */
 export function addCard(
   type: CardType,
   doc: Doc,
   size: Size,
   component?: Component,
+  into: string | null = null,
 ): string {
-  const box = component
+  const place = placeOf(doc, canGroup({ type }) ? into : null, size);
+  const { group } = place;
+  let { w, h } = component
     ? componentSize(component.id, doc.cards)
     : DEFAULT_SIZE[type];
-  const card = createCard(type, freeSpot(box, doc.cards, doc.frame, size));
+  const [top, right, bottom, left] = place.padding;
+  if (group) {
+    w = Math.max(MIN_PX, Math.min(w, place.W - left - right));
+    h = Math.max(MIN_PX, Math.min(h, place.H - top - bottom));
+  }
+  const spot = freeSpot(
+    { w, h },
+    doc.cards.filter((c) => c.group === group),
+    { ...place, overflow: group ? "auto" : doc.frame.overflow },
+    place,
+  );
+  const card = { ...createCard(type, spot), group };
   if (component) {
     card.component = component.id;
     card.style = component.style;
   }
-  commit((d) => ({ ...d, cards: [...d.cards, card] }));
+  const missing = Math.max(0, spot.y + h - (place.H - bottom));
+  commit((d) => ({
+    ...d,
+    cards: [
+      ...d.cards.map((c) =>
+        c.id === group && missing ? { ...c, h: c.h + missing } : c,
+      ),
+      card,
+    ],
+  }));
   return card.id;
 }
 
-/** Copies the cards a little lower and to the right, with the stickers stuck to them. A stuck sticker copied alone is stuck to the same card. A pet is not copied: a page has one at most. Returns the ids of the copies of `cards`, or of the cards themselves when there are none. */
+/** The cards among these, those in them, and the stickers stuck to any of them. */
+function goingWith(cards: Card[], ids: string[]): Card[] {
+  const own = cards
+    .filter((c) => [c.id, c.group].some((id) => id && ids.includes(id)))
+    .map((c) => c.id);
+  return cards.filter((c) =>
+    [c.id, lockOf(c)?.card].some((id) => id && own.includes(id)),
+  );
+}
+
+/** Copies the cards a little lower and to the right, with the stickers stuck to them and the cards in them. A stuck sticker copied alone is stuck to the same card. A pet is not copied: a page has one at most. Returns the ids of the copies of `cards`, or of the cards themselves when there are none. */
 export function duplicate(cards: Card[]): string[] {
   const chosen = cards.filter((c) => c.type !== "pet").map((c) => c.id);
   if (!chosen.length) return cards.map((c) => c.id);
   // In layer order, so stickers under their card stay under its copy.
-  const group = getDoc().cards.filter((c) => {
-    const lock = lockOf(c);
-    return chosen.includes(c.id) || (lock && chosen.includes(lock.card));
-  });
-  const ids = new Map(group.map((c) => [c.id, newId()]));
-  const copies = group.map((c) => {
+  const copied = goingWith(getDoc().cards, chosen);
+  const ids = new Map(copied.map((c) => [c.id, newId()]));
+  const copies = copied.map((c) => {
+    // Its place counts from the Group, which is copied too.
+    const inside = c.group && ids.get(c.group);
+    if (inside) return { ...c, id: ids.get(c.id)!, group: inside };
     const copy = { ...c, id: ids.get(c.id)!, x: c.x + 24, y: c.y + 24 };
     const lock = lockOf(c);
     if (!lock) return copy;
@@ -87,15 +132,131 @@ export function duplicate(cards: Card[]): string[] {
   return chosen.map((id) => ids.get(id)!);
 }
 
-/** Deletes cards, and the stickers stuck to them. */
+/** Deletes cards, the stickers stuck to them and the cards in them. */
 export const remove = (ids: string[]) =>
+  commit((d) => {
+    const gone = goingWith(d.cards, ids);
+    return { ...d, cards: d.cards.filter((c) => !gone.includes(c)) };
+  });
+
+/** Room left around cards when a Group is put around them, px. Less at the edges of the page, for the Group to stay on it. */
+const GROUP_MARGIN = 16;
+
+/** Puts cards into a Group, where they are on screen: into the one among them, which grows to hold them, else into a new one around them. They keep their look. A new Group has the room around them as its padding, so they keep to it. Stickers and pets stay out; a sticker stuck to one of the cards stays stuck to it. Returns the Group's id, "" when there is no card to put in. */
+export function groupCards(ids: string[]): string {
+  const doc = getDoc();
+  const { cards } = doc;
+  const chosen = pageCards(cards).filter((c) => ids.includes(c.id));
+  const added = chosen.filter(canGroup);
+  if (!added.length) return "";
+  const old = chosen.find((c) => c.type === "group");
+  const was = old && insideGroup(old);
+  const base = old ?? createCard("group", boundsOf(added));
+  const [top, right, bottom, left] = groupRoom(base);
+  const page = scrollSize(pageCards(cards), doc.frame, placeIn(doc, null));
+  const margins = ({ x, y, w, h }: Rect) =>
+    [y - top, page.W - x - w - right, page.H - y - h - bottom, x - left].map(
+      (room) => clamp(room, 0, GROUP_MARGIN),
+    ) as Four;
+  const box = boundsOf([
+    ...(was ? [was] : []),
+    ...added
+      .filter((c) => !was || !contains(was, c))
+      .map((c) => {
+        const [t, r, b, l] = margins(c);
+        return { x: c.x - l, y: c.y - t, w: c.w + l + r, h: c.h + t + b };
+      }),
+  ]);
+  const group: Card = {
+    ...base,
+    x: box.x - left,
+    y: box.y - top,
+    w: box.w + left + right,
+    h: box.h + top + bottom,
+    ...(!old && {
+      style: { ...base.style, padding: margins(boundsOf(added)) },
+    }),
+  };
+  const under: Card[] = [];
+  const above: Card[] = [];
+  cards.forEach((c, i) => {
+    const lock = lockOf(c);
+    const at = lock ? cards.findIndex((o) => o.id === lock.card) : -1;
+    if (added.includes(cards[at])) (i < at ? under : above).push(c);
+  });
+  const stuck = [...under, ...above].map((c) => c.id);
+  const inside = (c: Card, from: Pick<Rect, "x" | "y">): Card => ({
+    ...c,
+    group: group.id,
+    x: c.x + from.x - box.x,
+    y: c.y + from.y - box.y,
+  });
+  // A new Group takes the place of the topmost card.
+  const place = old ?? added.at(-1);
   commit((d) => ({
     ...d,
-    cards: d.cards.filter((c) => {
-      const lock = lockOf(c);
-      return !ids.includes(c.id) && !(lock && ids.includes(lock.card));
+    cards: cards.flatMap((c) => {
+      if (stuck.includes(c.id)) return [];
+      const kept = added.includes(c)
+        ? [inside(c, { x: 0, y: 0 })]
+        : c === old
+          ? []
+          : [was && c.group === group.id ? inside(c, was) : c];
+      return c === place ? [...kept, ...under, group, ...above] : kept;
     }),
   }));
+  return group.id;
+}
+
+/** Makes a Group just large enough for the cards in it and its padding. They stay where they are on screen, unless the Group would go past the left or top edge of the page: there it stops, and they move in. */
+export const fitGroup = (id: string) =>
+  commit(
+    (d) => {
+      const group = d.cards.find((c) => c.id === id);
+      const inside = d.cards.filter((c) => c.group === id);
+      if (!group || !inside.length) return d;
+      const box = boundsOf(inside);
+      const [top, right, bottom, left] = groupRoom(group).map(
+        (n, i) => n + group.style.padding[i],
+      );
+      const corner = insideGroup(group);
+      const to = {
+        x: Math.max(corner.x + box.x - left, Math.min(group.x, 0)),
+        y: Math.max(corner.y + box.y - top, Math.min(group.y, 0)),
+        w: left + box.w + right,
+        h: top + box.h + bottom,
+      };
+      const dx = group.style.padding[3] - box.x;
+      const dy = group.style.padding[0] - box.y;
+      if (!dx && !dy && sameRect(group, to)) return d;
+      return {
+        ...d,
+        cards: d.cards.map((c) =>
+          c.id === id
+            ? { ...c, ...to }
+            : c.group === id
+              ? { ...c, x: c.x + dx, y: c.y + dy }
+              : c,
+        ),
+      };
+    },
+    "",
+    false,
+  );
+
+/** Takes cards out of their Group, and every card out of the Groups among `ids`, which stay, empty. The cards stay where they are on screen, just above the Group. */
+export const ungroup = (ids: string[]) =>
+  commit((d) => {
+    const out = d.cards.filter(
+      (c) => c.group && (ids.includes(c.id) || ids.includes(c.group)),
+    );
+    if (!out.length) return d;
+    return { ...d, cards: takeOut(d.cards, out) };
+  });
+
+/** Drops cards into a Group, or on the page when null, moved by `by` on screen: see `changePlace`. */
+export const dropCards = (ids: string[], group: string | null, by: Point) =>
+  commit((d) => ({ ...d, cards: changePlace(d.cards, ids, group, by) }));
 
 /** Sticks a sticker, where it is, to a card. */
 export const lockSticker = (id: string, to: string) =>
@@ -117,20 +278,19 @@ export const unlockSticker = (id: string) =>
 export const setRect = (id: string, patch: Partial<Rect>, key = "") =>
   placeCards([id], ([r]) => [{ ...r, ...patch }], key && `${id}.${key}`);
 
-/** Moves cards together, to where `to` puts the box around them. They all stay reachable: the group stops as a whole rather than lose its shape. */
+/** Moves cards together, to where `to` puts the box around them. */
 export const moveCards = (
   ids: string[],
   to: (box: Rect) => Partial<Rect>,
   key = "",
 ) =>
   commit((d) => {
-    const group = d.cards.filter((c) => ids.includes(c.id));
+    const chosen = d.cards.filter((c) => ids.includes(c.id));
     // Undo took them away while their place was being typed.
-    if (!group.length) return d;
-    const box = boundsOf(group);
+    if (!chosen.length) return d;
+    const box = boundsOf(chosen);
     const { x = box.x, y = box.y } = to(box);
-    const dx = Math.max(x - box.x, ...group.map((c) => KEEP_PX - c.w - c.x));
-    const dy = Math.max(y - box.y, ...group.map((c) => KEEP_PX - c.h - c.y));
+    const [dx, dy] = [x - box.x, y - box.y];
     if (!dx && !dy) return d;
     return {
       ...d,
@@ -140,18 +300,25 @@ export const moveCards = (
     };
   }, key && `${ids.join()}.${key}`);
 
-/** Gives cards new places, worked out from their present ones and the frame. */
+/** The page in the window as it is now, or a Group. */
+const placeIn = (d: Doc, group: string | null) =>
+  placeOf(d, group, insideBorder(windowSize(), d.frame.borders));
+
+/** Gives cards new places, worked out from their present ones and where they all are, the page or a Group. */
 const placeCards = (
   ids: string[],
-  place: (cards: Rect[], frame: Frame) => Rect[],
+  place: (cards: Rect[], area: Place) => Rect[],
   key = "",
 ) =>
   commit((d) => {
-    const group = d.cards.filter((c) => ids.includes(c.id));
-    const places = place(group.map(rectOf), d.frame);
-    const moved = new Map(group.map((c, i) => [c, reachable(places[i])]));
+    const chosen = d.cards.filter((c) => ids.includes(c.id));
+    // Undo took them away while their place was being typed.
+    if (!chosen.length) return d;
+    const area = placeIn(d, chosen[0].group);
+    const places = place(chosen.map(rectOf), area);
+    const moved = new Map(chosen.map((c, i) => [c, places[i]]));
     // Already in place: nothing to undo.
-    if (group.every((c) => sameRect(c, moved.get(c)!))) return d;
+    if (chosen.every((c) => sameRect(c, moved.get(c)!))) return d;
     return {
       ...d,
       cards: d.cards.map((c) => {
@@ -161,37 +328,40 @@ const placeCards = (
     };
   }, key);
 
-/** Where cards go along an axis: inside the frame's border and padding, in the window as it is now. */
-function frameSpan(frame: Frame, axis: "x" | "y"): [number, number] {
-  const { W, H } = insideBorder(windowSize(), frame.borders);
-  const [top, right, bottom, left] = frame.padding;
+/** Where cards go along an axis: inside the padding. */
+function spanOf({ W, H, padding }: Place, axis: "x" | "y"): [number, number] {
+  const [top, right, bottom, left] = padding;
   return axis === "x" ? [left, W - right] : [top, H - bottom];
 }
 
-/** Lines cards up at one side, or the middle, of the box around them; cards that would pile up go a gap apart instead, kept inside the frame when they fit. */
+/** Lines cards up at one side, or the middle, of the box around them; cards that would pile up go a gap apart instead, kept inside the frame or their Group when they fit. */
 export const alignCards = (ids: string[], axis: "x" | "y", to: Align) =>
-  placeCards(ids, (cards, frame) =>
+  placeCards(ids, (cards, area) =>
     axis === "x"
-      ? align(cards, axis, to, frame.gapY, frameSpan(frame, "y"))
-      : align(cards, axis, to, frame.gapX, frameSpan(frame, "x")),
+      ? align(cards, axis, to, area.gapY, spanOf(area, "y"))
+      : align(cards, axis, to, area.gapX, spanOf(area, "x")),
   );
 
-/** Moves every card together to one side, or the middle, of the frame, inside its padding. */
-export function alignLayout(axis: "x" | "y", to: Align) {
-  const { cards, frame } = getDoc();
-  const [start, end] = frameSpan(frame, axis);
+/** Moves every card together to one side, or the middle, of the frame or of a Group, inside its padding. */
+export function alignLayout(
+  axis: "x" | "y",
+  to: Align,
+  group: string | null = null,
+) {
+  const doc = getDoc();
+  const [start, end] = spanOf(placeIn(doc, group), axis);
   moveCards(
-    freeCards(cards).map((c) => c.id),
+    freeCards(doc.cards, group).map((c) => c.id),
     (box) => ({
       [axis]: alignAt(axis === "x" ? box.w : box.h, to, start, end),
     }),
   );
 }
 
-/** Puts cards in one line, each the frame's gap after the one before. */
+/** Puts cards in one line, each a gap after the one before. */
 export const distributeCards = (ids: string[], axis: "x" | "y") =>
-  placeCards(ids, (cards, frame) =>
-    distribute(cards, axis, axis === "x" ? frame.gapX : frame.gapY),
+  placeCards(ids, (cards, area) =>
+    distribute(cards, axis, axis === "x" ? area.gapX : area.gapY),
   );
 
 const editCard = (id: string, edit: (c: Card) => Card, key = "") =>
@@ -377,24 +547,19 @@ export const addSongs = (id: string, songs: Song[]) =>
   );
 
 /** The card's box in the shape of a sticker, width divided by height: as large and with the same center, so the selection goes around the sticker. It goes no further past the frame's padding than the card already did. */
-function shapeFor(c: Rect, ratio: number): Rect {
+function shapeFor(c: Card, ratio: number): Rect {
   const area = c.w * c.h;
   const w = Math.max(MIN_PX, Math.round(Math.sqrt(area * ratio)));
   const h = Math.max(MIN_PX, Math.round(Math.sqrt(area / ratio)));
-  const { frame } = getDoc();
+  const within = placeIn(getDoc(), c.group);
   // Along an axis: centered, then pushed back in, the start before the end.
   const place = (at: number, size: number, next: number, axis: "x" | "y") => {
-    const [start, end] = frameSpan(frame, axis);
+    const [start, end] = spanOf(within, axis);
     const centered = at + (size - next) / 2;
     const most = Math.max(at + size, end) - next;
     return Math.round(Math.max(Math.min(centered, most), Math.min(at, start)));
   };
-  return reachable({
-    x: place(c.x, c.w, w, "x"),
-    y: place(c.y, c.h, h, "y"),
-    w,
-    h,
-  });
+  return { x: place(c.x, c.w, w, "x"), y: place(c.y, c.h, h, "y"), w, h };
 }
 
 /** Puts another sticker on a card, one of the app's or an image: it takes the sticker's shape, width divided by height, and the colors are the file's again, unless both are of Rio. */
@@ -420,39 +585,47 @@ export const setSticker = (
       : c,
   );
 
-/** Puts another widget in a card, with its default content. The card itself stays as it is, but a pet's bed has to stand on its bottom, and only a bed. */
+/** Puts another widget in a card, with its default content. The card itself stays as it is, but a pet's bed has to stand on its bottom, and only a bed. What can't be in a Group leaves the one the card is in. */
 export function setWidget(id: string, type: CardType) {
-  editCard(
-    id,
-    (c) =>
-      ({
-        ...c,
-        type,
-        data: DEFAULT_DATA[type],
-        // The look of a component is as it was made.
-        ...(!c.component &&
-          [c.type, type].includes("pet") && {
-            style: refit(c.style, c.type, type),
-          }),
-        ...(type === "sticker" &&
-          shapeFor(c, stickerById(DEFAULT_DATA.sticker.file)!.ratio)),
-      }) as Card,
-  );
+  const filled = (c: Card) =>
+    ({
+      ...c,
+      type,
+      data: DEFAULT_DATA[type],
+      // The look of a component is as it was made.
+      ...(!c.component &&
+        [c.type, type].includes("pet") && {
+          style: refit(c.style, c.type, type),
+        }),
+      ...(type === "sticker" &&
+        shapeFor(c, stickerById(DEFAULT_DATA.sticker.file)!.ratio)),
+    }) as Card;
+  commit((d) => {
+    const cards = d.cards.map((c) => (c.id === id ? filled(c) : c));
+    const out = cards.filter((c) => c.id === id && c.group && !canGroup(c));
+    return isEqual(cards, d.cards) ? d : { ...d, cards: takeOut(cards, out) };
+  });
   // The card may have had a timer before.
   if (type === "focus") resetRun(id);
 }
 
-/** Puts a card above or below all the others. The stickers stuck to it come along: those above it stay just above, those under it just under. */
+/** Puts a card above or below all the others in its place, the page or a Group. The stickers stuck to it, or to a card in it, come along: those above it stay just above, those under it just under. Those of a card in a Group stay: they are on the page. */
 export const toLayer = (id: string, layer: "front" | "back") =>
   commit((d) => {
     const at = d.cards.findIndex((c) => c.id === id);
-    const stickers = d.cards.filter((c) => lockOf(c)?.card === id);
+    const stickers = d.cards.filter((c) => {
+      const card = d.cards.find((o) => o.id === lockOf(c)?.card);
+      return card && (card.group ?? card.id) === id;
+    });
     const under = stickers.filter((c) => d.cards.indexOf(c) < at);
     const above = stickers.filter((c) => d.cards.indexOf(c) > at);
     const moved = [...under, d.cards[at], ...above];
     const rest = d.cards.filter((c) => !moved.includes(c));
     const cards = layer === "front" ? [...rest, ...moved] : [...moved, ...rest];
-    return cards.every((c, i) => c === d.cards[i]) ? d : { ...d, cards };
+    const { group } = d.cards[at];
+    const inPlace = (all: Card[]) => all.filter((c) => c.group === group);
+    const now = inPlace(d.cards);
+    return inPlace(cards).every((c, i) => c === now[i]) ? d : { ...d, cards };
   });
 
 /** `key`: consecutive changes with the same key merge into one undo step. */
@@ -469,23 +642,25 @@ export const setPalette = (patch: Partial<Palette>, key = "") =>
     key && `palette.${key}`,
   );
 
-/** Changes the padding or the gaps; cards placed by them follow. Counts from the start of the run of changes, so going back to the first number puts every card back. */
+/** Changes the padding or the gaps of the page, or of a Group; cards placed by them follow. Counts from the start of the run of changes, so going back to the first number puts every card back. */
 export const setSpacing = (
   patch: Partial<Pick<Frame, "padding" | "gapX" | "gapY">>,
   key: string,
-) =>
+  group: string | null = null,
+) => {
+  // Its cards follow in `commit`.
+  if (group) return setStyle(group, patch, key);
   commit((d, base) => {
-    const frame = { ...d.frame, ...patch };
-    const size = insideBorder(windowSize(), frame.borders);
+    const next = { ...d, frame: { ...d.frame, ...patch } };
     // Stuck stickers go with their cards instead.
     const free = freeCards(base.cards);
-    const places = follow(free, base.frame, frame, size);
+    const places = follow(free, placeIn(base, null), placeIn(next, null));
     return {
-      ...d,
-      frame,
+      ...next,
       cards: base.cards.map((c) => {
         const to = places[free.indexOf(c)];
         return !to || sameRect(c, to) ? c : { ...c, ...to };
       }),
     };
   }, `frame.${key}`);
+};

@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_FRAME, DEFAULT_SIZE, KEEP_PX } from "@/model/constants";
-import type { Frame, Rect } from "@/model/types";
+import { DEFAULT_FRAME, DEFAULT_SIZE } from "@/model/constants";
+import type { Four, Frame, Rect } from "@/model/types";
 import { align, alignAt, distribute } from "./arrange";
 import { follow } from "./follow";
-import { dragGap, seamAt, seamBetween, seamsOf } from "./gap";
+import { bandSpan, dragGap, seamAt, seamBetween, seamsOf } from "./gap";
 import { dragPadding, paddingAt, sidesOf } from "./padding";
-import { freeSpot, reachable, scrollSize } from "./place";
+import { freeSpot, scrollSize } from "./place";
+import type { Contents, Surroundings } from "./snap";
 import { resizeRect, snapMove, snapResize } from "./snap";
 
 const rect = (x: number, y: number, w: number, h: number): Rect => ({
@@ -36,14 +37,6 @@ describe("scroll area", () => {
       W: 1440,
       H: 930,
     });
-  });
-  it("cards never get lost past the left and top edges, where it doesn't scroll", () => {
-    expect(reachable(rect(-900, -900, 200, 100))).toEqual(
-      rect(KEEP_PX - 200, KEEP_PX - 100, 200, 100),
-    );
-    expect(reachable(rect(-50, 9000, 200, 100))).toEqual(
-      rect(-50, 9000, 200, 100),
-    );
   });
 });
 
@@ -134,13 +127,13 @@ describe("snap", () => {
     const beside = snapMove(rect(709, 340, 90, 200), around([other]));
     expect(beside.rect.x).toBe(712);
     expect(beside.guides).toEqual([
-      { kind: "gap", rect: rect(700, 340, 12, 60) },
+      { kind: "gap", rect: rect(700, 12, 12, 786) },
     ]);
     // The edge at 700, though the gap at 712 would be closer.
     expect(snapMove(rect(709, 600, 90, 90), around([other])).rect.x).toBe(700);
     const left = snapMove(rect(400, 340, 90, 200), around([other]));
     expect(left.rect.x).toBe(398);
-    expect(left.guides[0].rect).toEqual(rect(488, 340, 12, 60));
+    expect(left.guides[0].rect).toEqual(rect(488, 12, 12, 786));
   });
 
   it("beside a card, keeps the gap rather than touch it", () => {
@@ -181,6 +174,24 @@ describe("snap", () => {
       { kind: "gap", rect: rect(1420, 0, 20, 810) },
       { kind: "gap", rect: rect(0, 780, 1440, 30) },
     ]);
+  });
+
+  it("in a Group, snaps to its sixths; on a side too short for that, only to its middle", () => {
+    const group = (h: number) => ({
+      others: [],
+      frame: frame({}),
+      size: { W: 1200, H: h },
+      inGroup: true,
+    });
+    const at = (x: number, y: number, h: number) =>
+      snapMove(rect(x, y, 101, 77), group(h)).rect;
+    for (const part of [200, 400, 600, 800, 1000])
+      expect(at(part + 5, 300, 900).x).toBe(part);
+    // A tenth of it, which only the page has.
+    expect(at(120 + 5, 300, 900).x).toBe(125);
+    expect(at(300, 100 + 5, 600).y).toBe(100);
+    expect(at(300, 50 + 5, 300).y).toBe(55);
+    expect(at(300, 150 + 5, 300).y).toBe(150);
   });
 
   it("only a line at the frame's edge when there is no padding", () => {
@@ -242,6 +253,62 @@ describe("snap", () => {
     );
   });
 
+  it("a Group's edges snap to the cards in it: at its padding, touching, or a gap from one that follows the edge", () => {
+    const group = rect(303, 203, 500, 300);
+    const still = {
+      rect: rect(16, 20, 200, 100),
+      follows: { x: false, y: false },
+    };
+    const goes = {
+      rect: rect(372, 20, 100, 80),
+      follows: { x: true, y: false },
+    };
+    // Inside a 4px border and a 30px label.
+    const inside = (...cards: Contents["cards"]) => ({
+      ...around(),
+      contents: {
+        area: {
+          W: 492,
+          H: 262,
+          padding: [20, 20, 20, 20] as Four,
+          gapX: 10,
+          gapY: 10,
+        },
+        room: [34, 4, 4, 4] as Four,
+        cards,
+      },
+    });
+    const to = (handle: string, w: number, contents: Surroundings) => {
+      const by = w - group.w;
+      const live = resizeRect(group, handle, handle === "e" ? by : -by, 0);
+      return snapResize(live, handle, contents);
+    };
+    // 216px to the end of the card, the padding, and the borders.
+    const right = to("e", 249, inside(still));
+    expect(right.rect).toEqual(rect(303, 203, 244, 300));
+    expect(right.guides).toEqual([
+      { kind: "gap", inside: true, rect: rect(523, 237, 20, 262) },
+    ]);
+    expect(to("e", 227, inside(still)).rect.w).toBe(224);
+    // From the left the card comes along: the same width, the right edge still.
+    const left = to("w", 249, inside(still));
+    expect(left.rect).toEqual(rect(559, 203, 244, 300));
+    expect(left.guides).toEqual([
+      { kind: "gap", inside: true, rect: rect(779, 237, 20, 262) },
+    ]);
+    // The second card, 20px from the right, meets the first: 216 + 10 + 100 + 20.
+    const both = to("e", 350, inside(still, goes));
+    expect(both.rect.w).toBe(354);
+    expect(both.guides).toEqual([
+      { kind: "gap", inside: true, rect: rect(523, 257, 10, 222) },
+    ]);
+    // Alone, it stops at the left padding.
+    expect(to("e", 150, inside(goes)).rect.w).toBe(148);
+    expect(
+      snapResize(resizeRect(group, "s", 0, -120), "s", inside(still)).rect.h,
+    ).toBe(178);
+  });
+
   it("resizing never goes below 24px, even when snapping", () => {
     const card = rect(300, 300, 100, 100);
     const other = around([rect(320, 100, 200, 100)]);
@@ -257,7 +324,7 @@ describe("snap", () => {
 describe("cards following the padding and the gap", () => {
   const was = frame({});
   const to = (patch: Partial<Frame>, cards: Rect[], from = was) =>
-    follow(cards, from, { ...from, ...patch }, size);
+    follow(cards, { ...from, ...size }, { ...from, ...patch, ...size });
   /** The same layout with x and y swapped, in a window turned the same way. */
   const turn = ({ x, y, w, h }: Rect) => rect(y, x, h, w);
 
@@ -440,10 +507,10 @@ describe("cards following the padding and the gap", () => {
     ]);
   });
 
-  it("keeps part of a card in the frame", () => {
+  it("lets a card go out of the frame", () => {
     const right = rect(1328, 300, 100, 100);
-    const [moved] = to({ padding: [12, 1430, 12, 12] }, [right]);
-    expect(moved.x).toBe(KEEP_PX - 100);
+    const [moved] = to({ padding: [12, 1530, 12, 12] }, [right]);
+    expect(moved.x).toBe(-190);
   });
 
   it("changes nothing when the padding and the gap stay the same", () => {
@@ -610,6 +677,21 @@ describe("gaps on screen", () => {
     ]);
   });
 
+  it("its band goes on both ways until a card in its way, or the padding", () => {
+    const gap = rect(300, 200, 12, 100);
+    const span = (...cards: Rect[]) => bandSpan("x", gap, cards, [10, 790]);
+    expect(span(rect(100, 200, 200, 100), rect(312, 200, 90, 100))).toEqual([
+      10, 790,
+    ]);
+    // Across the gap: above, below, and one that only ends in it.
+    expect(span(rect(10, 10, 600, 90))).toEqual([100, 790]);
+    expect(span(rect(10, 500, 600, 90), rect(100, 50, 205, 80))).toEqual([
+      130, 500,
+    ]);
+    // Cards out in the padding: still all of the part between them.
+    expect(bandSpan("x", gap, [], [250, 280])).toEqual([200, 300]);
+  });
+
   it("none when the gap is 0", () => {
     const cards = [card("a", 100, 100, 200, 100), card("b", 300, 100, 50, 50)];
     expect(seamsOf(cards, { gapX: 0, gapY: 12 })).toEqual([]);
@@ -640,11 +722,10 @@ describe("gaps on screen", () => {
 
   it("dragging right or down widens the gap; Shift steps by 8; locked changes both", () => {
     const free = { shift: false, locked: false };
-    expect(dragGap(gaps, "x", 5, free)).toEqual({ gapX: 17, gapY: 12 });
-    expect(dragGap(gaps, "y", -20, free)).toEqual({ gapX: 12, gapY: 0 });
+    expect(dragGap(gaps, "x", 5, free)).toEqual({ gapX: 17 });
+    expect(dragGap(gaps, "y", -20, free)).toEqual({ gapY: 0 });
     expect(dragGap(gaps, "x", 7, { ...free, shift: true })).toEqual({
       gapX: 16,
-      gapY: 12,
     });
     expect(dragGap(gaps, "y", 3, { ...free, locked: true })).toEqual({
       gapX: 15,

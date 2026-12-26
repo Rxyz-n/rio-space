@@ -6,6 +6,7 @@ import {
   shownImageIds,
   toSaved,
 } from "@/model/doc";
+import { followGroups } from "@/model/group";
 import { lockOf, settle, withLock } from "@/model/lock";
 import { cleanName, FIRST_PAGE, parsePages } from "@/model/pages";
 import { blankPage } from "@/model/templates";
@@ -189,15 +190,20 @@ function set(next: Doc) {
   emit();
 }
 
-/** An undoable change. The callback gets the current Doc and the Doc from the start of the run of changes with the same `key`. */
-export function commit(change: (current: Doc, base: Doc) => Doc, key = "") {
+/** An undoable change. The callback gets the current Doc and the Doc from the start of the run of changes with the same `key`. `follows`: whether the cards in a Group that changes size go with its edges. */
+export function commit(
+  change: (current: Doc, base: Doc) => Doc,
+  key = "",
+  follows = true,
+) {
   const now = Date.now();
   const merging =
     !!key && gesture?.key === key && (held || now - gesture.at < MERGE_MS);
   const base = merging ? gesture!.base : doc;
-  const changed = change(doc, base);
-  if (changed === doc) return;
-  // Stuck stickers go where their cards now are.
+  const asked = change(doc, base);
+  if (asked === doc) return;
+  const changed = follows ? followGroups(asked, doc, base) : asked;
+  // Stuck stickers go where their cards now are, and cards leave a Group that is gone.
   const cards = settle(changed.cards);
   const next = cards === changed.cards ? changed : { ...changed, cards };
   if (!merging) past = [...past, doc].slice(-HISTORY_LIMIT);
@@ -306,11 +312,15 @@ async function changePages(change: (list: Page[]) => Page[]) {
 /** Adds a page with this layout and opens it. */
 export async function createPage(name: string, layout: Doc) {
   const id = newId();
-  // New card ids, so a copy of a page shares none with the original. Stickers stay stuck to the same cards.
+  // New card ids, so a copy of a page shares none with the original. Stickers stay stuck to the same cards, and cards stay in the same Groups.
   const ids = new Map(layout.cards.map((c) => [c.id, newId()]));
   const cards = layout.cards.map((c) => {
     const lock = lockOf(c);
-    const copy = { ...c, id: ids.get(c.id)! };
+    const copy = {
+      ...c,
+      id: ids.get(c.id)!,
+      group: c.group && ids.get(c.group)!,
+    };
     return lock ? withLock(copy, { ...lock, card: ids.get(lock.card)! }) : copy;
   });
   await platform.save(keyOf(id), { ...toSaved({ ...layout, cards }), rev });

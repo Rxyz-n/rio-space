@@ -36,6 +36,7 @@ const ABOUT: Record<WidgetType, { icon: IconName; text: string }> = {
   },
   sticker: { icon: "sticker", text: "A cute picture, outlined like a cutout" },
   pet: { icon: "paw", text: "A cat that walks along your cards" },
+  group: { icon: "group", text: "Several widgets on one card" },
 };
 
 interface Props {

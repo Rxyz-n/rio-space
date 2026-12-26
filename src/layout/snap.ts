@@ -1,19 +1,26 @@
 import { MIN_PX } from "@/model/constants";
-import type { Frame, Rect, Size } from "@/model/types";
+import type { Four, Frame, Rect, Size } from "@/model/types";
+import type { Area } from "./follow";
+import { bandSpan } from "./gap";
 import type { Axis } from "./place";
-import { KEYS, reachable } from "./place";
+import { KEYS } from "./place";
 
 /** How close, in px, an edge or a center has to be to snap. */
 const PULL = 12;
 
-/** Where the frame is divided; its edges, 0 and 1, are apart from these. */
+/** Where the frame is divided, and a Group; their edges, 0 and 1, are apart from these. */
 const DIVISIONS = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9];
+const GROUP_DIVISIONS = [1 / 6, 1 / 3, 0.5, 2 / 3, 5 / 6];
+/** Shortest side of a Group that is divided so, px. On a shorter one the lines are so close that a card would always stick to one: only the middle counts. */
+const DIVIDED_PX = 36 * PULL;
 const ANCHORS: Anchor[] = [0, 0.5, 1];
 
 /** A line the card is aligned to, or the gap between it and a card next to it or the edge of the frame. */
 export interface Guide {
   kind: "line" | "gap";
   rect: Rect;
+  /** Whether it is in the Group being resized. */
+  inside?: boolean;
 }
 
 export interface Snapped {
@@ -24,8 +31,21 @@ export interface Snapped {
 /** What a card can snap to. */
 export interface Surroundings {
   others: Rect[];
-  frame: Frame;
+  /** The frame, or the Group they are in. */
+  frame: Pick<Frame, "padding" | "gapX" | "gapY">;
   size: Size;
+  inGroup?: boolean;
+  /** What is in the Group being resized: its edges snap to that too. */
+  contents?: Contents;
+}
+
+/** The cards in a Group before it is resized, and the place it gives them. */
+export interface Contents {
+  area: Area;
+  /** What its borders and label take: top, right, bottom, left. */
+  room: Four;
+  /** Placed from its inner corner. `follows`: whether they go with its right or bottom edge; the others keep their place. */
+  cards: { rect: Rect; follows: Record<Axis, boolean> }[];
 }
 
 /** The part of the card that snaps: its start, center or end. */
@@ -37,11 +57,117 @@ interface Target {
   guide: Guide;
 }
 
+/** Where the edges of a Group being resized leave the padding next to a card in it, or touch the card, or bring a card that follows them a gap away from one that doesn't. */
+function contentTargets(
+  axis: Axis,
+  group: Rect,
+  { area, room, cards }: Contents,
+): Target[] {
+  const [at, len, across, breadth] = KEYS[axis];
+  /** The inside of the Group along an axis, on the page, and how much longer it is than before. */
+  const span = (axis: Axis) => {
+    const [at, len] = KEYS[axis];
+    const [before, after, was] =
+      axis === "x" ? [room[3], room[1], area.W] : [room[0], room[2], area.H];
+    const start = group[at] + before;
+    const end = group[at] + group[len] - after;
+    return { start, end, grown: end - start - was };
+  };
+  const along = span(axis);
+  const beside = span(axis === "x" ? "y" : "x");
+  const placed = cards.map(({ rect, follows }) => {
+    const start = along.start + rect[at] + (follows[axis] ? along.grown : 0);
+    const from =
+      beside.start +
+      rect[across] +
+      (follows[axis === "x" ? "y" : "x"] ? beside.grown : 0);
+    return {
+      follows: follows[axis],
+      start,
+      end: start + rect[len],
+      from,
+      to: from + rect[breadth],
+    };
+  });
+  const rects = placed.map(
+    ({ start, end, from, to }) =>
+      ({
+        [at]: start,
+        [len]: end - start,
+        [across]: from,
+        [breadth]: to - from,
+      }) as Record<keyof Rect, number>,
+  );
+  const still = placed.filter((c) => !c.follows);
+  const going = placed.filter((c) => c.follows);
+  const [top, right, bottom, left] = area.padding;
+  const [before, after, gap] =
+    axis === "x" ? [left, right, area.gapX] : [top, bottom, area.gapY];
+  /** Where the bands over gaps end. */
+  const ends: [number, number] =
+    axis === "x"
+      ? [beside.start + top, beside.end - bottom]
+      : [beside.start + left, beside.end - right];
+
+  /** The Group's edge goes where `start` and `end`, which it moves apart, are `space` apart. */
+  const apart = (
+    start: number,
+    end: number,
+    space: number,
+    [from, to]: [number, number],
+  ): Target[] => {
+    const change = space - (end - start);
+    const guide: Guide = {
+      kind: space ? "gap" : "line",
+      inside: true,
+      rect: {
+        ...group,
+        [at]: start,
+        [len]: space || 1,
+        [across]: from,
+        [breadth]: to - from,
+      },
+    };
+    return [
+      { anchor: 0, pos: group[at] - change, guide },
+      { anchor: 1, pos: group[at] + group[len] + change, guide },
+    ];
+  };
+  const whole: [number, number] = [beside.start, beside.end];
+  return [
+    ...[...new Set(still.map((c) => c.end))].flatMap((end) =>
+      [...new Set([0, after])].flatMap((space) =>
+        apart(end, along.end, space, whole),
+      ),
+    ),
+    ...[...new Set(going.map((c) => c.start))].flatMap((start) =>
+      [...new Set([0, before])].flatMap((space) =>
+        apart(along.start, start, space, whole),
+      ),
+    ),
+    ...still.flatMap((a) =>
+      going.flatMap((b) => {
+        const from = Math.max(a.from, b.from);
+        const to = Math.min(a.to, b.to);
+        if (from >= to) return [];
+        const between = {
+          [at]: a.end,
+          [len]: gap,
+          [across]: from,
+          [breadth]: to - from,
+        } as Record<keyof Rect, number>;
+        const span = gap ? bandSpan(axis, between, rects, ends) : whole;
+        return apart(a.end, b.start, gap, span);
+      }),
+    ),
+  ];
+}
+
 /** Everything `card` can snap to along an axis, with the guide to show once it is there. */
 function targets(
   axis: Axis,
   card: Rect,
-  { others, frame, size }: Surroundings,
+  { others, frame, size, inGroup, contents }: Surroundings,
 ): Target[] {
   const [at, len, across, breadth] = KEYS[axis];
   const [top, right, bottom, left] = frame.padding;
@@ -76,18 +202,27 @@ function targets(
     target("line", anchor, pos, [pos, 1], across);
   /** All along the frame. */
   const whole: [number, number] = [0, Math.max(height, cardEnd)];
+  /** Where the bands over gaps end. */
+  const ends: [number, number] =
+    axis === "x" ? [top, whole[1] - bottom] : [left, whole[1] - right];
   const frameLine = (anchor: Anchor, pos: number) => line(anchor, pos, whole);
+  const divisions = !inGroup
+    ? DIVISIONS
+    : screen < DIVIDED_PX
+      ? [0.5]
+      : GROUP_DIVISIONS;
 
   return [
     frameLine(0, 0),
     ...(before ? [target("gap", 0, before, [0, before], whole)] : []),
-    ...DIVISIONS.flatMap((part) =>
+    ...divisions.flatMap((part) =>
       ANCHORS.map((anchor) => frameLine(anchor, screen * part)),
     ),
     ...(after
       ? [target("gap", 1, screen - after, [screen - after, after], whole)]
       : []),
     frameLine(1, screen),
+    ...(contents ? contentTargets(axis, card, contents) : []),
     ...others.flatMap((o): Target[] => {
       const start = o[at];
       const end = start + o[len];
@@ -109,10 +244,21 @@ function targets(
         cardLine(1, end),
       ];
       if (touch) return lines;
+      const band = (anchor: Anchor, pos: number, gapStart: number) => {
+        const between = {
+          ...card,
+          [at]: gapStart,
+          [len]: gap,
+          [across]: from,
+          [breadth]: to - from,
+        };
+        const span = bandSpan(axis, between, others, ends);
+        return target("gap", anchor, pos, [gapStart, gap], span);
+      };
       return [
         ...lines,
-        target("gap", 0, end + gap, [end, gap], [from, to]),
-        target("gap", 1, start - gap, [start - gap, gap], [from, to]),
+        band(0, end + gap, end),
+        band(1, start - gap, start - gap),
       ];
     }),
   ];
@@ -145,7 +291,7 @@ function guidesOf(
   anchors: Anchor[],
   around: Surroundings,
 ): Guide[] {
-  const [, , across, breadth] = KEYS[axis];
+  const [at, , across, breadth] = KEYS[axis];
   const lines = new Map<number, Guide>();
   const gaps: Guide[] = [];
   for (const target of targets(axis, card, around)) {
@@ -155,7 +301,8 @@ function guidesOf(
       Math.abs(offset(axis, card, target)) > 0.5
     )
       continue;
-    const { guide, pos } = target;
+    const { guide } = target;
+    const pos = guide.rect[at];
     if (guide.kind === "gap") {
       gaps.push(guide);
       continue;
@@ -191,7 +338,7 @@ const finish = (
   anchorsY: Anchor[],
   around: Surroundings,
 ): Snapped => {
-  const final = reachable(roundRect(rect));
+  const final = roundRect(rect);
   return {
     rect: final,
     guides: [

@@ -1,6 +1,8 @@
 import { MIN_PX } from "@/model/constants";
 import type { Frame, Rect, Size } from "@/model/types";
-import { reachable } from "./place";
+
+/** Where cards are placed: its size, and the padding and gaps they keep there. */
+export interface Area extends Size, Pick<Frame, "padding" | "gapX" | "gapY"> {}
 
 /** A card along one axis, and the room it takes across it. */
 interface Span {
@@ -10,7 +12,7 @@ interface Span {
   to: number;
 }
 
-/** Where the padding ends at both sides of the frame, and the gap, along one axis. */
+/** Where the padding ends at both sides of the area, and the gap, along one axis. */
 interface Spacing {
   start: number;
   end: number;
@@ -46,6 +48,7 @@ function followAxis(
   was: Spacing,
   now: Spacing,
   gapAcross: number,
+  stretches: boolean,
 ): Span[] {
   // Corner to corner counts too, or the two could end up on top of each other.
   const isBefore = (a: Span, b: Span) =>
@@ -81,7 +84,7 @@ function followAxis(
     });
   };
 
-  /** Stretches a group from one side of the frame to the other. */
+  /** Stretches a group from one side of the area to the other. */
   const stretch = (group: Span[]) => {
     // Every card counts with the gap after it, so cards that line up still do.
     const scale = Math.max(
@@ -101,7 +104,8 @@ function followAxis(
   const follows = (group: Span[]) => {
     const atStart = group.some((c) => c.start === was.start);
     const atEnd = group.some((c) => c.end === was.end);
-    if (atStart && atEnd && was.end > was.start) return stretch(group);
+    if (stretches && atStart && atEnd && was.end > was.start)
+      return stretch(group);
     if (atEnd && !atStart)
       return spread(group.map(flip), was.end - now.end).map(flip);
     return spread(group, atStart ? now.start - was.start : 0);
@@ -120,23 +124,24 @@ function followAxis(
 }
 
 /**
- * New places of the cards, in the same order, after the frame's padding or gap changed.
+ * New places of the cards, in the same order, after the size, padding or gap of the page or Group they are in changed.
  * Cards exactly at the padding, or a gap away from one another, stay so, and those a gap above or below
  * one another with edges lined up move together; the others don't move.
- * Cards keep their size, unless they lie across a gap, or together they fill the frame from one side to the other.
+ * Cards keep their size, unless they lie across a gap, or together they fill the area from one side to the other.
+ * Without `stretches`, those that fill it keep their size too, and count from the left or the top.
  */
 export function follow(
   cards: Rect[],
-  was: Frame,
-  now: Frame,
-  { W, H }: Size,
+  was: Area,
+  now: Area,
+  stretches = true,
 ): Rect[] {
-  const alongX = ({ padding, gapX }: Frame): Spacing => ({
+  const alongX = ({ W, padding, gapX }: Area): Spacing => ({
     start: padding[3],
     end: W - padding[1],
     gap: gapX,
   });
-  const alongY = ({ padding, gapY }: Frame): Spacing => ({
+  const alongY = ({ H, padding, gapY }: Area): Spacing => ({
     start: padding[0],
     end: H - padding[2],
     gap: gapY,
@@ -151,6 +156,7 @@ export function follow(
     alongX(was),
     alongX(now),
     was.gapY,
+    stretches,
   );
   const ys = followAxis(
     cards.map((c) => ({
@@ -162,13 +168,12 @@ export function follow(
     alongY(was),
     alongY(now),
     was.gapX,
+    stretches,
   );
-  return xs.map((x, i) =>
-    reachable({
-      x: x.start,
-      y: ys[i].start,
-      w: x.end - x.start,
-      h: ys[i].end - ys[i].start,
-    }),
-  );
+  return xs.map((x, i) => ({
+    x: x.start,
+    y: ys[i].start,
+    w: x.end - x.start,
+    h: ys[i].end - ys[i].start,
+  }));
 }

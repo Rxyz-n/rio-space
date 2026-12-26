@@ -65,8 +65,6 @@ import type {
 export const MIN_PX = 24;
 /** Limits for a card, in px: how far it can be from the frame's corner, and its largest side. */
 export const FAR_PX = 20000;
-/** How much of a card always stays inside the frame, so it can be grabbed and dragged back. */
-export const KEEP_PX = 24;
 /** Most fills a frame or a card can have. */
 export const MAX_FILLS = 5;
 /** Most borders a frame or a card can have. */
@@ -105,6 +103,7 @@ export const WIDGET_NAMES: Record<WidgetType, string> = {
   "led-board": "LED board",
   sticker: "Sticker",
   pet: "Pixel pet",
+  group: "Group",
 };
 /** Every widget, under the title it is listed by. */
 export const WIDGET_GROUPS: Record<string, WidgetType[]> = {
@@ -119,8 +118,8 @@ export const WIDGET_GROUPS: Record<string, WidgetType[]> = {
   "Games & media": ["progress", "airing", "music", "stamina", "games"],
   "Web & computer": ["search", "shortcut", "cpu-ram", "battery"],
   Decoration: ["pictures", "greeting", "marquee", "led-board"],
-  // Unlike other cards: a sticker has no box, a pet leaves its card. A card keeps one of these for good: no other widget takes its place, nor the other way round.
-  Special: ["sticker", "pet"],
+  // Unlike other cards: a Group holds cards, a sticker has no box, a pet leaves its card. A card keeps one of these for good: no other widget takes its place, nor the other way round.
+  Special: ["group", "sticker", "pet"],
 };
 export const CARD_NAMES: Record<CardType, string> = {
   empty: "Card",
@@ -561,6 +560,7 @@ export const DEFAULT_DATA: CardData = {
     lock: null,
   },
   pet: { fur: "", ears: "", mood: "normal", bed: "basket" },
+  group: {},
 };
 
 /** Size of a new card, in px. Two cards and the default gap are as wide as the widest ones. */
@@ -591,6 +591,7 @@ export const DEFAULT_SIZE: Record<CardType, Pick<Rect, "w" | "h">> = {
   // As wide for its height as the ribbon bow.
   sticker: { w: 160, h: 120 },
   pet: { w: 240, h: 120 },
+  group: { w: 492, h: 252 },
 };
 
 /** Near black and near white: the defaults never use the pure ones. */

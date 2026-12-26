@@ -4,7 +4,7 @@ import { solid } from "@/model/constants";
 import { toSaved } from "@/model/doc";
 import { freeName } from "@/model/pages";
 import { blankPage, createCard } from "@/model/templates";
-import type { Doc } from "@/model/types";
+import type { Card, Doc } from "@/model/types";
 
 const removeUnused = vi.hoisted(() => vi.fn(async (_used: string[]) => {}));
 vi.mock("@/services/images", () => ({
@@ -152,6 +152,20 @@ describe("pages", () => {
     expect(gapOf("canvas")).not.toBe(21);
     await tab.openPage(work);
     expect(tab.getDoc().frame.gapX).toBe(21);
+  });
+
+  it("keeps the cards of a copied page in the copies of their Groups", async () => {
+    const tab = await openTab();
+    const doc = build();
+    const [group, note] = doc.cards;
+    doc.cards = [
+      { ...group, type: "group", data: {} } as Card,
+      { ...note, group: group.id },
+    ];
+    await tab.createPage("Work", doc);
+    const { cards } = tab.getDoc();
+    expect(cards[0].id).not.toBe(group.id);
+    expect(cards[1].group).toBe(cards[0].id);
   });
 
   it("saves what is typed while another page is loading", async () => {

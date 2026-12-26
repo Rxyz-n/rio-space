@@ -529,6 +529,8 @@ export interface CardData {
   };
   /** The card has the bed of a cat, which walks all over the page. fur, ears: "" for the cat's own colors, PET_FUR and PET_EARS; the colors of the bed are the card's. Where the cat is, is not part of the layout: see components/widgets/pet/pet-life.ts. */
   pet: { fur: string; ears: string; mood: PetMood; bed: BedLook };
+  /** Holds other cards, as a small page: those whose `group` is its id. */
+  group: Record<string, never>;
 }
 export type CardType = keyof CardData;
 
@@ -570,6 +572,8 @@ interface CardBase extends Rect {
   id: string;
   /** Id of the component this card follows. `style` is still the whole look: the component's, except for the parts changed on this card. */
   component: string | null;
+  /** Id of the Group this card is in, or null. Its x and y then count from inside the Group's border and label: see model/group.ts. */
+  group: string | null;
   style: Style;
   label: Label;
 }

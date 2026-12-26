@@ -1,4 +1,3 @@
-import { KEEP_PX } from "@/model/constants";
 import type { Frame, Rect, Size } from "@/model/types";
 
 /** x: across the screen; y: down it. */
@@ -18,6 +17,13 @@ export const sameRect = (a: Rect, b: Rect) =>
 export const overlaps = (a: Rect, b: Rect) =>
   a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
+/** Whether `inner` lies in `outer`, up to its edges. */
+export const contains = (outer: Rect, inner: Rect) =>
+  inner.x >= outer.x &&
+  inner.y >= outer.y &&
+  inner.x + inner.w <= outer.x + outer.w &&
+  inner.y + inner.h <= outer.y + outer.h;
+
 /** The smallest box around them all. */
 export function boundsOf(rects: Rect[]): Rect {
   const x = Math.min(...rects.map((r) => r.x));
@@ -29,13 +35,6 @@ export function boundsOf(rects: Rect[]): Rect {
     h: Math.max(...rects.map((r) => r.y + r.h)) - y,
   };
 }
-
-/** The frame scrolls right and down only, so part of a card must stay past its left and top edges. */
-export const reachable = (r: Rect): Rect => ({
-  ...r,
-  x: Math.max(r.x, KEEP_PX - r.w),
-  y: Math.max(r.y, KEEP_PX - r.h),
-});
 
 /** Size of the scrollable area: the window, or up to the farthest card and the padding after it. */
 export function scrollSize(cards: Rect[], frame: Frame, { W, H }: Size): Size {
@@ -49,7 +48,12 @@ export function scrollSize(cards: Rect[], frame: Frame, { W, H }: Size): Size {
 export function freeSpot(
   { w, h }: Pick<Rect, "w" | "h">,
   cards: Rect[],
-  { padding, gapX, gapY, overflow }: Frame,
+  {
+    padding,
+    gapX,
+    gapY,
+    overflow,
+  }: Pick<Frame, "padding" | "gapX" | "gapY" | "overflow">,
   { W, H }: Size,
 ): Rect {
   const [top, right, bottom, left] = padding;
