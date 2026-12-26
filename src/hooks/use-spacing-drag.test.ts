@@ -23,6 +23,10 @@ vi.mock("./use-drag", () => ({
   },
 }));
 
+vi.mock("preact/hooks", () => ({
+  useState: (value: unknown) => [value, () => {}],
+}));
+
 beforeEach(() => {
   const storage = { getItem: () => null, setItem() {}, removeItem() {} };
   vi.stubGlobal("localStorage", storage);
@@ -61,4 +65,31 @@ it("Esc takes back a drag of a Group's padding, but nothing before it when the p
     drag.onEnd();
     expect(store.getDoc()).toBe(before);
   }
+});
+
+it("a drag counts from the number just applied by a field that was being typed in", async () => {
+  vi.resetModules();
+  const store = await import("@/store");
+  const { setSpacing } = await import("@/store/actions");
+  const { placeOf } = await import("@/model/group");
+  const { useGrab } = await import("./use-spacing-drag");
+  await store.init();
+  const place = placeOf(store.getDoc(), null, { W: 1400, H: 900 });
+  const left: number[] = [];
+  const { onPointerDown } = useGrab({
+    of: "padding",
+    editing: true,
+    // Between finding what is under the pointer and the drag, as when the field loses the focus.
+    onSelect: () => setSpacing({ padding: [60, 60, 60, 60] }, "padding.all"),
+    grabAt: () => ({ place, locked: true, dragging: false }),
+    same: () => true,
+    onDrag(grab, dx) {
+      left.push(grab.place.padding[3] + dx);
+      return grab;
+    },
+  });
+  const e = { currentTarget: { setPointerCapture() {} }, clientX: 0 };
+  onPointerDown(e as unknown as PointerEvent);
+  drag.onMove({ clientX: 4 } as PointerEvent);
+  expect(left).toEqual([64]);
 });

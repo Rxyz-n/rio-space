@@ -9,6 +9,17 @@ export const KEYS = {
   y: ["y", "h", "x", "w"],
 } as const;
 
+/** The rect from `start` on along an axis, `length` long, and between `from` and `to` across it. */
+export const rectAlong = (
+  axis: Axis,
+  start: number,
+  length: number,
+  [from, to]: [number, number],
+): Rect =>
+  axis === "x"
+    ? { x: start, y: from, w: length, h: to - from }
+    : { x: from, y: start, w: to - from, h: length };
+
 export const rectOf = ({ x, y, w, h }: Rect): Rect => ({ x, y, w, h });
 
 export const sameRect = (a: Rect, b: Rect) =>

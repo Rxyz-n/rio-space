@@ -9,6 +9,7 @@ import { useMarquee } from "@/hooks/use-marquee";
 import { usePaddingDrag } from "@/hooks/use-padding-drag";
 import type { Spot } from "@/hooks/use-spacing-drag";
 import { overlaps, scrollSize } from "@/layout/place";
+import type { Place } from "@/model/group";
 import { insideGroup, onPage, pageCards, placeOf } from "@/model/group";
 import { freeCards, lockedRect, lockOf } from "@/model/lock";
 import { withPalette } from "@/model/palette";
@@ -75,28 +76,32 @@ export function Board({
   const active = chosen.length === 1 ? chosen[0] : undefined;
   /** Where the selected cards are: the page or a Group, which is then open. */
   const place = placeOf(doc, chosen[0]?.group ?? null, { W, H });
+  /** Where the pointer is in the page or a Group. */
+  const pointIn = ({ x, y }: Place, e: MouseEvent): Rect => {
+    const r = content.current!.getBoundingClientRect();
+    return { x: e.clientX - r.left - x, y: e.clientY - r.top - y, w: 0, h: 0 };
+  };
+  const cardAt = (group: string, point: Rect) =>
+    doc.cards.findLast((c) => c.group === group && overlaps(c, point));
   /** For dragging padding and gaps: those of the page, or of the Group that is selected or open. In any other Group, a press drags the Group. */
   const spotAt = (e: PointerEvent): Spot | null => {
     const box = content.current!;
-    const r = box.getBoundingClientRect();
-    const [x, y] = [e.clientX - r.left, e.clientY - r.top];
     if (e.target === box) {
       // As large as all that can be scrolled to.
       const size = { W: box.clientWidth, H: box.clientHeight };
-      return { place: placeOf(doc, null, size), x, y };
+      const page = placeOf(doc, null, size);
+      return { place: page, ...pointIn(page, e) };
     }
     const group = active?.type === "group" ? active.id : place.group;
     const slot = (e.target as Element).closest<HTMLElement>("[data-id]");
     if (!group || slot?.dataset.id !== group) return null;
     const inside = placeOf(doc, group, { W, H });
-    const point = { x: x - inside.x, y: y - inside.y, w: 0, h: 0 };
+    const point = pointIn(inside, e);
+    const area = { x: 0, y: 0, w: inside.W, h: inside.H };
     // Its cards only take the pointer themselves while it is open.
-    const onCard = doc.cards.some(
-      (c) => c.group === group && overlaps(c, point),
-    );
-    return onCard || !overlaps({ x: 0, y: 0, w: inside.W, h: inside.H }, point)
+    return cardAt(group, point) || !overlaps(area, point)
       ? null
-      : { place: inside, x: point.x, y: point.y };
+      : { place: inside, ...point };
   };
   const selectPlace = (group: string | null) => onSelect(group ? [group] : []);
   const pad = usePaddingDrag(spotAt, editing, selectPlace);
@@ -170,13 +175,8 @@ export function Board({
   /** A double click on a Group selects the card under the pointer. */
   const openGroup = (e: MouseEvent, group: Card) => {
     if (e.shiftKey || locking) return;
-    const area = content.current!.getBoundingClientRect();
-    const corner = insideGroup(group);
-    const x = e.clientX - area.left - corner.x;
-    const y = e.clientY - area.top - corner.y;
-    const hit = doc.cards.findLast(
-      (c) => c.group === group.id && overlaps(c, { x, y, w: 0, h: 0 }),
-    );
+    const inside = placeOf(doc, group.id, { W, H });
+    const hit = cardAt(group.id, pointIn(inside, e));
     if (hit) onSelect([hit.id]);
   };
   const slot = (c: Card, i: number) => (

@@ -200,7 +200,7 @@ export interface Style {
   /** Frosted glass: blurs whatever is behind the card. */
   blur: number;
   padding: Four;
-  /** Between the things a widget shows, px. null: the widget's own, which grows with its text. gapX: for those side by side. */
+  /** Between the things a widget shows, px. null: the widget's own, which grows with its text; a Group's is 12. gapX: for those side by side. */
   gapX: number | null;
   gapY: number | null;
   /** size: percentage of the font size computed from the card. lineHeight: percentage of the widget's own line height. trim: no room above the capitals and below the baseline, as if the box were cut to the letters. */

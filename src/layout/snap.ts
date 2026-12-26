@@ -3,7 +3,7 @@ import type { Four, Frame, Rect, Size } from "@/model/types";
 import type { Area } from "./follow";
 import { bandSpan } from "./gap";
 import type { Axis } from "./place";
-import { KEYS } from "./place";
+import { KEYS, rectAlong } from "./place";
 
 /** How close, in px, an edge or a center has to be to snap. */
 const PULL = 12;
@@ -64,100 +64,73 @@ function contentTargets(
   { area, room, cards }: Contents,
 ): Target[] {
   const [at, len, across, breadth] = KEYS[axis];
-  /** The inside of the Group along an axis, on the page, and how much longer it is than before. */
-  const span = (axis: Axis) => {
-    const [at, len] = KEYS[axis];
-    const [before, after, was] =
-      axis === "x" ? [room[3], room[1], area.W] : [room[0], room[2], area.H];
-    const start = group[at] + before;
-    const end = group[at] + group[len] - after;
-    return { start, end, grown: end - start - was };
+  /** The inside of the Group, on the page. */
+  const inside: Rect = {
+    x: group.x + room[3],
+    y: group.y + room[0],
+    w: group.w - room[3] - room[1],
+    h: group.h - room[0] - room[2],
   };
-  const along = span(axis);
-  const beside = span(axis === "x" ? "y" : "x");
-  const placed = cards.map(({ rect, follows }) => {
-    const start = along.start + rect[at] + (follows[axis] ? along.grown : 0);
-    const from =
-      beside.start +
-      rect[across] +
-      (follows[axis === "x" ? "y" : "x"] ? beside.grown : 0);
-    return {
-      follows: follows[axis],
-      start,
-      end: start + rect[len],
-      from,
-      to: from + rect[breadth],
-    };
-  });
-  const rects = placed.map(
-    ({ start, end, from, to }) =>
-      ({
-        [at]: start,
-        [len]: end - start,
-        [across]: from,
-        [breadth]: to - from,
-      }) as Record<keyof Rect, number>,
-  );
-  const still = placed.filter((c) => !c.follows);
-  const going = placed.filter((c) => c.follows);
+  const placed = cards.map(({ rect, follows }) => ({
+    ...rect,
+    x: inside.x + rect.x + (follows.x ? inside.w - area.W : 0),
+    y: inside.y + rect.y + (follows.y ? inside.h - area.H : 0),
+  }));
+  const still = placed.filter((_, i) => !cards[i].follows[axis]);
+  const going = placed.filter((_, i) => cards[i].follows[axis]);
+  const start = inside[at];
+  const end = start + inside[len];
+  const whole: [number, number] = [
+    inside[across],
+    inside[across] + inside[breadth],
+  ];
   const [top, right, bottom, left] = area.padding;
   const [before, after, gap] =
     axis === "x" ? [left, right, area.gapX] : [top, bottom, area.gapY];
   /** Where the bands over gaps end. */
   const ends: [number, number] =
     axis === "x"
-      ? [beside.start + top, beside.end - bottom]
-      : [beside.start + left, beside.end - right];
+      ? [whole[0] + top, whole[1] - bottom]
+      : [whole[0] + left, whole[1] - right];
 
   /** The Group's edge goes where `start` and `end`, which it moves apart, are `space` apart. */
   const apart = (
     start: number,
     end: number,
     space: number,
-    [from, to]: [number, number],
+    across: [number, number],
   ): Target[] => {
     const change = space - (end - start);
     const guide: Guide = {
       kind: space ? "gap" : "line",
       inside: true,
-      rect: {
-        ...group,
-        [at]: start,
-        [len]: space || 1,
-        [across]: from,
-        [breadth]: to - from,
-      },
+      rect: rectAlong(axis, start, space || 1, across),
     };
     return [
       { anchor: 0, pos: group[at] - change, guide },
       { anchor: 1, pos: group[at] + group[len] + change, guide },
     ];
   };
-  const whole: [number, number] = [beside.start, beside.end];
   return [
-    ...[...new Set(still.map((c) => c.end))].flatMap((end) =>
+    ...[...new Set(still.map((c) => c[at] + c[len]))].flatMap((cardEnd) =>
       [...new Set([0, after])].flatMap((space) =>
-        apart(end, along.end, space, whole),
+        apart(cardEnd, end, space, whole),
       ),
     ),
-    ...[...new Set(going.map((c) => c.start))].flatMap((start) =>
+    ...[...new Set(going.map((c) => c[at]))].flatMap((cardStart) =>
       [...new Set([0, before])].flatMap((space) =>
-        apart(along.start, start, space, whole),
+        apart(start, cardStart, space, whole),
       ),
     ),
     ...still.flatMap((a) =>
       going.flatMap((b) => {
-        const from = Math.max(a.from, b.from);
-        const to = Math.min(a.to, b.to);
+        const from = Math.max(a[across], b[across]);
+        const to = Math.min(a[across] + a[breadth], b[across] + b[breadth]);
         if (from >= to) return [];
-        const between = {
-          [at]: a.end,
-          [len]: gap,
-          [across]: from,
-          [breadth]: to - from,
-        } as Record<keyof Rect, number>;
-        const span = gap ? bandSpan(axis, between, rects, ends) : whole;
-        return apart(a.end, b.start, gap, span);
+        const aEnd = a[at] + a[len];
+        const between = rectAlong(axis, aEnd, gap, [from, to]);
+        const span = gap ? bandSpan(axis, between, placed, ends) : whole;
+        return apart(aEnd, b[at], gap, span);
       }),
     ),
   ];
@@ -183,20 +156,11 @@ function targets(
     anchor: Anchor,
     pos: number,
     [start, length]: [number, number],
-    [from, to]: [number, number],
+    across: [number, number],
   ): Target => ({
     anchor,
     pos,
-    guide: {
-      kind,
-      rect: {
-        ...card,
-        [at]: start,
-        [len]: length,
-        [across]: from,
-        [breadth]: to - from,
-      },
-    },
+    guide: { kind, rect: rectAlong(axis, start, length, across) },
   });
   const line = (anchor: Anchor, pos: number, across: [number, number]) =>
     target("line", anchor, pos, [pos, 1], across);
@@ -245,13 +209,7 @@ function targets(
       ];
       if (touch) return lines;
       const band = (anchor: Anchor, pos: number, gapStart: number) => {
-        const between = {
-          ...card,
-          [at]: gapStart,
-          [len]: gap,
-          [across]: from,
-          [breadth]: to - from,
-        };
+        const between = rectAlong(axis, gapStart, gap, [from, to]);
         const span = bandSpan(axis, between, others, ends);
         return target("gap", anchor, pos, [gapStart, gap], span);
       };

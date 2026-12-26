@@ -422,11 +422,11 @@ it("cards in a Group line up by its padding and gaps, and can go out of its sigh
   const id = s.groupCards(ids);
   s.setRect(id, { x: 300, y: 200, w: 800 });
   const places = () => ids.map((c) => [s.at(c).x, s.at(c).y]);
-  // The Group's own gap, else the page's.
+  // The Group's own gap, not the page's.
   s.distributeCards(ids, "x");
   expect(places()).toEqual([
     [0, 0],
-    [300 + s.getDoc().frame.gapX, 40],
+    [300 + 12, 40],
   ]);
   s.setStyle(id, { gapX: 30 });
   s.distributeCards(ids, "x");
@@ -523,7 +523,7 @@ it("a Group's padding, gap and border move its cards, back too in the same run",
   expect(s.across()[1]).toEqual([294, 80]);
 });
 
-it("a gap dragged in a Group is the Group's, and leaves its other gap on Auto", async () => {
+it("a gap dragged in a Group is the Group's, and leaves its other gap alone", async () => {
   const s = await openFilled();
   const { frame } = s.getDoc();
   s.setSpacing({ gapX: 32 }, "gapX", s.id);
@@ -535,17 +535,10 @@ it("a gap dragged in a Group is the Group's, and leaves its other gap on Auto", 
   ]);
 });
 
-it("cards in a Group whose gap is Auto follow the page's", async () => {
+it("the page's gap leaves the cards in a Group alone", async () => {
   const s = await openFilled();
   const before = s.across();
-  s.setSpacing({ gapX: 32 }, "gap");
-  // The same number again, in the same run.
-  s.setSpacing({ gapX: 32 }, "gap");
-  expect(s.across().slice(2, 4)).toEqual([
-    [16, 168],
-    [216, 168],
-  ]);
-  s.setSpacing({ gapX: s.group.style.gapX ?? 12 }, "gap");
+  s.setSpacing({ gapX: 32, gapY: 32 }, "gap");
   expect(s.across()).toEqual(before);
 });
 

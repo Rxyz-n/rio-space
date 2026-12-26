@@ -25,7 +25,14 @@ import {
   placeOf,
   takeOut,
 } from "@/model/group";
-import { changePlace, freeCards, lockOf, lockTo, withLock } from "@/model/lock";
+import {
+  changePlace,
+  freeCards,
+  lockOf,
+  lockTo,
+  stuckTo,
+  withLock,
+} from "@/model/lock";
 import { withPalette } from "@/model/palette";
 import { RIO } from "@/model/rio";
 import { stickerById } from "@/model/stickers";
@@ -177,14 +184,11 @@ export function groupCards(ids: string[]): string {
       style: { ...base.style, padding: margins(boundsOf(added)) },
     }),
   };
-  const under: Card[] = [];
-  const above: Card[] = [];
-  cards.forEach((c, i) => {
-    const lock = lockOf(c);
-    const at = lock ? cards.findIndex((o) => o.id === lock.card) : -1;
-    if (added.includes(cards[at])) (i < at ? under : above).push(c);
-  });
-  const stuck = [...under, ...above].map((c) => c.id);
+  const { under, above } = stuckTo(
+    cards,
+    added.map((c) => c.id),
+  );
+  const stuck = [...under, ...above];
   const inside = (c: Card, from: Pick<Rect, "x" | "y">): Card => ({
     ...c,
     group: group.id,
@@ -196,7 +200,7 @@ export function groupCards(ids: string[]): string {
   commit((d) => ({
     ...d,
     cards: cards.flatMap((c) => {
-      if (stuck.includes(c.id)) return [];
+      if (stuck.includes(c)) return [];
       const kept = added.includes(c)
         ? [inside(c, { x: 0, y: 0 })]
         : c === old

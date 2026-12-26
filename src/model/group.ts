@@ -4,7 +4,7 @@ import { rectOf, sameRect } from "@/layout/place";
 import type { Contents } from "@/layout/snap";
 import { isEqual } from "@/utils";
 import { borderRoom, labelRoom } from "@/utils/style";
-import type { Card, Doc, Four, Frame, Rect, Size } from "./types";
+import type { Card, Doc, Four, Rect, Size } from "./types";
 
 /** Whether a card can be in a Group: not one more Group, nor what goes over other cards. */
 export const canGroup = ({ type }: Pick<Card, "type">) =>
@@ -57,20 +57,26 @@ export interface Place extends Area {
   y: number;
 }
 
+/** Gap between the cards in a Group until another is set, px. */
+const GROUP_GAP = 12;
+
+/** The gaps of a Group: never Auto, though its style can say so, as from a component. */
+export const gapsOf = ({ style: { gapX, gapY } }: Card) => ({
+  gapX: gapX ?? GROUP_GAP,
+  gapY: gapY ?? GROUP_GAP,
+});
+
 /** The place a Group gives its cards. */
-function placeInside(group: Card, frame: Frame): Place {
+function placeInside(group: Card): Place {
   const { x, y, w, h } = insideGroup(group);
-  const { padding, gapX, gapY } = group.style;
   return {
     group: group.id,
     x,
     y,
     W: w,
     H: h,
-    padding,
-    // Auto: the page's.
-    gapX: gapX ?? frame.gapX,
-    gapY: gapY ?? frame.gapY,
+    padding: group.style.padding,
+    ...gapsOf(group),
   };
 }
 
@@ -81,7 +87,7 @@ export function placeOf(
   page: Size,
 ): Place {
   const card = cards.find((c) => c.id === group);
-  if (card) return placeInside(card, frame);
+  if (card) return placeInside(card);
   const { padding, gapX, gapY } = frame;
   return { group: null, x: 0, y: 0, ...page, padding, gapX, gapY };
 }
@@ -107,14 +113,13 @@ export function followGroups(next: Doc, doc: Doc, base: Doc): Doc {
   const moved = new Map<string, Rect>();
   for (const group of next.cards) {
     if (group.type !== "group") continue;
-    const now = placeInside(group, next.frame);
+    const now = placeInside(group);
     const [last, start] = [doc, base].map((d) =>
       d.cards.find((c) => c.id === group.id),
     );
     if (last?.type !== "group" || start?.type !== "group") continue;
-    const was = placeInside(start, base.frame);
-    if (sameArea(placeInside(last, doc.frame), now) && sameArea(was, now))
-      continue;
+    const was = placeInside(start);
+    if (sameArea(placeInside(last), now) && sameArea(was, now)) continue;
     const cards = next.cards.filter((c) => c.group === group.id);
     if (!cards.every((c) => isIn(doc, c) || isIn(base, c))) continue;
     const resized = group.w !== start.w || group.h !== start.h;
@@ -137,7 +142,7 @@ export function contentsOf(doc: Doc, group: Card): Contents {
   const cards = doc.cards.map((c) => (c.id === group.id ? larger : c));
   const next = followGroups({ ...doc, cards }, doc, doc).cards;
   return {
-    area: placeInside(group, doc.frame),
+    area: placeInside(group),
     room: groupRoom(group),
     cards: doc.cards.flatMap((c, i) =>
       c.group === group.id

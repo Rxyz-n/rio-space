@@ -14,6 +14,7 @@ import {
   MAX_ROTATE,
   NO_LABEL,
 } from "@/model/constants";
+import { gapsOf } from "@/model/group";
 import { lockOf } from "@/model/lock";
 import { withPalette } from "@/model/palette";
 import type { Card, Doc, Style } from "@/model/types";
@@ -282,8 +283,8 @@ export function CardPanel({ doc, card, locking, onLock, onMark }: Props) {
             {!isPet && (
               <GapRow
                 lockKey={`gapLocked.${card.id}`}
-                gapX={style.gapX}
-                gapY={style.gapY}
+                {...(isGroup ? gapsOf(card) : style)}
+                auto={!isGroup}
                 onReset={reset("gapX", "gapY")}
                 onChange={set}
               />

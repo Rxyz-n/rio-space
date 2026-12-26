@@ -39,6 +39,19 @@ export const lockedRect = (sticker: Rect, lock: Lock, card: Rect): Rect => ({
   h: sticker.h,
 });
 
+/** The stickers stuck to these cards, in layer order: those under their card, and those above it. */
+export function stuckTo(cards: Card[], ids: string[]) {
+  const under: Card[] = [];
+  const above: Card[] = [];
+  cards.forEach((c, i) => {
+    const lock = lockOf(c);
+    if (!lock || !ids.includes(lock.card)) return;
+    const at = cards.findIndex((o) => o.id === lock.card);
+    (i < at ? under : above).push(c);
+  });
+  return { under, above };
+}
+
 /** Puts cards of the page or of a Group elsewhere, where they are on screen, then moves them by `by`: into the Group `group`, over the cards it has, or on the page when null, just above the Group they were in. The stickers stuck to them stay on the page, next to the Group: those above their card just above it, those under just under. */
 export function changePlace(
   cards: Card[],
@@ -53,23 +66,19 @@ export function changePlace(
   const into = all.find((c) => c.id === group);
   if (!into) return all;
   const corner = insideGroup(into);
-  const added: Card[] = [];
-  const under: Card[] = [];
-  const above: Card[] = [];
-  const rest = all.filter((c, i) => {
-    if (ids.includes(c.id)) {
-      added.push({ ...c, group, x: c.x - corner.x, y: c.y - corner.y });
-      return false;
-    }
-    const lock = lockOf(c);
-    if (!lock || !ids.includes(lock.card)) return true;
-    const at = all.findIndex((o) => o.id === lock.card);
-    (i < at ? under : above).push(c);
-    return false;
-  });
+  const { under, above } = stuckTo(all, ids);
+  const added = all.filter((c) => ids.includes(c.id));
+  const moved = [...added, ...under, ...above];
   return [
-    ...rest.flatMap((c) => (c === into ? [...under, c, ...above] : [c])),
-    ...added,
+    ...all.flatMap((c) =>
+      moved.includes(c) ? [] : c === into ? [...under, c, ...above] : [c],
+    ),
+    ...added.map((c) => ({
+      ...c,
+      group,
+      x: c.x - corner.x,
+      y: c.y - corner.y,
+    })),
   ];
 }
 

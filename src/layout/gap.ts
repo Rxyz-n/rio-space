@@ -2,7 +2,7 @@ import type { Frame, Rect } from "@/model/types";
 import { clamp } from "@/utils";
 import { MAX, STEP } from "./padding";
 import type { Axis } from "./place";
-import { KEYS } from "./place";
+import { KEYS, rectAlong } from "./place";
 
 /** The gap between two cards beside each other: `before` is left of or above `after`. `axis` x: side by side, the gap upright between them; y: one above the other. */
 export interface Seam {
@@ -27,12 +27,7 @@ export function seamBetween(
   const from = Math.max(a[across], b[across]);
   const to = Math.min(a[across] + a[breadth], b[across] + b[breadth]);
   if (b[at] !== a[at] + a[len] + gap || from >= to) return null;
-  const rect = {
-    [at]: a[at] + a[len],
-    [len]: gap,
-    [across]: from,
-    [breadth]: to - from,
-  } as Record<keyof Rect, number>;
+  const rect = rectAlong(axis, a[at] + a[len], gap, [from, to]);
   return { axis, before: a.id, after: b.id, rect };
 }
 
