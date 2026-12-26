@@ -57,14 +57,25 @@ export const swap = <T>(items: T[], i: number, j: number) =>
 
 export const newId = () => Math.random().toString(36).slice(2, 10);
 
-/** Returns an address that is safe to open, or '' if it's invalid (blocks javascript:, data:...). */
+/** Hosts on this computer or its network, as typed: they rarely have https. */
+const LOCAL =
+  /^(localhost|[\w-]+:\d+|.+\.local(host)?(:\d+)?|\d+(\.\d+){3}(:\d+)?)$/i;
+
+/** Returns an address that is safe to open, or '' if it's invalid (blocks javascript:, data:...). A lone word is only taken with its http:// or port. */
 export function safeUrl(raw: string): string {
   const text = raw.trim();
   if (!text) return "";
   const hasScheme = /^[a-z][a-z\d+.-]*:(?!\d)/i.test(text);
+  const host = text.split(/[/?#]/)[0];
+  const local = LOCAL.test(host);
+  if (!hasScheme && !local && !host.includes(".")) return "";
   try {
-    const url = new URL(hasScheme ? text : `https://${text}`);
-    return ["http:", "https:", "mailto:"].includes(url.protocol)
+    const url = new URL(
+      hasScheme ? text : `${local ? "http" : "https"}://${text}`,
+    );
+    return ["http:", "https:", "mailto:"].includes(url.protocol) &&
+      // Chrome takes spaces in a host, as %20.
+      !url.hostname.includes("%")
       ? url.href
       : "";
   } catch {
