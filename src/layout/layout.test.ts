@@ -4,7 +4,14 @@ import { DEFAULT_FRAME, DEFAULT_SIZE } from "@/model/constants";
 import type { Four, Frame, Rect } from "@/model/types";
 import { align, alignAt, distribute } from "./arrange";
 import { follow } from "./follow";
-import { bandSpan, dragGap, seamAt, seamBetween, seamsOf } from "./gap";
+import {
+  bandOver,
+  bandSpan,
+  dragGap,
+  seamAt,
+  seamBetween,
+  seamsOf,
+} from "./gap";
 import { dragPadding, paddingAt, sidesOf } from "./padding";
 import { freeSpot, scrollSize } from "./place";
 import type { Contents, Surroundings } from "./snap";
@@ -663,7 +670,7 @@ describe("gaps on screen", () => {
   });
   const gaps = { gapX: 12, gapY: 12 };
 
-  it("finds the gaps between cards beside each other, exactly the gap apart", () => {
+  it("finds the gaps between cards beside each other, the gap apart", () => {
     const cards = [
       card("a", 100, 100, 200, 100),
       card("b", 312, 150, 100, 100),
@@ -683,13 +690,34 @@ describe("gaps on screen", () => {
     expect(span(rect(100, 200, 200, 100), rect(312, 200, 90, 100))).toEqual([
       10, 790,
     ]);
-    // Across the gap: above, below, and one that only ends in it.
+    // All the way across the gap: above and below. One that only ends in it lies on it.
     expect(span(rect(10, 10, 600, 90))).toEqual([100, 790]);
     expect(span(rect(10, 500, 600, 90), rect(100, 50, 205, 80))).toEqual([
-      130, 500,
+      10, 500,
     ]);
     // Cards out in the padding: still all of the part between them.
     expect(bandSpan("x", gap, [], [250, 280])).toEqual([200, 300]);
+  });
+
+  it("a card closer than the gap lies on it, and doesn't cut its band", () => {
+    const cards = [
+      card("a", 100, 100, 200, 100),
+      card("b", 50, 220, 300, 100),
+      card("touching", 300, 100, 50, 100),
+    ];
+    const seams = seamsOf(cards.slice(0, 2), { gapX: 30, gapY: 30 });
+    expect(seams).toEqual([
+      { axis: "y", before: "a", after: "b", rect: rect(100, 200, 200, 30) },
+    ]);
+    const size = { W: 600, H: 500 };
+    expect(
+      bandOver(seams[0], cards.slice(0, 2), [10, 10, 10, 10], size),
+    ).toEqual(rect(10, 200, 580, 30));
+    // Farther apart than the gap: none. Touching: all of it is under the card.
+    expect(seamsOf(cards.slice(0, 2), { gapX: 30, gapY: 19 })).toEqual([]);
+    expect(
+      seamsOf([cards[0], cards[2]], { gapX: 30, gapY: 30 })[0].rect,
+    ).toEqual(rect(300, 100, 30, 100));
   });
 
   it("none when the gap is 0", () => {
@@ -706,18 +734,62 @@ describe("gaps on screen", () => {
       after: "b",
       rect: rect(300, 150, 0, 50),
     });
-    expect(seamBetween(a, b, "x", 12)).toBeNull();
     expect(seamBetween(b, a, "x", 0)).toBeNull();
   });
 
+  it("a band over the gap between two cards goes from padding to padding", () => {
+    const a = card("a", 16, 40, 100, 50);
+    const b = card("b", 128, 40, 100, 50);
+    const c = card("c", 16, 102, 100, 50);
+    const size = { W: 400, H: 200 };
+    const band = (p: typeof a, q: typeof a) =>
+      bandOver(seamsOf([p, q], gaps)[0], [a, b, c], [16, 20, 24, 8], size);
+    expect(band(a, b)).toEqual(rect(116, 16, 12, 160));
+    expect(band(a, c)).toEqual(rect(8, 90, 372, 12));
+  });
+
   it("finds the gap under the point", () => {
-    const seams = seamsOf(
-      [card("a", 100, 100, 200, 100), card("b", 312, 100, 100, 100)],
-      gaps,
-    );
-    expect(seamAt(305, 150, seams)?.before).toBe("a");
-    expect(seamAt(312, 150, seams)).toBeNull();
-    expect(seamAt(305, 200, seams)).toBeNull();
+    const cards = [
+      card("a", 100, 100, 200, 100),
+      card("b", 312, 100, 100, 300),
+      card("c", 100, 212, 200, 100),
+    ];
+    const place = {
+      ...gaps,
+      padding: [10, 10, 10, 10] as Four,
+      W: 600,
+      H: 500,
+    };
+    const at = (x: number, y: number) => {
+      const seam = seamAt(x, y, cards, place);
+      return seam && [seam.axis, seam.before, seam.after];
+    };
+    expect(at(305, 150)).toEqual(["x", "a", "b"]);
+    expect(at(312, 150)).toBeNull();
+    // Past its two cards, as far as the band goes.
+    expect(at(305, 450)).toEqual(["x", "a", "b"]);
+    expect(at(305, 495)).toBeNull();
+    expect(at(200, 205)).toEqual(["y", "a", "c"]);
+  });
+
+  it("stays with the gap found before while the point is on its band", () => {
+    const cards = [
+      card("a", 100, 100, 200, 100),
+      card("b", 312, 100, 200, 100),
+      card("c", 100, 212, 200, 100),
+      card("d", 312, 212, 200, 100),
+    ];
+    const place = {
+      ...gaps,
+      padding: [10, 10, 10, 10] as Four,
+      W: 600,
+      H: 500,
+    };
+    const top = seamAt(305, 150, cards, place)!;
+    // Where the bands cross, beside the cards below, and past them.
+    for (const y of [205, 250, 400])
+      expect(seamAt(305, y, cards, place, top)).toEqual(top);
+    expect(seamAt(200, 205, cards, place, top)?.axis).toBe("y");
   });
 
   it("dragging right or down widens the gap; Shift steps by 8; locked changes both", () => {

@@ -69,7 +69,8 @@ interface Options<G> {
   editing: boolean;
   /** Selects the Group, or nothing for the page: the panel then shows the numbers as they change. */
   onSelect: (group: string | null) => void;
-  grabAt: (e: PointerEvent) => G | null;
+  /** `last`: the one shown until now. */
+  grabAt: (e: PointerEvent, last: G | null) => G | null;
   /** Whether two grabs look the same. */
   same: (a: G, b: G) => boolean;
   /** Changes the numbers, dragged by `dx`, `dy` from what they were in `grab`. Returns the grab to show. */
@@ -92,7 +93,7 @@ export function useGrab<G extends Grabbed>({
     onPointerMove(e: PointerEvent) {
       if (grab?.dragging) return;
       // A button held down: another drag, like a box being drawn, is going on.
-      const next = editing && !e.buttons ? grabAt(e) : null;
+      const next = editing && !e.buttons ? grabAt(e, grab) : null;
       if (next && grab ? !same(next, grab) : next !== grab) setGrab(next);
     },
     onPointerLeave() {
@@ -100,7 +101,7 @@ export function useGrab<G extends Grabbed>({
     },
     /** Whether the press was on one, which then takes it. */
     onPointerDown(e: PointerEvent): boolean {
-      const found = editing && e.button === 0 ? grabAt(e) : null;
+      const found = editing && e.button === 0 ? grabAt(e, grab) : null;
       if (!found) return false;
       const { group } = found.place;
       onSelect(group);
@@ -117,7 +118,8 @@ export function useGrab<G extends Grabbed>({
             setGrab(
               onDrag(held, ev.clientX - e.clientX, ev.clientY - e.clientY, ev),
             ),
-          onEnd: () => setGrab(null),
+          // Still under the pointer: shown until it moves away.
+          onEnd: () => setGrab({ ...found, dragging: false }),
         };
       });
       return true;

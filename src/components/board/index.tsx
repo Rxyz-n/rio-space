@@ -350,6 +350,7 @@ export function Board({
                   grab={gapGrab}
                   cards={freeCards(doc.cards, spaced.group)}
                   place={spaced}
+                  size={spaced.group ? spaced : area}
                 />
               )}
             </div>

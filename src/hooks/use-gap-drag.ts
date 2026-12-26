@@ -1,5 +1,5 @@
 import type { Seam } from "@/layout/gap";
-import { dragGap, sameSeam, seamAt, seamsOf } from "@/layout/gap";
+import { dragGap, sameSeam, seamAt } from "@/layout/gap";
 import { freeCards } from "@/model/lock";
 import type { Card } from "@/model/types";
 import { setSpacing } from "@/store/actions";
@@ -21,12 +21,13 @@ export const useGapDrag = (
     of: "gap",
     editing,
     onSelect,
-    grabAt(e) {
+    grabAt(e, last) {
       const spot = spotAt(e);
       if (!spot) return null;
       const { place, x, y } = spot;
       // Stuck stickers make no gaps: they go with their cards.
-      const seam = seamAt(x, y, seamsOf(freeCards(cards, place.group), place));
+      const free = freeCards(cards, place.group);
+      const seam = seamAt(x, y, free, place, last?.seam);
       const locked = isLocked("gap", place);
       return seam && { place, seam, locked, dragging: false };
     },
