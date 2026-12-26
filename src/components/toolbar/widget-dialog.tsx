@@ -1,9 +1,6 @@
-import { useLayoutEffect, useState } from "preact/hooks";
-
-import { Dialog } from "@/components/ui/dialog";
 import type { IconName } from "@/components/ui/icon";
 import { Icon } from "@/components/ui/icon";
-import { NoneFound, SearchField } from "@/components/ui/search-field";
+import { SearchDialog } from "@/components/ui/search-dialog";
 import type { WidgetType } from "@/model/constants";
 import { WIDGET_GROUPS, WIDGET_NAMES } from "@/model/constants";
 import { nameHas } from "@/utils";
@@ -50,69 +47,50 @@ interface Props {
 
 /** A dialog to choose a widget: all of them in groups, found by their names or what they are for. */
 export function WidgetDialog({ open, title, hasPet, onClose, onPick }: Props) {
-  const [query, setQuery] = useState("");
-  useLayoutEffect(() => {
-    if (open) setQuery("");
-  }, [open]);
-  const found = Object.entries(WIDGET_GROUPS)
-    .map(([title, types]) => ({
-      title,
-      types: types.filter(
-        (t) => nameHas(WIDGET_NAMES[t], query) || nameHas(ABOUT[t].text, query),
-      ),
-    }))
-    .filter((g) => g.types.length > 0);
+  const toChoice = (type: WidgetType) => {
+    const taken = type === "pet" && hasPet;
+    return (
+      <button
+        key={type}
+        type="button"
+        disabled={taken}
+        class="flex cursor-pointer items-center gap-3 rounded-lg border border-line bg-line/30 p-2.5 text-start transition-colors hover:bg-line/50 active:bg-line disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none focus-ring"
+        onClick={() => {
+          onClose();
+          onPick(type);
+        }}
+      >
+        <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-line text-accent">
+          <Icon name={ABOUT[type].icon} />
+        </span>
+        <span>
+          <span class="block font-semibold">{WIDGET_NAMES[type]}</span>
+          <span class="block text-xs/[1.4] text-dim">
+            {taken ? "Already on this page" : ABOUT[type].text}
+          </span>
+        </span>
+      </button>
+    );
+  };
   return (
-    <Dialog
+    <SearchDialog
       open={open}
       title={title}
-      // Each widget's text fits on one line.
-      width="w-160"
+      noun="widget"
+      grid="grid gap-2 sm:grid-cols-2"
+      find={(query) =>
+        Object.entries(WIDGET_GROUPS).map(([title, types]) => ({
+          title,
+          choices: types
+            .filter(
+              (t) =>
+                nameHas(WIDGET_NAMES[t], query) ||
+                nameHas(ABOUT[t].text, query),
+            )
+            .map(toChoice),
+        }))
+      }
       onClose={onClose}
-    >
-      <SearchField noun="widget" value={query} onChange={setQuery} />
-      {/* The same height for any number of widgets, so the dialog doesn't jump while typing. It ends in the middle of a row, which shows there is more below. */}
-      <div class="-mx-1 mt-2 h-164 max-h-[calc(100vh-140px)] overflow-y-auto p-1 slim-scrollbar">
-        {found.map((g) => (
-          <section key={g.title} class="not-first:mt-3">
-            <h3 class="m-0 mb-1 px-1 text-[11px] font-semibold text-dim">
-              {g.title}
-            </h3>
-            <div class="grid gap-2 sm:grid-cols-2">
-              {g.types.map((type) => {
-                const taken = type === "pet" && hasPet;
-                return (
-                  <button
-                    key={type}
-                    type="button"
-                    disabled={taken}
-                    class="flex cursor-pointer items-center gap-3 rounded-lg border border-line bg-line/30 p-2.5 text-start transition-colors hover:bg-line/50 active:bg-line disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none focus-ring"
-                    onClick={() => {
-                      onClose();
-                      onPick(type);
-                    }}
-                  >
-                    <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-line text-accent">
-                      <Icon name={ABOUT[type].icon} />
-                    </span>
-                    <span>
-                      <span class="block font-semibold">
-                        {WIDGET_NAMES[type]}
-                      </span>
-                      <span class="block text-xs/[1.4] text-dim">
-                        {taken ? "Already on this page" : ABOUT[type].text}
-                      </span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-        ))}
-        {found.length === 0 && (
-          <NoneFound noun="widget" onReset={() => setQuery("")} />
-        )}
-      </div>
-    </Dialog>
+    />
   );
 }
