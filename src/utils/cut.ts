@@ -9,7 +9,10 @@ const SIDES: Record<BorderSide, number> = {
   left: 3,
 };
 
-/** The pieces of a card's outline, clockwise: corner i is where side i starts. */
+/** Rounding a cut's ends, where it turns 45°, by 1 px takes this much of the lines on both sides. */
+const EIGHTH = Math.tan(Math.PI / 8);
+
+/** The pieces of a card's outline, clockwise: corner i is where side i starts. The radius of a cut corner rounds the two ends of the cut. */
 function outline(cuts: Cut[], radius: Four, w: number, h: number) {
   const most = Math.min(w, h) / 2;
   const lengths = [w, h, w, h];
@@ -23,12 +26,6 @@ function outline(cuts: Cut[], radius: Four, w: number, h: number) {
     ];
     return points[i].map(round).join(" ");
   };
-  // Corner i is where side i starts.
-  const corners = (Object.keys(CORNERS) as Corner[]).map((name, i) => {
-    const cut = cuts.findLast((c) => c.type === "corner" && c.corner === name);
-    const size = cut?.type === "corner" ? cut.size : radius[i];
-    return { size: Math.min(size, most), bevel: !!cut };
-  });
   /** Dents on side i, as from-to px along it, clockwise. */
   const dents = (i: number) => {
     const L = lengths[i];
@@ -46,8 +43,31 @@ function outline(cuts: Cut[], radius: Four, w: number, h: number) {
       })
       .sort((a, b) => a.from - b.from);
   };
+  /** The room for corner i: up to the first dent on both sides of it, or the outline would cross itself. */
+  const roomAt = (i: number) => {
+    const before = (i + 3) % 4;
+    const ends = dents(before).map(({ to }) => lengths[before] - to);
+    const starts = dents(i).map(({ from }) => from);
+    return Math.max(0, Math.min(most, ...ends, ...starts));
+  };
+  // Corner i is where side i starts.
+  const corners = (Object.keys(CORNERS) as Corner[]).map((name, i) => {
+    const cut = cuts.findLast((c) => c.type === "corner" && c.corner === name);
+    const room = roomAt(i);
+    if (cut?.type !== "corner")
+      return { size: Math.min(radius[i], room), bevel: 0, r: 0 };
+    const bevel = Math.min(cut.size, room);
+    // How far the rounding of a cut's two ends reaches along the lines that meet there. At most until both meet in the middle of the cut: a plain rounded corner.
+    const reach = Math.min(
+      radius[i] * EIGHTH,
+      bevel * Math.SQRT1_2,
+      room - bevel,
+    );
+    return { size: bevel + reach, bevel, r: reach / EIGHTH };
+  });
 
   return {
+    corners,
     /** Where corner i begins, at the end of the side before it. */
     start: (i: number) => {
       const before = (i + 3) % 4;
@@ -55,11 +75,15 @@ function outline(cuts: Cut[], radius: Four, w: number, h: number) {
     },
     /** Corner i, as path commands. */
     corner: (i: number) => {
-      const { size, bevel } = corners[i];
+      const { size, bevel, r } = corners[i];
       if (!size) return "";
-      return bevel
-        ? `L${at(i, size, 0)}`
-        : `A${round(size)} ${round(size)} 0 0 1 ${at(i, size, 0)}`;
+      const arc = (r: number, end: string) =>
+        `A${round(r)} ${round(r)} 0 0 1 ${end}`;
+      if (!bevel) return arc(size, at(i, size, 0));
+      if (!r) return `L${at(i, size, 0)}`;
+      // Where the cut itself starts and ends, between its rounded ends.
+      const k = (size - bevel) * Math.SQRT1_2;
+      return `${arc(r, at(i, k, bevel - k))}L${at(i, bevel - k, k)}${arc(r, at(i, size, 0))}`;
     },
     /** Side i with its dents, up to where the next corner begins, as path commands. */
     side: (i: number) => {
@@ -86,6 +110,12 @@ export function cutPath(cuts: Cut[], radius: Four, w: number, h: number) {
   const pieces = [0, 1, 2, 3].map((i) => o.corner(i) + o.side(i));
   return `M${o.start(0)}${pieces.join("")}Z`;
 }
+
+/** The radius of the corners that are only rounded, as in that outline, for CSS to go with it. 0 for the cut ones. */
+export const uncutRadius = (cuts: Cut[], radius: Four, w: number, h: number) =>
+  outline(cuts, radius, w, h).corners.map(({ size, bevel }) =>
+    bevel ? 0 : size,
+  ) as Four;
 
 /** One side of that outline with the corners at its two ends, as an open SVG path. */
 export function sidePath(

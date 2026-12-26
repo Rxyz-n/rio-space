@@ -9,10 +9,11 @@ import type {
   BorderSide,
   Card,
   Cut,
+  Four,
   Rect,
 } from "@/model/types";
 import { clsx } from "@/utils";
-import { cutPath, sidePath } from "@/utils/cut";
+import { cutPath, sidePath, uncutRadius } from "@/utils/cut";
 import { clipToBand, slantedBand } from "@/utils/slant";
 import { borderRoom, cardCss, labelRoom, px } from "@/utils/style";
 import { BorderGlow, BorderLayer } from "./border-layer";
@@ -64,7 +65,7 @@ export function CardSlot({
   onDblClick,
   onEdit,
 }: Props) {
-  const { radius, opacity, effect } = card.style;
+  const { opacity, effect } = card.style;
   const borders = card.style.borders.filter((b) => b.visible);
   // Borders and cuts are the user's own edges, which a fold would spoil.
   const folded =
@@ -73,6 +74,10 @@ export function CardSlot({
     !card.style.cuts.length &&
     Math.min(rect.w, rect.h) >= 100;
   const cuts = folded ? [FOLD_CUT] : card.style.cuts;
+  // The fold is drawn for a sharp cut.
+  const radius = card.style.radius.map((r, i) =>
+    folded && i === 2 ? 0 : r,
+  ) as Four;
   const shadows = card.style.shadows.filter((s) => s.visible);
   // A slanted marquee's band, cut where the card would be.
   const band =
@@ -92,6 +97,7 @@ export function CardSlot({
         h: rect.h,
       }
     : undefined;
+  const box = path ? uncutRadius(cuts, radius, rect.w, rect.h) : radius;
   const room = borderRoom(borders);
   // A slanted band has no edge for it to follow.
   const label = band ? 0 : labelRoom(card);
@@ -173,7 +179,10 @@ export function CardSlot({
               card.type !== "group" &&
                 "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent",
             )}
-            style={{ ...cardCss(card.style, !!path), ...clip }}
+            style={{
+              ...cardCss({ ...card.style, radius: box }, !!path),
+              ...clip,
+            }}
           >
             <Fills fills={card.style.fills} />
             {!effect.over && (

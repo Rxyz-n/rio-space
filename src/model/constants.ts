@@ -850,7 +850,8 @@ export const BUILT_IN: Component[] = [
         { ...DEFAULT_BORDER, width: 2, color: "#30333c", side: "bottom" },
         { ...DEFAULT_BORDER, width: 2, color: "#30333c", side: "right" },
       ],
-      radius: [5, 5, 5, 5],
+      // 0 keeps the cut corners sharp.
+      radius: [0, 5, 5, 0],
       cuts: [
         { type: "corner", corner: "topLeft", size: 24 },
         { type: "corner", corner: "bottomLeft", size: 24 },
