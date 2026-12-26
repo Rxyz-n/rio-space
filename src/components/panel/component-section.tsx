@@ -34,6 +34,11 @@ interface Props {
 /** Picks or creates the component a card follows. What was changed on the card can go back, or go to the component and so to its other cards, like in Figma. */
 export function ComponentSection({ doc, card, component, own }: Props) {
   const { components, cards } = doc;
+  // As in the dialog to add a card.
+  const groups = Object.entries({
+    "Your components": components.filter((c) => !isBuiltIn(c.id)),
+    "Built-in": components.filter((c) => isBuiltIn(c.id)),
+  }).filter(([, list]) => list.length > 0);
   const [renaming, setRenaming] = useState(false);
   const name = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -60,16 +65,24 @@ export function ComponentSection({ doc, card, component, own }: Props) {
                 <div class="-mx-1 my-1">
                   <Separator />
                 </div>
-                {components.map((c) => (
-                  <PopoverItem
-                    key={c.id}
-                    onClick={() => {
-                      close();
-                      linkCard(card.id, c);
-                    }}
-                  >
-                    {c.name}
-                  </PopoverItem>
+                {groups.map(([title, list]) => (
+                  // biome-ignore lint/a11y/useSemanticElements: a fieldset would need its own look undone
+                  <div key={title} role="group" aria-label={title}>
+                    <div class="flex h-7 items-center px-2 text-[11px] font-semibold text-dim">
+                      {title}
+                    </div>
+                    {list.map((c) => (
+                      <PopoverItem
+                        key={c.id}
+                        onClick={() => {
+                          close();
+                          linkCard(card.id, c);
+                        }}
+                      >
+                        {c.name}
+                      </PopoverItem>
+                    ))}
+                  </div>
                 ))}
               </>
             )}
@@ -109,6 +122,9 @@ export function ComponentSection({ doc, card, component, own }: Props) {
             label="Component used by this card"
             value={component.id}
             options={Object.fromEntries(components.map((c) => [c.id, c.name]))}
+            groups={Object.fromEntries(
+              groups.map(([title, list]) => [title, list.map((c) => c.id)]),
+            )}
             onChange={(id) => {
               const next = components.find((c) => c.id === id);
               if (next) linkCard(card.id, next);
@@ -143,7 +159,7 @@ export function ComponentSection({ doc, card, component, own }: Props) {
                       deleteComponent(component.id);
                     }}
                   >
-                    Delete component
+                    <span class="text-danger">Delete component</span>
                   </PopoverItem>
                 )}
               </>
