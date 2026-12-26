@@ -11,11 +11,12 @@ import { PALETTE_NAMES } from "@/model/constants";
 import type { Palette } from "@/model/types";
 import { loadUi, saveUi } from "@/services/platform";
 import { holdDrag } from "@/store";
-import { joinAlpha, secondaryOf, splitAlpha } from "@/utils/color";
+import { joinAlpha, secondaryOf, splitAlpha, typedColor } from "@/utils/color";
 
 interface PickerProps {
   hex: string;
   alpha: number;
+  newAlpha: number;
   auto?: boolean;
   onAuto?: () => void;
   onChange: (color: string) => void;
@@ -80,6 +81,8 @@ export function ColorField({
   const [opened, setOpened] = useState(0);
   const { hex, alpha: own } = splitAlpha(value);
   const alpha = opacity ?? own;
+  // A color of one's own starts solid, whatever Auto shows.
+  const newAlpha = auto && opacity === undefined ? 100 : alpha;
   // Leaves Auto, starting from the color shown, unless the opacity is kept apart.
   const setAlpha = (a: number) =>
     onOpacity ? onOpacity(Math.round(a)) : onChange(joinAlpha(hex, a));
@@ -99,6 +102,7 @@ export function ColorField({
             <PagePicker
               hex={hex}
               alpha={alpha}
+              newAlpha={newAlpha}
               auto={auto}
               onAuto={onAuto}
               onChange={onChange}
@@ -113,7 +117,7 @@ export function ColorField({
         hex={hex}
         auto={auto}
         onAuto={onAuto}
-        onChange={(next) => onChange(joinAlpha(next, alpha))}
+        onChange={(next) => onChange(typedColor(next, newAlpha))}
       />
       <OpacityInput
         label={`${label}: opacity (%)`}

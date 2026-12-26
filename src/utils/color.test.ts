@@ -6,6 +6,7 @@ import {
   joinAlpha,
   readHex,
   splitAlpha,
+  typedColor,
   withAlpha,
 } from "./color";
 
@@ -77,6 +78,12 @@ describe("formats", () => {
     expect(FORMATS.hsl.to([360, 100, 50])).toBe("#ff0000"));
 });
 
+it("typedColor: its own opacity goes first", () => {
+  expect(typedColor("#4c9dff", 70)).toBe("#4c9dffb3");
+  expect(typedColor("#4c9dff80", 70)).toBe("#4c9dff80");
+  expect(typedColor("#4c9dffff", 70)).toBe("#4c9dff");
+});
+
 it("readHex: with or without #, short or long", () => {
   expect(["#4c9dff", "4C9DFF", " #4cf ", "4cf"].map(readHex)).toEqual([
     "4C9DFF",
@@ -84,7 +91,11 @@ it("readHex: with or without #, short or long", () => {
     "44CCFF",
     "44CCFF",
   ]);
-  expect(["", "4c9df", "#4c9dff80", "red"].map(readHex)).toEqual([
+  expect(["#4c9dff80", "4c9dff80"].map(readHex)).toEqual([
+    "4C9DFF80",
+    "4C9DFF80",
+  ]);
+  expect(["", "4c9df", "#4c9dff8", "red"].map(readHex)).toEqual([
     null,
     null,
     null,

@@ -3,7 +3,7 @@ import "vanilla-colorful/hex-alpha-color-picker.js";
 import type { Ref, TargetedPointerEvent } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 
-import { FORMATS, joinAlpha, splitAlpha } from "@/utils/color";
+import { FORMATS, joinAlpha, splitAlpha, typedColor } from "@/utils/color";
 import { HexInput, OpacityInput, WholeInput } from "./color-inputs";
 import { FieldBox } from "./field-box";
 import { IconButton } from "./icon-button";
@@ -46,6 +46,8 @@ interface Props {
   hex: string;
   /** 0–100. */
   alpha: number;
+  /** The opacity of a color picked here, unless it has its own. */
+  newAlpha: number;
   /** Shows "Auto" instead of the hex. */
   auto?: boolean;
   /** Set for a color that can be automatic: called when the hex is cleared. */
@@ -66,6 +68,7 @@ interface Props {
 export function ColorPicker({
   hex,
   alpha,
+  newAlpha,
   auto,
   onAuto,
   format,
@@ -99,7 +102,7 @@ export function ColorPicker({
   // The numbers as typed, while they still give this hex: a gray's hue, or a step too small to change the hex, isn't lost.
   const [typed, setTyped] = useState({ hex: "", format, numbers: [0] });
 
-  const setHex = (next: string) => onChange(joinAlpha(next, alpha));
+  const setHex = (next: string) => onChange(typedColor(next, newAlpha));
   const dropper = window.EyeDropper;
   const numbers =
     format === "hex"

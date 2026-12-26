@@ -4,10 +4,10 @@ import { clamp } from "@/utils";
 
 type Three = [number, number, number];
 
-/** Accepts "#rgb", "rgb", "#rrggbb", "rrggbb"; returns "RRGGBB". */
+/** Accepts "#rgb", "#rrggbb" and "#rrggbbaa", also without "#"; returns "RRGGBB" or "RRGGBBAA". */
 export function readHex(text: string): string | null {
   const hex = text.trim().replace(/^#/, "").toUpperCase();
-  if (/^[\dA-F]{6}$/.test(hex)) return hex;
+  if (/^[\dA-F]{6}([\dA-F]{2})?$/.test(hex)) return hex;
   return /^[\dA-F]{3}$/.test(hex) ? [...hex].map((c) => c + c).join("") : null;
 }
 
@@ -21,6 +21,12 @@ export function splitAlpha(c: string) {
 export function joinAlpha(hex: string, alpha: number) {
   const a = Math.round(clamp(alpha, 0, 100) * 2.55);
   return a >= 255 ? hex : hex + a.toString(16).padStart(2, "0");
+}
+
+/** A color as typed, at `alpha` % unless it has an opacity of its own. */
+export function typedColor(c: string, alpha: number) {
+  const own = splitAlpha(c);
+  return joinAlpha(own.hex, c.length > 7 ? own.alpha : alpha);
 }
 
 /** The color at `percent` % of its own opacity. */

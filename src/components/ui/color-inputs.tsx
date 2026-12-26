@@ -13,7 +13,7 @@ interface HexProps {
   /** Set for a color that can be automatic: called when the hex is cleared. */
   onAuto?: () => void;
   class?: string;
-  /** A new "#rrggbb". */
+  /** A new "#rrggbb", or "#rrggbbaa" when typed with its opacity. */
   onChange: (hex: string) => void;
 }
 
@@ -31,9 +31,12 @@ export const HexInput = ({
     label={label}
     value={auto ? "Auto" : hex.slice(1).toUpperCase()}
     read={(text) => (onAuto && isAuto(text) ? "Auto" : readHex(text))}
-    onCommit={(text) =>
-      text === "Auto" ? onAuto!() : onChange(`#${text.toLowerCase()}`)
-    }
+    onCommit={(text, input) => {
+      if (text === "Auto") return onAuto!();
+      // The opacity shows beside it.
+      input.value = text.slice(0, 6);
+      onChange(`#${text.toLowerCase()}`);
+    }}
   />
 );
 

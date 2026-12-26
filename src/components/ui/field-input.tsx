@@ -20,8 +20,8 @@ interface Props {
   placeholder?: string;
   /** Normalizes the typed text; null if it's invalid, in which case the field reverts. */
   read: (text: string) => string | null;
-  /** Receives the text returned by `read`. */
-  onCommit: (text: string) => void;
+  /** Receives the text returned by `read`, which the input shows by then. */
+  onCommit: (text: string, input: HTMLInputElement) => void;
   onKeyDown?: (e: TargetedKeyboardEvent<HTMLInputElement>) => void;
 }
 
@@ -74,7 +74,7 @@ export function FieldInput({
         if (text === value) return;
         const next = read(text) ?? value;
         e.currentTarget.value = next;
-        if (next !== value) onCommit(next);
+        if (next !== value) onCommit(next, e.currentTarget);
       }}
     />
   );
