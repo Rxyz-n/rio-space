@@ -4,7 +4,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { FieldGroup } from "@/components/ui/field-group";
 import { Select } from "@/components/ui/select";
 import { TextField } from "@/components/ui/text-field";
-import { isZone } from "@/components/widgets/world-clock/model";
+import { isSameCity, isZone } from "@/components/widgets/world-clock/model";
 import { WORLD_CLOCK_LOOKS } from "@/model/constants";
 import type { CardData } from "@/model/types";
 import { findPlace } from "@/services/weather";
@@ -37,8 +37,10 @@ export function WorldClockFields({ id, data }: Props) {
       const place = await findPlace(text);
       if (place && isZone(place.zone)) {
         const { name, zone, lat, lon } = place;
-        addCity(id, { id: newId(), name, zone, lat, lon });
-        setStatus("");
+        const city = { id: newId(), name, zone, lat, lon };
+        const same = cities.find((c) => isSameCity(c, city));
+        if (!same) addCity(id, city);
+        setStatus(same ? `“${same.name}” is already in the list.` : "");
       } else setStatus(`Can't find “${text}”.`);
     } catch {
       setStatus("Can't look for cities now. Check your connection.");

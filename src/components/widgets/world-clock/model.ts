@@ -17,6 +17,10 @@ export function isZone(zone: unknown): zone is string {
   }
 }
 
+/** Whether two cities are the same one, whatever they are called: "Hà Nội" is Hanoi. They are about 10 km apart at most, as the default ones are rounded. */
+export const isSameCity = (a: Omit<City, "id">, b: Omit<City, "id">) =>
+  Math.abs(a.lat - b.lat) < 0.1 && Math.abs(a.lon - b.lon) < 0.1;
+
 /** By zone: making one is slow. */
 const formats = new Map<string, Intl.DateTimeFormat>();
 

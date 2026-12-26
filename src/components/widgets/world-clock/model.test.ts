@@ -7,6 +7,7 @@ import {
   cityTime,
   dayAround,
   dialsLayout,
+  isSameCity,
   isZone,
   mapDots,
   shiftAt,
@@ -25,6 +26,14 @@ const delhi: City = {
   lat: 28.6,
   lon: 77.2,
 };
+
+it("tells the same city by its place, not by its name or zone", () => {
+  const found = { ...hanoi, name: "Hà Nội", lat: 21.0245, lon: 105.84117 };
+  expect(isSameCity(hanoi, found)).toBe(true);
+  // Both in Asia/Ho_Chi_Minh.
+  const haiphong = { ...hanoi, name: "Haiphong", lat: 20.86, lon: 106.68 };
+  expect(isSameCity(hanoi, haiphong)).toBe(false);
+});
 
 it("time zones: known ones, and their hours in winter and summer", () => {
   expect(isZone("Asia/Tokyo")).toBe(true);
