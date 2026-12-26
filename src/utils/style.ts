@@ -12,7 +12,7 @@ import type {
   Stop,
   Style,
 } from "@/model/types";
-import { svgUrl } from "@/utils";
+import { round, svgUrl } from "@/utils";
 import { secondaryOf, splitAlpha, toRgb, withAlpha } from "@/utils/color";
 
 const FLEX = {
@@ -46,6 +46,35 @@ export const stopsCss = (stops: Stop[]) =>
     .map((s) => `${withAlpha(s.color, s.opacity)} ${s.at}%`)
     .join(", ");
 
+/** An SVG drawing as large as what it is the background of. */
+const cover = (body: string) =>
+  `url("${svgUrl(`<svg xmlns='http://www.w3.org/2000/svg' width='100%' height='100%'>${body}</svg>`)}") 0 0 / 100% 100%`;
+
+/** Dots as in print, smaller and smaller from the bottom right corner to the middle. The dots are soft, and faded by a gradient; only what is still dense enough is kept, with a sharp edge. */
+function halftone(color: string, k: number) {
+  const cell = 7 * k;
+  return cover(
+    `<defs><radialGradient id='d'><stop/><stop offset='1' stop-opacity='0'/></radialGradient><linearGradient id='g' x1='1' y1='1' x2='.55' y2='.4'><stop/><stop offset='.62' stop-opacity='0'/></linearGradient><mask id='m' style='mask-type:alpha'><rect width='100%' height='100%' fill='url(#g)'/></mask><pattern id='p' width='${cell}' height='${cell}' patternUnits='userSpaceOnUse' patternTransform='rotate(45)'><circle cx='${cell / 2}' cy='${cell / 2}' r='${cell * 0.72}' fill='url(#d)'/></pattern><filter id='f' x='0' y='0' width='100%' height='100%'><feComponentTransfer result='a'><feFuncA type='linear' slope='9' intercept='-2.4'/></feComponentTransfer><feFlood flood-color='${color}'/><feComposite in2='a' operator='in'/></filter></defs><g filter='url(#f)'><rect width='100%' height='100%' fill='url(#p)' mask='url(#m)'/></g>`,
+  );
+}
+
+/** Lines that run from the edges to the middle, as around something fast in a comic. The middle stays free. */
+function speedLines(color: string, k: number) {
+  const count = Math.max(8, Math.round(84 / k));
+  /** From 0 to 1, always the same for the same line. */
+  const any = (n: number) => Math.abs(Math.sin(n * 127.1) * 43758.5) % 1;
+  const lines = Array.from({ length: count }, (_, i) => {
+    const angle = ((i + 0.7 * any(i)) / count) * 2 * Math.PI;
+    const half = ((0.1 + 0.3 * any(i + 0.5)) / count) * Math.PI;
+    const at = (a: number, r: number) =>
+      `${round(Math.cos(a) * r)} ${round(Math.sin(a) * r)}`;
+    return `M${at(angle, 37 + 13 * any(i + 0.25))}L${at(angle - half, 80)}L${at(angle + half, 80)}Z`;
+  });
+  return cover(
+    `<svg viewBox='-50 -50 100 100' preserveAspectRatio='xMidYMid slice'><path fill='${color}' d='${lines.join("")}'/></svg>`,
+  );
+}
+
 /** A pattern as a CSS background, its color at `alpha`, from 0 to 1. */
 export function patternCss(
   { pattern, color, scale }: Extract<Fill, { type: "pattern" }>,
@@ -63,6 +92,14 @@ export function patternCss(
     return `repeating-linear-gradient(135deg, ${c} 0 ${px(1)}, transparent ${px(1)} ${px(4)})`;
   if (pattern === "scan")
     return `repeating-linear-gradient(${c} 0 ${px(1)}, transparent ${px(1)} ${px(3)})`;
+  if (pattern === "grid") {
+    // Large squares have thicker lines, but far less than their size: a sheet with both looks like graph paper.
+    const line = `${Math.max(1, scale / 200)}px`;
+    const size = `${px(12)} ${px(12)}`;
+    return `linear-gradient(${c} 0 ${line}, transparent ${line}) 0 0 / ${size}, linear-gradient(90deg, ${c} 0 ${line}, transparent ${line}) 0 0 / ${size}`;
+  }
+  if (pattern === "halftone") return halftone(c, scale / 100);
+  if (pattern === "speed") return speedLines(c, scale / 100);
   // Noise in the pattern's color, with only its denser part kept, so it looks like grains.
   const [r, g, b] = toRgb(color).map((n) => n / 255);
   const opacity = (alpha * splitAlpha(color).alpha) / 100;

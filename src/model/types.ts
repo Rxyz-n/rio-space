@@ -56,8 +56,9 @@ interface RecessCut {
   depth: number;
 }
 export type Cut = CornerCut | NotchCut | RecessCut;
-/** A drawing repeated all over: dots, slanted lines, lines across like an old screen, or film grain. */
-export type PatternKind = "dots" | "lines" | "scan" | "grain";
+/** A drawing all over: dots, slanted lines, lines across like an old screen, film grain, or squares; or one as large as the card, as in a comic: dots that shrink away from a corner, or lines that run to the middle. */
+export type PatternKind =
+  "dots" | "lines" | "scan" | "grain" | "grid" | "halftone" | "speed";
 export type Fill = FillBase &
   /** color: "" is Auto, the page's Card color; only on a card. */
   (

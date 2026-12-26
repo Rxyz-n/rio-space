@@ -136,6 +136,9 @@ export const PATTERNS: Record<PatternKind, string> = {
   lines: "Lines",
   scan: "Scanlines",
   grain: "Grain",
+  grid: "Grid",
+  halftone: "Halftone",
+  speed: "Speed lines",
 };
 /** Without "none", which the section shows as no effect. */
 export const EFFECTS: Record<Exclude<EffectType, "none">, string> = {
@@ -605,6 +608,33 @@ export const solid = (color: string, opacity = 100): Fill => ({
   visible: true,
 });
 
+/** From one color to another. */
+const gradient = (angle: number, from: string, to: string): Fill => ({
+  type: "gradient",
+  shape: "linear",
+  angle,
+  stops: [
+    { color: from, opacity: 100, at: 0 },
+    { color: to, opacity: 100, at: 100 },
+  ],
+  opacity: 100,
+  visible: true,
+});
+
+const pattern = (
+  kind: PatternKind,
+  color: string,
+  opacity: number,
+  scale = 100,
+): Fill => ({
+  type: "pattern",
+  pattern: kind,
+  color,
+  scale,
+  opacity,
+  visible: true,
+});
+
 /** A picture as it is added to a card. Less is cut off at the top than at the bottom: faces are mostly in the upper half. */
 export const newPicture = (image: string): ImageFill => ({
   type: "image",
@@ -764,6 +794,60 @@ export const DEFAULT_STYLE: Style = {
   overflow: "clip",
 };
 
+/** The tall cut card, lit from the top left: a rim, a light shadow up and left, a dark one down and right, and a dark line, thicker on the far sides. */
+const ARMOR: Style = {
+  ...DEFAULT_STYLE,
+  fills: [
+    {
+      type: "gradient",
+      shape: "linear",
+      angle: 160,
+      stops: [
+        { color: "#eceef1", opacity: 100, at: 0 },
+        { color: "#e1e3e7", opacity: 100, at: 100 },
+      ],
+      opacity: 100,
+      visible: true,
+    },
+  ],
+  borders: [
+    { ...DEFAULT_BORDER, width: 1.25, color: "#30333c" },
+    { ...DEFAULT_BORDER, width: 2, color: "#30333c", side: "bottom" },
+    { ...DEFAULT_BORDER, width: 2, color: "#30333c", side: "right" },
+  ],
+  // 0 keeps the cut corners sharp.
+  radius: [0, 5, 5, 0],
+  cuts: [
+    { type: "corner", corner: "topLeft", size: 24 },
+    { type: "corner", corner: "bottomLeft", size: 24 },
+    { type: "recess", side: "left", from: 30, to: 70, depth: 5 },
+    { type: "notch", side: "bottom", at: 50, width: 52, depth: 6 },
+  ],
+  shadows: [
+    {
+      ...DEFAULT_SHADOW,
+      x: -6,
+      y: -6,
+      blur: 10,
+      color: "#fafbfc",
+      opacity: 90,
+    },
+    {
+      ...DEFAULT_SHADOW,
+      x: 6,
+      y: 6,
+      blur: 10,
+      color: "#1f2129",
+      opacity: 45,
+    },
+    DEFAULT_BEVEL,
+  ],
+  // The rim, then room.
+  padding: [24, 24, 24, 24],
+  // Blue is too light on it.
+  text: { ...DEFAULT_STYLE.text, color: DARK, accent: DARK },
+};
+
 /** Built-in components, in every layout: they can be changed but not deleted. Text on every one reaches a contrast of 4.5:1. */
 export const BUILT_IN: Component[] = [
   {
@@ -829,59 +913,7 @@ export const BUILT_IN: Component[] = [
   {
     id: "armor-plate",
     name: "Armor plate",
-    // The tall cut card, lit from the top left: a rim, a light shadow up and left, a dark one down and right, and a dark line, thicker on the far sides.
-    style: {
-      ...DEFAULT_STYLE,
-      fills: [
-        {
-          type: "gradient",
-          shape: "linear",
-          angle: 160,
-          stops: [
-            { color: "#eceef1", opacity: 100, at: 0 },
-            { color: "#e1e3e7", opacity: 100, at: 100 },
-          ],
-          opacity: 100,
-          visible: true,
-        },
-      ],
-      borders: [
-        { ...DEFAULT_BORDER, width: 1.25, color: "#30333c" },
-        { ...DEFAULT_BORDER, width: 2, color: "#30333c", side: "bottom" },
-        { ...DEFAULT_BORDER, width: 2, color: "#30333c", side: "right" },
-      ],
-      // 0 keeps the cut corners sharp.
-      radius: [0, 5, 5, 0],
-      cuts: [
-        { type: "corner", corner: "topLeft", size: 24 },
-        { type: "corner", corner: "bottomLeft", size: 24 },
-        { type: "recess", side: "left", from: 30, to: 70, depth: 5 },
-        { type: "notch", side: "bottom", at: 50, width: 52, depth: 6 },
-      ],
-      shadows: [
-        {
-          ...DEFAULT_SHADOW,
-          x: -6,
-          y: -6,
-          blur: 10,
-          color: "#fafbfc",
-          opacity: 90,
-        },
-        {
-          ...DEFAULT_SHADOW,
-          x: 6,
-          y: 6,
-          blur: 10,
-          color: "#1f2129",
-          opacity: 45,
-        },
-        DEFAULT_BEVEL,
-      ],
-      // The rim, then room.
-      padding: [24, 24, 24, 24],
-      // Blue is too light on it.
-      text: { ...DEFAULT_STYLE.text, color: DARK, accent: DARK },
-    },
+    style: ARMOR,
   },
   {
     id: "hud-panel",
@@ -964,6 +996,270 @@ export const BUILT_IN: Component[] = [
       },
     },
   },
+  {
+    id: "armor-plate-wide",
+    name: "Armor plate wide",
+    style: {
+      ...ARMOR,
+      radius: [5, 0, 5, 0],
+      cuts: [
+        { type: "corner", corner: "topRight", size: 24 },
+        { type: "corner", corner: "bottomLeft", size: 24 },
+        { type: "notch", side: "top", at: 62, width: 128, depth: 6 },
+        { type: "notch", side: "bottom", at: 24, width: 52, depth: 6 },
+      ],
+    },
+  },
+  {
+    id: "armor-plate-square",
+    name: "Armor plate square",
+    style: {
+      ...ARMOR,
+      radius: [5, 5, 5, 0],
+      cuts: [
+        { type: "corner", corner: "bottomLeft", size: 24 },
+        { type: "notch", side: "top", at: 50, width: 60, depth: 6 },
+      ],
+    },
+  },
+  {
+    id: "carbon-shell",
+    name: "Carbon shell",
+    // A dark cut shell with fine slanted lines, and an orange line down its left side.
+    style: {
+      ...DEFAULT_STYLE,
+      fills: [
+        gradient(160, "#30343b", "#1b1d22"),
+        pattern("lines", "#0c0d10", 45, 150),
+      ],
+      borders: [
+        { ...DEFAULT_BORDER, width: 1.5, color: "#0c0d10" },
+        { ...DEFAULT_BORDER, width: 4, color: "#ff7a1a", side: "left" },
+      ],
+      radius: [5, 0, 5, 0],
+      cuts: [
+        { type: "corner", corner: "topRight", size: 32 },
+        { type: "corner", corner: "bottomLeft", size: 32 },
+        { type: "recess", side: "right", from: 46, to: 82, depth: 6 },
+        { type: "notch", side: "top", at: 30, width: 84, depth: 6 },
+      ],
+      shadows: [
+        { ...DEFAULT_SHADOW, x: 6, y: 8, blur: 14, opacity: 55 },
+        { ...DEFAULT_BEVEL, size: 7, light: "#5b616c", dark: "#121317" },
+      ],
+      padding: [24, 24, 24, 28],
+      text: {
+        ...DEFAULT_STYLE.text,
+        font: "Chakra Petch",
+        weight: 600,
+        accent: "#ff8a33",
+      },
+    },
+  },
+  {
+    id: "loot-card",
+    name: "Loot card",
+    // A rare find in a game: gold that glows up from the bottom, with embers.
+    style: {
+      ...DEFAULT_STYLE,
+      fills: [
+        {
+          type: "gradient",
+          shape: "linear",
+          angle: 180,
+          stops: [
+            { color: "#1c1a17", opacity: 100, at: 0 },
+            { color: "#2a2118", opacity: 100, at: 48 },
+            { color: "#6b4514", opacity: 100, at: 100 },
+          ],
+          opacity: 100,
+          visible: true,
+        },
+        pattern("grain", "#f3c567", 12),
+      ],
+      effect: { ...DEFAULT_EFFECT, type: "embers", amount: "few", speed: 60 },
+      borders: [
+        { ...DEFAULT_BORDER, width: 5, color: "#1c1a17" },
+        { ...DEFAULT_BORDER, width: 2, color: "#e0ab48" },
+        { ...DEFAULT_BORDER, width: 8, color: "#f3c567", side: "bottom" },
+      ],
+      cuts: [
+        { type: "corner", corner: "topLeft", size: 16 },
+        { type: "corner", corner: "topRight", size: 16 },
+        { type: "corner", corner: "bottomRight", size: 16 },
+        { type: "corner", corner: "bottomLeft", size: 16 },
+      ],
+      shadows: [
+        { ...DEFAULT_SHADOW, y: 0, blur: 22, color: "#e0962a", opacity: 45 },
+      ],
+      padding: [24, 22, 28, 22],
+      text: {
+        ...DEFAULT_STYLE.text,
+        font: "Chakra Petch",
+        weight: 600,
+        color: "#fbf1dc",
+        accent: "#f3c567",
+      },
+    },
+  },
+  {
+    id: "comic-panel",
+    name: "Comic panel",
+    style: {
+      ...DEFAULT_STYLE,
+      fills: [
+        solid(LIGHT),
+        pattern("speed", DARK, 100),
+        pattern("halftone", DARK, 100),
+      ],
+      borders: [{ ...DEFAULT_BORDER, width: 3, color: DARK }],
+      shadows: [{ ...DEFAULT_SHADOW, x: 6, y: 6, blur: 0, opacity: 100 }],
+      padding: [20, 20, 20, 20],
+      text: {
+        ...DEFAULT_STYLE.text,
+        weight: 700,
+        color: DARK,
+        accent: "#c8141f",
+        align: "center",
+        valign: "center",
+        // Keeps the letters apart from the drawing.
+        outline: 3,
+        outlineColor: LIGHT,
+      },
+    },
+  },
+  {
+    id: "petal-paper",
+    name: "Petal paper",
+    style: {
+      ...DEFAULT_STYLE,
+      fills: [gradient(180, "#fff7f9", "#ffe9f0")],
+      effect: {
+        ...DEFAULT_EFFECT,
+        type: "sakura",
+        color: "#e88aa8",
+        speed: 60,
+      },
+      borders: [
+        { ...DEFAULT_BORDER, width: 2, color: "#e4b1c5", side: "bottom" },
+        { ...DEFAULT_BORDER, width: 2, color: "#e4b1c5", side: "right" },
+        { ...DEFAULT_BORDER, color: "#efc9d6" },
+      ],
+      radius: [18, 18, 18, 18],
+      shadows: [{ ...DEFAULT_SHADOW, y: 10, color: "#b05078", opacity: 28 }],
+      padding: [18, 20, 18, 20],
+      text: { ...DEFAULT_STYLE.text, color: "#4a2b45", accent: "#c42e65" },
+    },
+  },
+  {
+    id: "cockpit",
+    name: "Cockpit",
+    // The screen of a mecha's pilot.
+    style: {
+      ...DEFAULT_STYLE,
+      fills: [solid("#0d1210"), pattern("scan", "#ff9a2e", 6)],
+      effect: { ...DEFAULT_EFFECT, type: "hex", color: "#ff8a1f", speed: 60 },
+      borders: [
+        { ...DEFAULT_BORDER, width: 2, color: "#ff8a1f" },
+        { ...DEFAULT_BORDER, width: 6, color: "#ff8a1f", side: "top" },
+      ],
+      cuts: [
+        { type: "notch", side: "top", at: 50, width: 150, depth: 14 },
+        { type: "corner", corner: "bottomLeft", size: 26 },
+        { type: "corner", corner: "bottomRight", size: 26 },
+      ],
+      shadows: [
+        { ...DEFAULT_SHADOW, y: 0, blur: 20, color: "#ff7a1a", opacity: 30 },
+      ],
+      padding: [28, 22, 22, 22],
+      text: {
+        ...DEFAULT_STYLE.text,
+        font: "Chakra Petch",
+        weight: 600,
+        color: "#ffe3c2",
+        accent: "#ff9a2e",
+      },
+    },
+  },
+  {
+    id: "paper-stack",
+    name: "Paper stack",
+    // The sheets below are shadows that aren't blurred.
+    style: {
+      ...DEFAULT_STYLE,
+      fills: [gradient(180, "#fbfbf9", "#f3f3f0")],
+      borders: [{ ...DEFAULT_BORDER, color: "#cfd1d4" }],
+      radius: [6, 6, 6, 6],
+      shadows: [
+        { ...DEFAULT_SHADOW, y: 18, blur: 22, opacity: 32 },
+        {
+          ...DEFAULT_SHADOW,
+          x: 8,
+          blur: 0,
+          color: "#c3c6ca",
+          opacity: 100,
+        },
+        {
+          ...DEFAULT_SHADOW,
+          x: 4,
+          y: 4,
+          blur: 0,
+          color: "#dfe1e3",
+          opacity: 100,
+        },
+      ],
+      padding: [20, 20, 20, 20],
+      text: { ...DEFAULT_STYLE.text, color: "#1f2a30", accent: "#0b6b63" },
+    },
+  },
+  {
+    id: "blueprint",
+    name: "Blueprint",
+    style: {
+      ...DEFAULT_STYLE,
+      fills: [
+        solid("#1b4a86"),
+        pattern("grid", "#d8e8fb", 9),
+        pattern("grid", "#d8e8fb", 14, 400),
+      ],
+      // A margin without squares.
+      borders: [
+        { ...DEFAULT_BORDER, width: 6, color: "#1b4a86" },
+        { ...DEFAULT_BORDER, width: 2, color: "#d8e8fb" },
+      ],
+      radius: [2, 2, 2, 2],
+      shadows: [
+        { ...DEFAULT_SHADOW, y: 6, blur: 16, color: "#0b1c33", opacity: 50 },
+      ],
+      padding: [20, 20, 20, 20],
+      text: {
+        ...DEFAULT_STYLE.text,
+        font: "Chakra Petch",
+        color: "#eaf2fc",
+        accent: "#ffd873",
+      },
+    },
+  },
+  {
+    id: "chalkboard",
+    name: "Chalkboard",
+    // The bevel is its wooden frame.
+    style: {
+      ...DEFAULT_STYLE,
+      fills: [
+        gradient(150, "#2b5443", "#214235"),
+        pattern("grain", "#eef4ee", 10, 120),
+      ],
+      borders: [{ ...DEFAULT_BORDER, width: 1.5, color: "#4a2f17" }],
+      radius: [6, 6, 6, 6],
+      shadows: [
+        { ...DEFAULT_SHADOW, blur: 16, opacity: 45 },
+        { ...DEFAULT_BEVEL, size: 11, light: "#b98450", dark: "#7a4f29" },
+      ],
+      padding: [28, 28, 28, 28],
+      text: { ...DEFAULT_STYLE.text, color: "#f1f5ee", accent: "#ffe08a" },
+    },
+  },
 ];
 
 /** Size of a new card with a built-in component, in px: the shape that suits it. */
@@ -975,6 +1271,16 @@ export const BUILT_IN_SIZE: Record<string, Pick<Rect, "w" | "h">> = {
   "armor-plate": { w: 240, h: 324 },
   "hud-panel": { w: 366, h: 252 },
   "led-sign": { w: 366, h: 156 },
+  "armor-plate-wide": { w: 366, h: 156 },
+  "armor-plate-square": { w: 240, h: 252 },
+  "carbon-shell": { w: 366, h: 252 },
+  "loot-card": { w: 240, h: 324 },
+  "comic-panel": { w: 366, h: 252 },
+  "petal-paper": { w: 240, h: 252 },
+  cockpit: { w: 366, h: 252 },
+  "paper-stack": { w: 366, h: 252 },
+  blueprint: { w: 366, h: 252 },
+  chalkboard: { w: 366, h: 252 },
 };
 
 /** Whether a component is built in, maybe changed by the user. */

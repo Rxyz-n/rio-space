@@ -151,6 +151,28 @@ describe("patternCss", () => {
     );
   });
 
+  it("draws the lines of the grid thicker only when it is large", () => {
+    expect(patternCss({ ...dots, pattern: "grid", scale: 200 })).toBe(
+      "linear-gradient(#112233 0 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, #112233 0 1px, transparent 1px) 0 0 / 24px 24px",
+    );
+    expect(patternCss({ ...dots, pattern: "grid", scale: 400 })).toContain(
+      "#112233 0 2px, transparent 2px) 0 0 / 48px 48px",
+    );
+  });
+
+  it("draws those of a comic once, over the whole card, the same every time", () => {
+    for (const pattern of ["halftone", "speed"] as const) {
+      const css = patternCss({ ...dots, pattern });
+      expect(css).toMatch(
+        /^url\("data:image\/svg\+xml,.+"\) 0 0 \/ 100% 100%$/,
+      );
+      expect(css).toContain(encodeURIComponent("#112233"));
+      expect(css).not.toContain("NaN");
+      expect(patternCss({ ...dots, pattern })).toBe(css);
+      expect(patternCss({ ...dots, pattern, scale: 300 })).not.toBe(css);
+    }
+  });
+
   it("goes into the background a tab shows before the page loads", () => {
     expect(
       fillsCss([solid("#445566"), { ...dots, pattern: "scan", opacity: 20 }]),
