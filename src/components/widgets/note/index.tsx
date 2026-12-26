@@ -89,10 +89,30 @@ export function Note({ card }: Props) {
     return () => document.removeEventListener("selectionchange", readMarks);
   }, []);
 
-  const onInput = () => {
+  const onInput = (e: InputEvent) => {
     const next = cleanHtml(editor.current!.innerHTML, toNames(colors, color));
     shown.current = { html: next, inks };
     writeData("note", card.id, () => ({ html: next }));
+    // The browser leaves an empty heading behind, though the note is blank again.
+    if (
+      !next &&
+      e.inputType.startsWith("delete") &&
+      editor.current!.querySelector("h2")
+    )
+      run("formatBlock", "div");
+  };
+
+  /** Tab goes to the next cell of a table, Shift+Tab to the one before. Past the last or the first it leaves the note, as elsewhere. */
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key !== "Tab" || !marks.cell) return;
+    const cells = [...marks.cell.closest("table")!.querySelectorAll("td")];
+    const cell = cells[cells.indexOf(marks.cell) + (e.shiftKey ? -1 : 1)];
+    if (!cell) return;
+    e.preventDefault();
+    const end = document.createRange();
+    end.selectNodeContents(cell);
+    end.collapse(false);
+    select(end);
   };
 
   const select = (to: Range) => {
@@ -141,7 +161,6 @@ export function Note({ card }: Props) {
         )}
       >
         {/* biome-ignore lint/a11y/useSemanticElements: a textarea can't hold formatted text */}
-        {/* biome-ignore lint/a11y/useKeyWithClickEvents: with the keyboard, links open from the toolbar */}
         <div
           ref={editor}
           class={clsx(
@@ -161,6 +180,7 @@ export function Note({ card }: Props) {
           aria-placeholder="Write something…"
           spellcheck={false}
           onInput={onInput}
+          onKeyDown={onKeyDown}
           onFocus={restoreCaret}
           onClick={(e) => {
             const link = (e.target as Element).closest("a");
