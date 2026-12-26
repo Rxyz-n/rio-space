@@ -18,9 +18,6 @@ const SLOWING: [Gait, number][] = [
   ["trot", 28],
   ["walk", 10],
 ];
-/** How far it goes at a walk, and at a trot, px. */
-const NEAR = 260;
-const FAR = 520;
 
 /** At night it goes to bed this long after the first page was opened, or it was clicked. */
 const UP_AT_NIGHT = 60e3;
@@ -324,7 +321,8 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
   }
   const gaitTo = (to: number): Gait => {
     const far = Math.abs(to - x);
-    return far > FAR ? "lope" : far > NEAR ? "trot" : "walk";
+    const [walk, trot] = mind.paces;
+    return far > trot ? "lope" : far > walk ? "trot" : "walk";
   };
   /** On its way to a jump, or out of sight. */
   const go = (to: number, gait = gaitTo(to)) => walk(to, gait);
@@ -620,7 +618,17 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
           to ? (mind.leap(here, to, x, facing)?.land ?? x) : spot,
         !!to,
       );
-      if (to) return yield* jumpTo(to);
+      if (to) {
+        yield* jumpTo(to);
+        while (mind.goesOn()) {
+          const next = mind.roam(me(), Date.now());
+          const way = next && mind.leap(here, next, x, facing);
+          // Turning round at once looks as if it had missed.
+          if (!way || (way.land - x) * facing <= 0) return;
+          yield* jumpTo(next);
+        }
+        return;
+      }
       // The only way on is back, or there is none: it stays a while first.
       cameFrom = null;
       yield* goAndStop(spot);
@@ -660,6 +668,9 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
       }
     },
     stalk: () => stalk(mind.stalk(me())),
+    *bounce() {
+      for (const to of mind.bounce(me())) yield* jump(to, here, false, 16);
+    },
   };
 
   /** Clicked again before it has landed, it goes on: it would never get off the ground. */

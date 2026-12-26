@@ -206,13 +206,21 @@ const MOVES = {
     again: 60e3,
     when: (at) => !at.fresh && !!at.room && at.room[1] - at.room[0] > 350,
   },
+  // A few small jumps in a row, for the fun of it: only a playful one does.
+  bounce: {
+    odds: 0,
+    again: 15e3,
+    when: (at) => !!at.room && at.room[1] - at.room[0] > 200,
+  },
 } satisfies Record<string, Way>;
-/** bedRests: how many times it rests in its bed before it leaves; one of these. rests: the same elsewhere, where there is room. slow: how long it sits, times the usual; it naps no shorter than that. moves: where they differ. */
+/** bedRests: how many times it rests in its bed before it leaves; one of these. rests: the same elsewhere, where there is room. goesOn: how often it jumps on from where it has just landed, if that is the way it is going. paces: how far it goes at a walk, and at a trot, px; farther, it lopes. slow: how long it sits, times the usual; it naps no shorter than that. moves: where they differ. */
 const MOODS: Record<
   PetMood,
   {
     bedRests: number[];
     rests: number[];
+    goesOn: number;
+    paces: [walk: number, trot: number];
     slow: number;
     moves: Record<keyof typeof MOVES, Way>;
   }
@@ -220,6 +228,8 @@ const MOODS: Record<
   lazy: {
     bedRests: [10, 12, 14],
     rests: [2, 3, 4],
+    goesOn: 0,
+    paces: [520, Infinity],
     slow: 2,
     moves: {
       ...MOVES,
@@ -232,12 +242,16 @@ const MOODS: Record<
   normal: {
     bedRests: [3, 4, 5],
     rests: [1, 1, 1, 2, 2],
+    goesOn: 0,
+    paces: [260, 520],
     slow: 1,
     moves: MOVES,
   },
   playful: {
     bedRests: [1, 2],
     rests: [1],
+    goesOn: 0.4,
+    paces: [30, 200],
     slow: 0.6,
     moves: {
       ...MOVES,
@@ -245,6 +259,7 @@ const MOODS: Record<
       bed: { ...MOVES.bed, odds: 5 },
       run: { ...MOVES.run, odds: 40, again: 30e3 },
       stalk: { ...MOVES.stalk, odds: 40, again: 20e3 },
+      bounce: { ...MOVES.bounce, odds: 40 },
     },
   },
 };
@@ -270,7 +285,7 @@ export function petMind(
   { ledges, floor, bed }: PetMap,
   mood: PetMood = "normal",
 ) {
-  const { bedRests, rests, slow, moves } = MOODS[mood];
+  const { bedRests, rests, goesOn, paces, slow, moves } = MOODS[mood];
   const random = (a: number, b: number) => a + rng() * (b - a);
   const pick = <T>(list: T[]): T => list[Math.floor(rng() * list.length)];
 
@@ -365,6 +380,8 @@ export function petMind(
     move: (me: Cat, now: number) => choose<Move>(moves, me, now),
     /** Least time between two pounces, ms. */
     pounceAgain: moves.stalk.again!,
+    goesOn: () => rng() < goesOn,
+    paces,
     roomAt,
     hasRoom,
     canNap: (me: Cat) => hasRoom(me) && me.awake >= RESTS_BEFORE_NAP,
@@ -433,6 +450,16 @@ export function petMind(
       const by = pick([-1, 1]) * random(60, 220);
       const to = (by: number) => clamp(me.x + by, ...roomAt(me)!);
       return Math.abs(to(by) - me.x) < 30 ? to(-by) : to(by);
+    },
+    /** Where each of its small jumps ends, all one way: the way it is facing, if there is room. */
+    bounce(me: Cat) {
+      const [a, z] = roomAt(me)!;
+      const ahead = me.facing > 0 ? z - me.x : me.x - a;
+      const side = ahead > 200 ? me.facing : z - me.x > me.x - a ? 1 : -1;
+      const by = random(45, 65);
+      return Array.from({ length: pick([2, 3]) }, (_, i) =>
+        clamp(me.x + side * by * (i + 1), a, z),
+      );
     },
     /** Towards the end that is farther. */
     stalk(me: Cat) {

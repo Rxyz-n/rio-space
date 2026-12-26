@@ -230,6 +230,16 @@ function live(
         return go(mind.stalk(me), me.here);
       case "run":
         return go(me.here.x2, me.here);
+      case "bounce": {
+        const to = mind.bounce(me);
+        const [a, z] = mind.roomAt(me)!;
+        for (const x of to) {
+          expect(x).toBeGreaterThanOrEqual(a);
+          expect(x).toBeLessThanOrEqual(z);
+          go(x, me.here);
+        }
+        return;
+      }
       case "bed":
         go(bed.x, bed.ledge);
         me.inBed = true;
@@ -369,6 +379,7 @@ describe("petMind", () => {
       return {
         roams: count(moves, ["roam"]),
         wild: count(moves, ["run", "stalk"]),
+        bounces: count(moves, ["bounce"]),
         naps: count(rests, ["nap"]),
       };
     });
@@ -376,6 +387,8 @@ describe("petMind", () => {
     expect(lazy.roams).toBeLessThan(normal.roams * 0.75);
     expect(lazy.wild).toBeLessThan(normal.wild / 2);
     expect(playful.wild).toBeGreaterThan(normal.wild * 2);
+    expect([lazy.bounces, normal.bounces]).toEqual([0, 0]);
+    expect(playful.bounces).toBeGreaterThan(20);
     expect(lazy.naps).toBeGreaterThan(normal.naps);
     expect(playful.naps).toBeLessThan(normal.naps);
   });
