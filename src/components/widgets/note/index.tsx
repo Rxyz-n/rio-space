@@ -119,7 +119,12 @@ export function Note({ card }: Props) {
     }
     document.execCommand("defaultParagraphSeparator", false, "div");
     document.execCommand("styleWithCSS", false, "false");
+    const selection = getSelection()!;
+    // Chromium moves a lone caret to the start of a line it turns into a list, but keeps a selection: the line up to the caret is selected meanwhile.
+    const caret = command.endsWith("List") && selection.isCollapsed;
+    if (caret) selection.modify("extend", "backward", "paragraphboundary");
     document.execCommand(command, false, value);
+    if (caret) selection.collapseToEnd();
     readMarks();
   };
 
