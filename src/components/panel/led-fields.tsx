@@ -42,6 +42,7 @@ export function LedFields({ id, data, text }: Props) {
           }
           min={1}
           max={MAX_MARQUEE_SPEED}
+          whole
           value={speed}
           onChange={(next) => set({ speed: next }, "speed")}
         />
@@ -66,6 +67,7 @@ export function LedFields({ id, data, text }: Props) {
             label="Hold: seconds each phrase stays still"
             min={1}
             max={MAX_HOLD}
+            whole
             value={hold}
             onChange={(next) => set({ hold: next }, "hold")}
           />

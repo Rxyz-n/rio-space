@@ -34,6 +34,7 @@ export function GroupPanel({ cards, onSelect }: Props) {
       label={`${name} of the selected cards (px)`}
       min={-FAR_PX}
       max={FAR_PX}
+      whole
       value={box[axis]}
       onChange={(n) => moveCards(ids, () => ({ [axis]: n }), axis)}
     />

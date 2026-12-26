@@ -44,6 +44,7 @@ export function PositionSection({
       label={`${name} (px)`}
       min={min}
       max={FAR_PX}
+      whole
       value={card[axis]}
       onChange={(n) => setRect(id, { [axis]: n }, axis)}
     />

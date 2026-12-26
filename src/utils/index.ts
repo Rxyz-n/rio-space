@@ -17,7 +17,7 @@ export const without = (
     spans,
   );
 
-/** To 2 decimals, for paths. */
+/** To 2 decimals. */
 export const round = (n: number) => Math.round(n * 100) / 100;
 
 /** Joins class names, skipping the ones whose condition is false. When two set the same property, the order here doesn't decide which wins. */

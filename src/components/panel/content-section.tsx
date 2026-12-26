@@ -324,6 +324,7 @@ function FocusFields({ id, data }: FieldsProps<"focus">) {
       label={label}
       min={1}
       max={max}
+      whole
       value={data[key]}
       onChange={(n) => setFocus(id, { [key]: n }, key)}
     />

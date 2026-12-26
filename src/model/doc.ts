@@ -378,7 +378,7 @@ function cleanStyle(raw: unknown): Style {
       align: oneOf(text.align, ALIGNS, def.text.align),
       valign: oneOf(text.valign, ALIGNS, def.text.valign),
       trim: text.trim === true,
-      outline: int(text.outline, def.text.outline, 0, MAX_OUTLINE),
+      outline: num(text.outline, def.text.outline, 0, MAX_OUTLINE),
       outlineColor: color(text.outlineColor, def.text.outlineColor),
     },
     overflow: oneOf(r.overflow, OVERFLOWS, def.overflow),
@@ -499,7 +499,7 @@ function cleanPhrases(
       id: idOf(r.id),
       text: str(r.text),
       color: color(r.color, ""),
-      outline: int(r.outline, 0, 0, MAX_OUTLINE),
+      outline: num(r.outline, 0, 0, MAX_OUTLINE),
       outlineColor: color(r.outlineColor, ""),
     };
   });

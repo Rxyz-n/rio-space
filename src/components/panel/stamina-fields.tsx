@@ -110,7 +110,6 @@ export function StaminaFields({ id, data }: Props) {
             value={game.minutes}
             min={1}
             max={MAX_POINT_MINUTES}
-            decimal
             onChange={(minutes) => setRefill("minutes", minutes)}
           />
           <Separator />
@@ -120,6 +119,7 @@ export function StaminaFields({ id, data }: Props) {
             value={game.max}
             min={1}
             max={MAX_STAMINA}
+            whole
             onChange={(max) => setRefill("max", max)}
           />
           <Separator />

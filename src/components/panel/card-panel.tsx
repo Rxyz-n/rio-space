@@ -213,6 +213,7 @@ export function CardPanel({ doc, card, locking, onLock, onMark }: Props) {
               label="Rotate: degrees, clockwise"
               min={-MAX_ROTATE}
               max={MAX_ROTATE}
+              whole
               value={card.data.rotate}
               onChange={(rotate) => setData(card.id, { rotate }, "rotate")}
             />

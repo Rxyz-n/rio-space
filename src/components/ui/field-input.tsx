@@ -16,7 +16,7 @@ interface Props {
   /** Saved text, shown while the user isn't typing. */
   value: string;
   class?: string;
-  inputMode?: "numeric";
+  inputMode?: "numeric" | "decimal";
   placeholder?: string;
   /** Normalizes the typed text; null if it's invalid, in which case the field reverts. */
   read: (text: string) => string | null;

@@ -31,6 +31,7 @@ export function MarqueeFields({ id, data, text }: Props) {
           label="Speed: px a second"
           min={1}
           max={MAX_MARQUEE_SPEED}
+          whole
           value={speed}
           onChange={(next) => set({ speed: next }, "speed")}
         />

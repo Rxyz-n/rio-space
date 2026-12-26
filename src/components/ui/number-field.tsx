@@ -1,7 +1,7 @@
 import type { ComponentChildren } from "preact";
 
 import { useScrub } from "@/hooks/use-scrub";
-import { clamp } from "@/utils";
+import { clamp, round } from "@/utils";
 import { arrowStep } from "@/utils/nudge";
 import { FieldBox } from "./field-box";
 import { FieldInput, isAuto } from "./field-input";
@@ -18,8 +18,8 @@ interface Props {
   onAuto?: () => void;
   min?: number;
   max?: number;
-  /** Keeps one decimal, typed with a point or a comma; whole numbers otherwise. */
-  decimal?: boolean;
+  /** Only whole numbers. Others keep 2 decimals, typed with a point or a comma. */
+  whole?: boolean;
   onChange: (n: number) => void;
 }
 
@@ -31,11 +31,10 @@ export function NumberField({
   onAuto,
   min = 0,
   max = 1000,
-  decimal,
+  whole,
   onChange,
 }: Props) {
-  const parts = decimal ? 10 : 1;
-  const rounded = (n: number) => Math.round(n * parts) / parts;
+  const rounded = whole ? Math.round : round;
   const saved = auto ? "Auto" : String(rounded(value));
   const toRange = (n: number) => clamp(rounded(n), min, max);
   const parse = (text: string) => parseFloat(text.replace(",", "."));
@@ -50,7 +49,7 @@ export function NumberField({
       </span>
       <FieldInput
         class="pr-1"
-        inputMode="numeric"
+        inputMode={whole ? "numeric" : "decimal"}
         label={label}
         value={saved}
         read={(text) => {
