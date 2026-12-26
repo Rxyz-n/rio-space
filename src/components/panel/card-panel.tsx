@@ -81,7 +81,6 @@ export function CardPanel({ doc, card, locking, onLock, onMark }: Props) {
   const own = component ? ownParts(card.style, component.style) : [];
   const { fills, text, borders, radius, cuts, padding, shadows, ...style } =
     card.style;
-  const hasLabel = !!(card.label.title || card.label.tag);
   /** A sticker is drawn without the card's box: nothing that goes on the box or inside it shows. */
   const box = card.type !== "sticker";
   /** A Group shows other cards, with their own text, and always cuts them off at its edges. */
@@ -142,13 +141,13 @@ export function CardPanel({ doc, card, locking, onLock, onMark }: Props) {
             action={
               <AddDelete
                 name="card label"
-                present={hasLabel}
+                present={card.label.on}
                 onAdd={() => setLabel(card.id, DEFAULT_LABEL)}
                 onDelete={() => setLabel(card.id, NO_LABEL)}
               />
             }
           >
-            {hasLabel && (
+            {card.label.on && (
               <div class="grid gap-2">
                 <LabelLookField doc={doc} card={card} />
                 <TextField
@@ -261,7 +260,7 @@ export function CardPanel({ doc, card, locking, onLock, onMark }: Props) {
               <TextSection
                 text={text}
                 shown={shown}
-                showsColor={hasLabel || showsTextColor(card)}
+                showsColor={card.label.on || showsTextColor(card)}
                 onReset={reset(...TEXT_PARTS)}
                 onChange={(patch, key) =>
                   setText(card.id, patch, key && `text.${key}`)

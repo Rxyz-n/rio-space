@@ -562,6 +562,8 @@ export type LabelLook =
 
 /** Words along the top of a card, "" for none: a title, and smaller ones at the other end. They are the card's own, not its component's. Stickers and slanted marquees have no top edge to show them on. */
 export interface Label {
+  /** Whether the card has one. It stays while its texts are empty, and draws nothing then. */
+  on: boolean;
   look: LabelLook;
   title: string;
   tag: string;

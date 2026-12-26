@@ -722,6 +722,7 @@ function cleanCard(raw: unknown, components: Component[]): Card | null {
         )
       : style,
     label: {
+      on: label.on === true || !!(str(label.title) || str(label.tag)),
       look: oneOf(label.look, LABEL_LOOKS, "tab"),
       title: str(label.title),
       tag: str(label.tag),

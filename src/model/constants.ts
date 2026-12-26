@@ -644,11 +644,17 @@ export const LABEL_LOOKS: Record<LabelLook, string> = {
 
 /** What a label starts with when it is added; cards have none until then. */
 export const DEFAULT_LABEL: Label = {
+  on: true,
   look: "tab",
   title: "✿ QUEST LOG",
   tag: "DAILY",
 };
-export const NO_LABEL: Label = { look: "tab", title: "", tag: "" };
+export const NO_LABEL: Label = {
+  on: false,
+  look: "tab",
+  title: "",
+  tag: "",
+};
 
 /** A new shadow. */
 export const DEFAULT_SHADOW: CastShadow = {

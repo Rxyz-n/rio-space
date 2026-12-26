@@ -9,7 +9,7 @@ import type { Card } from "./types";
 const plain = createCard("group", { x: 100, y: 50, w: 400, h: 200 });
 const group: Card = {
   ...plain,
-  label: { look: "tab", title: "RIO", tag: "" },
+  label: { on: true, look: "tab", title: "RIO", tag: "" },
   style: { ...plain.style, borders: [{ ...DEFAULT_BORDER, width: 4 }] },
 };
 const inGroup = (type: Parameters<typeof createCard>[0], id = group.id) => ({

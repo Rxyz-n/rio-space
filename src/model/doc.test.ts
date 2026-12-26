@@ -972,7 +972,11 @@ describe("parseDoc", () => {
 
   it("keeps each card's label, and gives an empty one to a card without", () => {
     const doc = fullPage();
-    doc.cards[0].label = { look: "crest", title: "✿ QUEST LOG", tag: "DAILY" };
+    const label = { on: true, look: "crest", title: "RIO", tag: "A" } as const;
+    doc.cards[0].label = label;
+    expect(parseDoc(toSaved(doc))).toEqual(doc);
+    // Without any text, it is still there with its look.
+    doc.cards[0].label = { ...label, title: "", tag: "" };
     expect(parseDoc(toSaved(doc))).toEqual(doc);
     const read = parseDoc({
       version: 5,
@@ -982,8 +986,8 @@ describe("parseDoc", () => {
       ],
     })!;
     expect(read.cards.map((c) => c.label)).toEqual([
-      { look: "tab", title: "", tag: "" },
-      { look: "tab", title: "", tag: "A" },
+      { on: false, look: "tab", title: "", tag: "" },
+      { on: true, look: "tab", title: "", tag: "A" },
     ]);
   });
 

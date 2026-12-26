@@ -2,7 +2,7 @@ import { useState } from "preact/hooks";
 
 import { CardPreview } from "@/components/board/card-preview";
 import { Dialog } from "@/components/ui/dialog";
-import { LABEL_LOOKS } from "@/model/constants";
+import { DEFAULT_LABEL, LABEL_LOOKS } from "@/model/constants";
 import { withPalette } from "@/model/palette";
 import { createCard } from "@/model/templates";
 import type { Card, Doc, LabelLook } from "@/model/types";
@@ -71,6 +71,7 @@ interface PreviewProps extends Props {
 function Preview({ doc, card, look }: PreviewProps) {
   // Larger text gets a larger card, drawn smaller: the words take the same room.
   const size = card.style.text.size / 100;
+  const { title, tag } = card.label;
   const sample = {
     ...createCard("empty", {
       x: 0,
@@ -79,7 +80,7 @@ function Preview({ doc, card, look }: PreviewProps) {
       h: SIZE.h * size,
     }),
     style: withPalette(card.style, doc.palette),
-    label: { ...card.label, look },
+    label: { ...(title || tag ? card.label : DEFAULT_LABEL), look },
   };
   return (
     <CardPreview doc={doc} card={sample} scale={SCALE / size} height="h-20" />
