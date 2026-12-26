@@ -83,4 +83,49 @@ describe("bevelPieces", () => {
       [9, 9],
     ]);
   });
+
+  it("meets in clean corners when it is wider than the radius", () => {
+    const pieces = bevelPieces(cutPath([], [16, 16, 16, 16], 240, 160), 32);
+    /** The colors over a point. */
+    const at = (x: number, y: number) =>
+      pieces
+        .filter(({ points }) =>
+          points.every(([ax, ay], i) => {
+            const [bx, by] = points[(i + 1) % points.length];
+            return (bx - ax) * (y - ay) - (by - ay) * (x - ax) >= -1e-6;
+          }),
+        )
+        .map(({ facing }) => facing);
+    // On both sides of the line from the top right corner to the inner one.
+    for (const d of [18, 24, 31]) {
+      expect(at(240 - d - 1, d - 0.5)).toEqual([1]);
+      expect(at(240 - d + 0.5, d + 1)).toEqual([-1]);
+    }
+    expect(at(207, 33)).toEqual([]);
+  });
+
+  it("stops where its sides meet, in the middle of the card", () => {
+    const lowest = (size: number) =>
+      Math.max(
+        ...bevelPieces(cutPath([], [16, 16, 16, 16], 240, 160), size)
+          .filter(({ facing }) => facing === 1)
+          .flatMap(({ points }) => points)
+          .filter(([x]) => x > 100 && x < 140)
+          .map(([, y]) => y),
+        0,
+      );
+    const area = (size: number) =>
+      bevelPieces(cutPath([], [0, 0, 0, 0], 240, 160), size).reduce(
+        (sum, { points }) =>
+          sum +
+          points.reduce((a, [x, y], i) => {
+            const [u, v] = points[(i + 1) % points.length];
+            return a + (x * v - u * y) / 2;
+          }, 0),
+        0,
+      );
+    expect(lowest(100)).toBeLessThanOrEqual(80);
+    expect(area(80)).toBeCloseTo(240 * 160);
+    expect(area(100)).toBeCloseTo(240 * 160);
+  });
 });

@@ -122,7 +122,8 @@ export function BevelRim({ shadow, path, w, h }: Props<Bevel>) {
       >
         <feGaussianBlur stdDeviation={SOFT} />
       </filter>
-      <g filter={`url(#${id})`}>
+      {/* Smooth edges would let the card through between two pieces. The blur hides the steps. */}
+      <g filter={`url(#${id})`} shape-rendering="crispEdges">
         {bevelPieces(path, shadow.size, 2 * SOFT).map((p) => (
           <polygon
             key={p.points.join()}

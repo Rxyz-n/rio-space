@@ -98,6 +98,21 @@ export function pathPoints(path: string) {
   return points;
 }
 
+/** The part of a shape on one side of a straight line. `side`: how far a point is on that side, below 0 across the line. */
+export function clipTo(points: Point[], side: (p: Point) => number) {
+  const kept: Point[] = [];
+  points.forEach((p, j) => {
+    const q = points[(j + 1) % points.length];
+    const [sp, sq] = [side(p), side(q)];
+    if (sp >= 0) kept.push(p);
+    if (sp >= 0 !== sq >= 0) {
+      const k = sp / (sp - sq);
+      kept.push([p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k]);
+    }
+  });
+  return kept;
+}
+
 /** The part of a card's outline, a path from cutPath, inside its slanted band, as a path. The card's cuts and rounded corners then cut the band where they cut the card. */
 export function clipToBand(path: string, band: Point[]) {
   // Sutherland–Hodgman: the band has no dents, so it can cut the outline one of its sides at a time.
@@ -105,19 +120,10 @@ export function clipToBand(path: string, band: Point[]) {
   band.forEach((a, i) => {
     const b = band[(i + 1) % 4];
     // Above 0 inside the band: its corners run clockwise.
-    const side = ([x, y]: Point) =>
-      (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]);
-    const kept: Point[] = [];
-    points.forEach((p, j) => {
-      const q = points[(j + 1) % points.length];
-      const [sp, sq] = [side(p), side(q)];
-      if (sp >= 0) kept.push(p);
-      if (sp >= 0 !== sq >= 0) {
-        const k = sp / (sp - sq);
-        kept.push([p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k]);
-      }
-    });
-    points = kept;
+    points = clipTo(
+      points,
+      ([x, y]) => (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]),
+    );
   });
   // Nothing left: hides the card.
   return points.length < 3 ? "M0 0Z" : toPath(points);
