@@ -1,4 +1,4 @@
-import type { ComponentChildren } from "preact";
+import type { ComponentChildren, TargetedKeyboardEvent } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 
 import { ACTION, CardIconButton, Message } from "@/components/shared/message";
@@ -208,6 +208,17 @@ const Empty = ({ busy, status, onPick }: EmptyProps) => (
   </div>
 );
 
+/** Turns pictures with the left and right keys, not together with others: Alt+Left leaves the page. */
+function turnByKey(
+  e: TargetedKeyboardEvent<HTMLElement>,
+  onTurn: (by: number) => void,
+) {
+  if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+  e.preventDefault();
+  onTurn(e.key === "ArrowLeft" ? -1 : 1);
+}
+
 interface FullProps {
   pictures: ImageFill[];
   /** Id of the picture being edited, which shows meanwhile, unless it is hidden. */
@@ -223,7 +234,13 @@ function Full({ pictures, edited, step, seed }: FullProps) {
   const go = (by: number) => setTurn({ turn: turn + by, side: by });
   const at = step + turn;
   return (
-    <div class="group absolute inset-0">
+    // Takes the focus from a click anywhere on it, for the arrow keys.
+    // biome-ignore lint/a11y/noStaticElementInteractions: the keys do the same as its buttons
+    <div
+      class="group absolute inset-0 outline-none"
+      tabIndex={-1}
+      onKeyDown={(e) => pictures.length > 1 && turnByKey(e, go)}
+    >
       <Changing
         picture={
           pictures.find((p) => p.image === edited) ??
@@ -474,7 +491,16 @@ function Large(props: LargeProps) {
   const speed = open ? "duration-250" : "duration-200";
   return (
     // On its way back, the tiles can already be clicked.
-    <div ref={box} class="group absolute inset-0" inert={!open}>
+    // biome-ignore lint/a11y/noStaticElementInteractions: the keys do the same as its buttons
+    <div
+      ref={box}
+      class="group absolute inset-0"
+      inert={!open}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") onClose();
+        else turnByKey(e, onTurn);
+      }}
+    >
       <button
         ref={button}
         type="button"
