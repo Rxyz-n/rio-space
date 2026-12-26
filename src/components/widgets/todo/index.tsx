@@ -245,6 +245,7 @@ export function Todo({ card }: Props) {
           hint="!1 to !3 sets the priority. @today, @sunday or @25/12 sets the date."
           placeholder="Add a task, ! or @ date"
           onAdd={onAdd}
+          missing="Add a name for the task"
         />
         <Popover
           label={`Filter: ${TODO_FILTERS[filter]}`}

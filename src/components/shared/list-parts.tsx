@@ -1,5 +1,5 @@
 import type { ComponentChildren } from "preact";
-import { useEffect, useRef } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 
 import type { IconName } from "@/components/ui/icon";
 import { Icon } from "@/components/ui/icon";
@@ -67,17 +67,28 @@ interface AddBoxProps {
   placeholder: string;
   /** Returns whether the text was added, so the box can be emptied. */
   onAdd: (text: string) => boolean;
+  /** Shown below a text that wasn't added: what it lacks. */
+  missing?: string;
 }
 
-export function AddBox({ label, hint, placeholder, onAdd }: AddBoxProps) {
+export function AddBox({
+  label,
+  hint,
+  placeholder,
+  onAdd,
+  missing,
+}: AddBoxProps) {
+  const [refused, setRefused] = useState(false);
   const onSubmit = (e: SubmitEvent) => {
     e.preventDefault();
     const form = e.currentTarget as HTMLFormElement;
-    if (onAdd(new FormData(form).get("text")!.toString())) form.reset();
+    const text = new FormData(form).get("text")!.toString();
+    if (onAdd(text)) form.reset();
+    else setRefused(text !== "");
   };
   return (
     <form
-      class="flex h-[2.4em] min-w-0 flex-1 items-center gap-[0.5em] rounded-[0.6em] bg-current/(--soft) px-[0.6em] [&>svg]:size-[1.3em] [&>svg]:flex-none [&>svg]:text-(--secondary)"
+      class="relative flex h-[2.4em] min-w-0 flex-1 items-center gap-[0.5em] rounded-[0.6em] bg-current/(--soft) px-[0.6em] [&>svg]:size-[1.3em] [&>svg]:flex-none [&>svg]:text-(--secondary)"
       onSubmit={onSubmit}
     >
       <Icon name="plus" />
@@ -89,7 +100,17 @@ export function AddBox({ label, hint, placeholder, onAdd }: AddBoxProps) {
         placeholder={placeholder}
         autocomplete="off"
         spellcheck={false}
+        onInput={() => setRefused(false)}
       />
+      {refused && missing && (
+        <span
+          // Over the list, so that nothing moves.
+          class="absolute top-full left-0 z-1 mt-[0.3em] rounded-[0.5em] border border-solid border-(--warning) bg-(--page-card) px-[0.6em] py-[0.25em] text-[0.87em] text-(--page-text)"
+          role="alert"
+        >
+          {missing}
+        </span>
+      )}
     </form>
   );
 }
