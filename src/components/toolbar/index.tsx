@@ -70,6 +70,7 @@ export function Toolbar({
       <WidgetDialog
         open={picking}
         title={widgetLabel}
+        hasPet={doc.cards.some((c) => c.type === "pet")}
         onClose={() => setPicking(false)}
         onPick={(type) => {
           if (blank) setWidget(blank.id, type);

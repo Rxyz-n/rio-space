@@ -19,6 +19,7 @@ import {
   AIRING_FORMATS,
   AIRING_LOOKS,
   BATTERY_LOOKS,
+  BED_LOOKS,
   BORDER_EDGES,
   BORDER_LOOKS,
   BORDER_PLACES,
@@ -71,6 +72,7 @@ import {
   MUSIC_LOOKS,
   OVERFLOWS,
   PATTERNS,
+  PET_MOODS,
   PICTURES_EVERY,
   PICTURES_LOOKS,
   PROGRESS_LOOKS,
@@ -582,6 +584,7 @@ const CHOICES: {
   pictures: { look: PICTURES_LOOKS, every: PICTURES_EVERY },
   "cpu-ram": { look: CPU_RAM_LOOKS },
   battery: { look: BATTERY_LOOKS },
+  pet: { mood: PET_MOODS, bed: BED_LOOKS },
   marquee: { direction: MARQUEE_DIRECTIONS, slant: MARQUEE_SLANTS },
   "led-board": { direction: MARQUEE_DIRECTIONS, effect: LED_EFFECTS },
   sticker: { file: STICKER_NAMES },
@@ -651,6 +654,7 @@ const CLEANERS: { [T in CardType]?: (src: Obj) => Partial<CardData[T]> } = {
     colors: cleanColors(src.colors),
     lock: cleanLock(src.lock),
   }),
+  pet: (src) => ({ fur: color(src.fur, ""), ears: color(src.ears, "") }),
 };
 
 /** Picks from `raw` the keys a widget has, when they have the right type. */
@@ -799,6 +803,8 @@ export function parseDoc(raw: unknown): Doc | null {
   for (const item of r.cards.slice(0, 500)) {
     const card = cleanCard(item, components);
     if (!card) continue;
+    // A page has one at most.
+    if (card.type === "pet" && cards.some((c) => c.type === "pet")) continue;
     if (seen.has(card.id)) card.id = newId();
     seen.add(card.id);
     cards.push(card);

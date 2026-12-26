@@ -1247,3 +1247,22 @@ describe("parseDoc", () => {
     });
   });
 });
+
+it("a pet keeps the colors, mood and bed it knows", () => {
+  const read = (data: object) =>
+    parseDoc({ version: 5, cards: [{ type: "pet", data }] })!.cards[0].data;
+  const own = { fur: "#112233", ears: "#445566", mood: "lazy", bed: "box" };
+  expect(read(own)).toEqual(own);
+  const usual = { fur: "", ears: "", mood: "normal", bed: "basket" };
+  expect(read({})).toEqual(usual);
+  expect(read({ fur: "red", ears: 5, mood: "x", bed: "x" })).toEqual(usual);
+});
+
+it("a page keeps one pet at most, the first", () => {
+  const cards = ["pet", "note", "pet"].map((type, i) => ({
+    type,
+    id: `c${i}`,
+  }));
+  const doc = parseDoc({ version: 5, cards })!;
+  expect(doc.cards.map((c) => c.id)).toEqual(["c0", "c1"]);
+});

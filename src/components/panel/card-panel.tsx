@@ -25,6 +25,8 @@ import {
   setText,
 } from "@/store/actions";
 import { AddDelete } from "./add-delete";
+import { BedSection } from "./bed-section";
+import { CatSection } from "./cat-section";
 import { ComponentSection } from "./component-section";
 import { ContentSection } from "./content-section";
 import { CutsSection } from "./cuts-section";
@@ -79,6 +81,7 @@ export function CardPanel({ doc, card, locking, onLock, onMark }: Props) {
   const hasLabel = !!(card.label.title || card.label.tag);
   /** A sticker is drawn without the card's box: nothing that goes on the box or inside it shows. */
   const box = card.type !== "sticker";
+  const isPet = card.type === "pet";
   /** The text style as the card shows it, with its Auto colors taken from the page. */
   const shown = withPalette(card.style, doc.palette).text;
   const set = (patch: Partial<Style>, key?: string) =>
@@ -101,8 +104,24 @@ export function CardPanel({ doc, card, locking, onLock, onMark }: Props) {
       />
       <Separator />
 
-      {/* A pet has nothing to set. */}
-      {card.type !== "pet" && (
+      {isPet && (
+        <>
+          <CatSection card={card} />
+          <Separator />
+          <BedSection
+            look={card.data.bed}
+            onLook={(bed) => setData<"pet">(card.id, { bed })}
+            text={text}
+            shown={shown}
+            onReset={reset("accent", "color", "align", "valign")}
+            onChange={(patch, key) =>
+              setText(card.id, patch, key && `text.${key}`)
+            }
+          />
+          <Separator />
+        </>
+      )}
+      {!isPet && (
         <>
           <ContentSection card={card} text={shown} />
           <Separator />
@@ -187,7 +206,7 @@ export function CardPanel({ doc, card, locking, onLock, onMark }: Props) {
             />
           )}
         </FieldGrid>
-        {box && (
+        {box && !isPet && (
           <Checkbox
             label="Clip content"
             checked={style.overflow === "clip"}
@@ -215,16 +234,20 @@ export function CardPanel({ doc, card, locking, onLock, onMark }: Props) {
           />
           <Separator />
 
-          <TextSection
-            text={text}
-            shown={shown}
-            showsColor={showsTextColor(card)}
-            onReset={reset(...TEXT_PARTS)}
-            onChange={(patch, key) =>
-              setText(card.id, patch, key && `text.${key}`)
-            }
-          />
-          <Separator />
+          {!isPet && (
+            <>
+              <TextSection
+                text={text}
+                shown={shown}
+                showsColor={showsTextColor(card)}
+                onReset={reset(...TEXT_PARTS)}
+                onChange={(patch, key) =>
+                  setText(card.id, patch, key && `text.${key}`)
+                }
+              />
+              <Separator />
+            </>
+          )}
 
           <Section>
             <FourRow
@@ -235,12 +258,14 @@ export function CardPanel({ doc, card, locking, onLock, onMark }: Props) {
               onReset={reset("padding")}
               onChange={(next, key) => set({ padding: next }, `padding.${key}`)}
             />
-            <GapRow
-              gapX={style.gapX}
-              gapY={style.gapY}
-              onReset={reset("gapX", "gapY")}
-              onChange={set}
-            />
+            {!isPet && (
+              <GapRow
+                gapX={style.gapX}
+                gapY={style.gapY}
+                onReset={reset("gapX", "gapY")}
+                onChange={set}
+              />
+            )}
             <FourRow
               title="Radius"
               of="corners"

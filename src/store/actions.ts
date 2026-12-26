@@ -61,9 +61,10 @@ export function addCard(
   return card.id;
 }
 
-/** Copies the cards a little lower and to the right, with the stickers stuck to them. A stuck sticker copied alone is stuck to the same card. Returns the ids of the copies of `cards`. */
+/** Copies the cards a little lower and to the right, with the stickers stuck to them. A stuck sticker copied alone is stuck to the same card. A pet is not copied: a page has one at most. Returns the ids of the copies of `cards`, or of the cards themselves when there are none. */
 export function duplicate(cards: Card[]): string[] {
-  const chosen = cards.map((c) => c.id);
+  const chosen = cards.filter((c) => c.type !== "pet").map((c) => c.id);
+  if (!chosen.length) return cards.map((c) => c.id);
   // In layer order, so stickers under their card stay under its copy.
   const group = getDoc().cards.filter((c) => {
     const lock = lockOf(c);
@@ -266,11 +267,14 @@ export const updateComponent = (card: Card) =>
 export const resetCard = (id: string, { style }: Component, parts: Part[]) =>
   editCard(id, (c) => ({ ...c, style: takeParts(c.style, style, parts) }));
 
-/** A card no longer following a component: it keeps its look, except the accent color, which only components keep. It follows the page's now. */
+/** A card no longer following a component: it keeps its look, except the accent color, which only components and a pet's bed keep. It follows the page's now. */
 const detached = (c: Card): Card => ({
   ...c,
   component: null,
-  style: { ...c.style, text: { ...c.style.text, accent: "" } },
+  style:
+    c.type === "pet"
+      ? c.style
+      : { ...c.style, text: { ...c.style.text, accent: "" } },
 });
 
 /** The cards that use it keep their look, see `detached`. */

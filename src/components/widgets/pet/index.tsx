@@ -1,37 +1,36 @@
 import type { RefObject } from "preact";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 
-import type { Card, Rect } from "@/model/types";
+import { PET_EARS, PET_FUR } from "@/model/constants";
+import type { BedLook, Card, CardData, CardOf, Rect } from "@/model/types";
+import { isDark } from "@/utils/color";
 import type { PetMap } from "./model";
 import { petMap } from "./model";
-import {
-  BED_BACK,
-  BED_FRONT,
-  BELOW,
-  FRAMES,
-  H,
-  HEART,
-  W,
-  ZED,
-} from "./pet-frames";
+import { BED_SEAT, BEDS, BELOW, FRAMES, H, HEART, W, ZED } from "./pet-frames";
 import type { PetElements, PetScene } from "./pet-life";
 import { startPet } from "./pet-life";
 
 /** Size of a pixel of the drawings, px, before it is rounded to pixels of the screen. */
 const CELL = 3;
 
-/** Colors of its own, the same on every page. The letters are those of pet-frames.ts. */
-const CAT_COLORS = {
-  "--o": "#4a2b45",
-  "--b": "#fff7f9",
-  "--s": "#e2d6dc",
-  "--a": "#e2457e",
-  "--p": "#f1a2be",
-  "--e": "#4a2b45",
-  "--k": "#4a2b45",
-  "--u": "#e2457e",
-  "--v": "#f6bed2",
-};
+const INK = "#4a2b45";
+/** Its colors are its own, not the page's. The letters are those of pet-frames.ts. A dark cat has light eyes, and an outline halfway to them: it shows on the cat, and on dark and light cards alike. */
+function catColors({ fur, ears }: CardData["pet"]) {
+  const [b, a] = [fur || PET_FUR, ears || PET_EARS];
+  const dark = isDark(b);
+  const e = dark ? PET_FUR : INK;
+  return {
+    "--o": dark ? `color-mix(in srgb, ${e} var(--edge), ${b})` : e,
+    "--b": b,
+    "--s": `color-mix(in srgb, ${e} var(--soft), ${b})`,
+    "--a": a,
+    "--p": `color-mix(in srgb, ${a} var(--edge), ${b})`,
+    "--e": e,
+    "--k": INK,
+    "--u": a,
+    "--v": `color-mix(in srgb, ${a} var(--press), ${PET_FUR})`,
+  };
+}
 
 /** A drawing as one path a color. frames: side by side, all of one size. */
 function trace(frames: string[][]) {
@@ -47,11 +46,26 @@ function trace(frames: string[][]) {
   return { w: w * frames.length, h, paths: Object.entries(paths) };
 }
 const ART = {
-  back: trace([BED_BACK]),
-  front: trace([BED_FRONT]),
   heart: trace([HEART]),
   zed: trace([ZED]),
 };
+const BED_ART = Object.fromEntries(
+  Object.entries(BEDS).map(([look, { back, front }]) => [
+    look,
+    {
+      // Without what the front covers, which would show through one that is see-through.
+      back: trace([
+        back.map((row, y) => {
+          const over = front[y + front.length - back.length - BED_SEAT];
+          return over
+            ? [...row].map((c, x) => (over[x] === "." ? c : ".")).join("")
+            : row;
+        }),
+      ]),
+      front: trace([front]),
+    },
+  ]),
+) as Record<BedLook, Record<"back" | "front", ReturnType<typeof trace>>>;
 /** Made once a page has a cat. */
 let strip: ReturnType<typeof trace> | undefined;
 
@@ -94,7 +108,6 @@ interface Props {
   scroller: RefObject<HTMLElement | null>;
   z: number;
   editing: boolean;
-  hasCat: boolean;
 }
 
 /** The part of the page in sight, after each scroll; null until it is measured, before anything is drawn. */
@@ -123,11 +136,12 @@ function useView(scroller: RefObject<HTMLElement | null>) {
 }
 
 /** A cat's bed, and the cat: it leaves its card and walks over the page. */
-export function Pet({ id, cards, scroller, z, editing, hasCat }: Props) {
+export function Pet({ id, cards, scroller, z, editing }: Props) {
   const view = useView(scroller);
   if (!view) return null;
   const at = cards.findIndex((c) => c.id === id);
-  const card = cards[at];
+  const card = cards[at] as CardOf<"pet">;
+  const bed = BED_ART[card.data.bed];
   // Drawings are laid out in pixels of the screen, then scaled down: a layout rounds fractions of a px its own way, which would blur them.
   const dense = devicePixelRatio;
   const dots = Math.max(1, Math.round(CELL * dense));
@@ -135,7 +149,7 @@ export function Pet({ id, cards, scroller, z, editing, hasCat }: Props) {
   const { x, ledge } = map.bed;
   const snap = (n: number) => Math.round(n * dense) / dense;
   /** One half of the bed, `up` rows from the ground: over its card and under the next one, as if inside it. */
-  const half = (art: typeof ART.back, up: number) => {
+  const half = (art: typeof bed.back, up: number) => {
     const left = snap(x - (art.w * dots) / dense / 2);
     const top = snap(ledge.y - ((art.h + up) * dots) / dense);
     return (
@@ -164,21 +178,33 @@ export function Pet({ id, cards, scroller, z, editing, hasCat }: Props) {
         "--v": "color-mix(in srgb, var(--u) var(--press), var(--page-card))",
       }}
     >
-      {half(ART.back, 4)}
-      {hasCat && (
-        <Cat
-          id={id}
-          scene={{ map, scroller: scroller.current!, dots, dense, editing }}
-        />
-      )}
-      {half(ART.front, 0)}
+      {half(bed.back, BED_SEAT)}
+      <Cat
+        id={id}
+        colors={catColors(card.data)}
+        scene={{
+          map,
+          mood: card.data.mood,
+          scroller: scroller.current!,
+          dots,
+          dense,
+          editing,
+        }}
+      />
+      {half(bed.front, 0)}
     </div>
   );
 }
 
 const keyOf = (map: PetMap) => JSON.stringify(map);
 
-function Cat({ id, scene }: { id: string; scene: PetScene }) {
+interface CatProps {
+  id: string;
+  colors: ReturnType<typeof catColors>;
+  scene: PetScene;
+}
+
+function Cat({ id, colors, scene }: CatProps) {
   const el = useRef({} as PetElements).current;
   const hold =
     <K extends keyof PetElements>(key: K) =>
@@ -186,7 +212,7 @@ function Cat({ id, scene }: { id: string; scene: PetScene }) {
       if (e) el[key] = e;
     };
   const life = useRef<ReturnType<typeof startPet> | null>(null);
-  const { dots, dense, editing, map } = scene;
+  const { dots, dense, editing, map, mood } = scene;
   strip ??= trace(Object.values(FRAMES));
   useLayoutEffect(() => {
     const pet = startPet(id, el, scene);
@@ -197,13 +223,13 @@ function Cat({ id, scene }: { id: string; scene: PetScene }) {
   useLayoutEffect(() => {
     if (!first.current) life.current?.update(scene);
     first.current = false;
-  }, [keyOf(map), dots, dense, editing]);
+  }, [keyOf(map), mood, dots, dense, editing]);
   const toScreen = { transform: `scale(${1 / dense})` };
   return (
     <div
       ref={hold("cat")}
       class={`${POINT} transition-opacity duration-150`}
-      style={CAT_COLORS}
+      style={colors}
     >
       <div ref={hold("lift")} class={POINT}>
         <div ref={hold("sway")} class={POINT}>

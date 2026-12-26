@@ -64,6 +64,32 @@ it("a new component keeps the colors its card shows; its cards follow the page a
   });
 });
 
+it("a pet is not copied, alone or with other cards", async () => {
+  const { addCard, duplicate, getDoc, canUndo } = await open();
+  const id = addCard("pet", getDoc(), { W: 1920, H: 991 });
+  const pet = getDoc().cards.find((c) => c.id === id)!;
+  const before = getDoc();
+  expect(duplicate([pet])).toEqual([id]);
+  expect(getDoc()).toBe(before);
+  expect(duplicate([card, pet])).toHaveLength(1);
+  expect(getDoc().cards.map((c) => c.type)).toEqual([
+    card.type,
+    "pet",
+    card.type,
+  ]);
+  expect(canUndo()).toBe(true);
+});
+
+it("a pet's bed keeps its color once its card is detached", async () => {
+  const { setWidget, setText, createComponent, unlinkCard, getDoc } =
+    await open();
+  setWidget(card.id, "pet");
+  createComponent(getDoc().cards[0]);
+  setText(card.id, { accent: "#3ddc97" });
+  unlinkCard(card.id);
+  expect(getDoc().cards[0].style.text.accent).toBe("#3ddc97");
+});
+
 it("a place typed for a card that undo has just removed is dropped", async () => {
   const { duplicate, setRect, undo, getDoc, canRedo } = await open();
   const [copy] = duplicate([card]);

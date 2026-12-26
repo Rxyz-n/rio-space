@@ -5,6 +5,7 @@ import type {
   AiringLook,
   Align,
   BatteryLook,
+  BedLook,
   Bevel,
   Border,
   BorderEdges,
@@ -44,6 +45,7 @@ import type {
   Overflow,
   Palette,
   PatternKind,
+  PetMood,
   PicturesEvery,
   PicturesLook,
   ProgressLook,
@@ -347,6 +349,20 @@ export const GAMES_LOOKS: Record<GamesLook, string> = {
   spotlight: "Spotlight",
 };
 
+export const PET_MOODS: Record<PetMood, string> = {
+  lazy: "Lazy",
+  normal: "Normal",
+  playful: "Playful",
+};
+export const BED_LOOKS: Record<BedLook, string> = {
+  basket: "Basket",
+  box: "Cardboard box",
+  cushion: "Cushion",
+};
+/** The colors of a cat that has not been given others: the same on every page. */
+export const PET_FUR = "#fff7f9";
+export const PET_EARS = "#e2457e";
+
 export const FOCUS_LOOKS: Record<FocusLook, string> = {
   digits: "Digits",
   minutes: "Minutes",
@@ -544,7 +560,7 @@ export const DEFAULT_DATA: CardData = {
     colors: {},
     lock: null,
   },
-  pet: {},
+  pet: { fur: "", ears: "", mood: "normal", bed: "basket" },
 };
 
 /** Size of a new card, in px. Two cards and the default gap are as wide as the widest ones. */

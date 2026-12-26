@@ -1,3 +1,4 @@
+import type { PetMood } from "@/model/types";
 import { loadUi, saveUi } from "@/services/platform";
 import { clamp } from "@/utils";
 import type { Cat, Ledge, Move, PetMap, Rest } from "./model";
@@ -43,6 +44,7 @@ export interface PetElements {
 /** The page around it. dots, dense: pixels of the screen in one of the drawings, and in one px of the page. */
 export interface PetScene {
   map: PetMap;
+  mood: PetMood;
   scroller: HTMLElement;
   dots: number;
   dense: number;
@@ -99,7 +101,7 @@ const nightfall = () => {
 /** Brings the cat of the card `id` to life. Everything it does is a generator of steps, and only `act` stops one: none of them asks whether something else has come up. */
 export function startPet(id: string, el: PetElements, first: PetScene) {
   let scene = first;
-  let mind = petMind(Math.random, scene.map);
+  let mind = petMind(Math.random, scene.map, scene.mood);
   /** The page has changed: used from the next thing it does. */
   let changed: PetScene | null = null;
 
@@ -427,11 +429,12 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
     const way = mind.leap(here, ledge, x, facing);
     if (!way) return;
     // Not for a step or two.
-    if (Math.abs(way.off - x) > 16) yield* go(way.off);
+    if (!inBed && Math.abs(way.off - x) > 16) yield* go(way.off);
     turnTo(way.land);
     // Now and then it looks first where it will come down, or thinks twice about a high one. It looks over the end of a card: elsewhere its head would be in it.
     const isHigh = !mind.isLow(here, ledge);
-    const isAtEnd = (facing > 0 ? here.x2 - x : x - here.x1) < 8 * cell();
+    const isAtEnd =
+      !inBed && (facing > 0 ? here.x2 - x : x - here.x1) < 8 * cell();
     if (ledge.y > here.y && isAtEnd && Math.random() < (isHigh ? 0.7 : 0.3))
       yield wait(play("peek"));
     else if (isHigh && Math.random() < 0.5) yield wait(play("ready"));
@@ -523,16 +526,20 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
     fresh = false;
   }
 
-  /** On a side from which it can go on the same way, or it would turn round at once. goal: where it goes next from x, facing that way. */
-  function* outOfBed(goal: (x: number, facing: number) => number): Deed {
-    if (!inBed) return;
-    const { ledge, x: middle } = scene.map.bed;
+  /** On a side from which it can go on the same way, or it would turn round at once. goal: where it goes next from x, facing that way. jumps: it can also go there right from its bed, and does when both sides are the wrong one, or there is nothing beside the bed. */
+  function* outOfBed(
+    goal: (x: number, facing: number) => number,
+    jumps: boolean,
+  ): Deed {
+    const { ledge, x: middle, raised } = scene.map.bed;
+    if (!inBed || raised) return;
     const beside = (side: number) =>
       clamp(middle + side * 90, ledge.x1, ledge.x2);
     const sides = [-1, 1];
     const good = sides.filter(
       (side) => (goal(beside(side), side) - beside(side)) * side > 0,
     );
+    if (jumps && !good.length) return;
     yield* jump(beside(mind.pick(good.length ? good : sides)), ledge);
   }
 
@@ -580,7 +587,7 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
     *nap() {
       yield* sitDown();
       play("nap");
-      yield wait(mind.random(6000, 10e3));
+      yield wait(mind.napping());
       yield* Math.random() < 0.6 ? rest("stretch") : sitDown();
     },
   };
@@ -608,8 +615,10 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
     *roam() {
       const to = mind.roam(me(), Date.now());
       const spot = mind.spot(here);
-      yield* outOfBed((x, facing) =>
-        to ? (mind.leap(here, to, x, facing)?.land ?? x) : spot,
+      yield* outOfBed(
+        (x, facing) =>
+          to ? (mind.leap(here, to, x, facing)?.land ?? x) : spot,
+        !!to,
       );
       if (to) return yield* jumpTo(to);
       // The only way on is back, or there is none: it stays a while first.
@@ -633,7 +642,7 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
     },
     *fly() {
       const to = mind.far(me());
-      yield* outOfBed(() => (isLeft() ? -Infinity : Infinity));
+      yield* outOfBed(() => (isLeft() ? -Infinity : Infinity), false);
       yield* fly(to, mind.spot(to));
     },
     *run() {
@@ -694,6 +703,14 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
       while (here !== to) yield* jumpTo(mind.nextTo(here, to)!);
       yield* goAndStop(mind.spot(here));
     }
+    // Not straight from a walk or a jump.
+    if (acting !== "nap") {
+      if (did !== "lick" && Math.random() < 0.4) yield* rest("lick");
+      else {
+        play("sit");
+        yield { ...wait(mind.random(1000, 2000)), idle: true };
+      }
+    }
     did = "nap";
     // Or it would lie down again soon after a click.
     awake = 0;
@@ -723,6 +740,7 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
         yield* fresh ? open() : rest(mind.rest(me(), Date.now()));
         // Or it would leave its bed only to come back to it.
         if (isBedtime()) return;
+        if (left > 1) fresh = false;
       }
       const deed = mind.move(me(), Date.now());
       last = { ...last, [deed]: Date.now() };
@@ -744,7 +762,7 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
       const resized = view.w !== w || view.h !== h;
       scene = changed;
       changed = null;
-      mind = petMind(Math.random, scene.map);
+      mind = petMind(Math.random, scene.map, scene.mood);
       turnTo(x);
       if (wasOnFloor) {
         here = scene.map.floor;
@@ -798,7 +816,8 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
     const to = clamp(beside, ...room);
     if (Math.abs(to - x) < 20 * cell()) return;
     pointerTimer = setTimeout(() => {
-      if (!step?.idle || Date.now() - (last.stalk ?? 0) < 60e3) return;
+      if (!step?.idle || Date.now() - (last.stalk ?? 0) < mind.pounceAgain)
+        return;
       pointer = null;
       wish = stalk(to);
       call();
@@ -820,6 +839,7 @@ export function startPet(id: string, el: PetElements, first: PetScene) {
     if (mustStayHome()) return place();
     if (isBedtime()) {
       did = "nap";
+      acting = "nap";
       if (seesBed(scene.map)) return place();
     }
     const ledge = saved.inBed ? undefined : find(saved.ledge);

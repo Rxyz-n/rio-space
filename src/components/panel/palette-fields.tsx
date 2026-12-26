@@ -1,4 +1,5 @@
 import { IconButton } from "@/components/ui/icon-button";
+import { NamedRow } from "@/components/ui/named-row";
 import { DEFAULT_PALETTE, PALETTE_NAMES } from "@/model/constants";
 import type { Palette } from "@/model/types";
 import { setPalette } from "@/store/actions";
@@ -31,20 +32,15 @@ export function PaletteFields({ palette }: Props) {
         // Only the secondary text color can be Auto: the text color at 70%.
         const canAuto = key === "secondary";
         return (
-          <div key={key} class="flex h-7 items-center justify-between gap-2">
-            <span class="truncate text-dim">{name}</span>
-            <div class="flex w-36 flex-none">
-              <ColorField
-                label={`${name} color${canAuto ? "; clear it for Auto" : ""}`}
-                value={secondaryOf(palette[key], palette.text)}
-                auto={!palette[key]}
-                onAuto={
-                  canAuto ? () => setPalette({ secondary: "" }) : undefined
-                }
-                onChange={(color) => setPalette({ [key]: color }, key)}
-              />
-            </div>
-          </div>
+          <NamedRow key={key} name={name}>
+            <ColorField
+              label={`${name} color${canAuto ? "; clear it for Auto" : ""}`}
+              value={secondaryOf(palette[key], palette.text)}
+              auto={!palette[key]}
+              onAuto={canAuto ? () => setPalette({ secondary: "" }) : undefined}
+              onChange={(color) => setPalette({ [key]: color }, key)}
+            />
+          </NamedRow>
         );
       })}
     </>

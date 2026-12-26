@@ -213,7 +213,7 @@ export interface Style {
     color: string;
     /** Color of what is beside the main text, e.g. the date under a clock. "": Auto, the text color at 70% when the card sets its own, else the page's Secondary text color. */
     secondary: string;
-    /** Color of the widget's main part, e.g. the time of a clock. "": Auto, the page's Accent color. Only a component's cards have their own. */
+    /** Color of the widget's main part, e.g. the time of a clock. "": Auto, the page's Accent color. Only a component's cards and a pet's have their own. */
     accent: string;
     align: Align;
     valign: Align;
@@ -370,6 +370,10 @@ export interface Song {
 /** A small picture beside each game, bigger pictures in a grid, or one game at a time. */
 export type GamesLook = "list" | "covers" | "spotlight";
 
+/** How much a cat is on the move. */
+export type PetMood = "lazy" | "normal" | "playful";
+export type BedLook = "basket" | "box" | "cushion";
+
 /** Where a show is made, as AniList tells it. */
 export type AiringCountry = "JP" | "CN" | "KR" | "other";
 /** TV series, shorts under 15 minutes, series made for the web, and the rest: films, OVAs, specials. */
@@ -523,8 +527,8 @@ export interface CardData {
     colors: Record<string, string>;
     lock: Lock | null;
   };
-  /** The card has the bed of a cat, which walks all over the page. Where the cat is, is not part of the layout: see components/widgets/pet/pet-life.ts. */
-  pet: Record<string, never>;
+  /** The card has the bed of a cat, which walks all over the page. fur, ears: "" for the cat's own colors, PET_FUR and PET_EARS; the colors of the bed are the card's. Where the cat is, is not part of the layout: see components/widgets/pet/pet-life.ts. */
+  pet: { fur: string; ears: string; mood: PetMood; bed: BedLook };
 }
 export type CardType = keyof CardData;
 

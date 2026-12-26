@@ -1,15 +1,14 @@
 import { Checkbox } from "@/components/ui/checkbox";
 import { FieldGrid } from "@/components/ui/field-grid";
-import type { IconName } from "@/components/ui/icon";
 import { Icon } from "@/components/ui/icon";
-import { IconButton } from "@/components/ui/icon-button";
 import { NumberField } from "@/components/ui/number-field";
 import { Section } from "@/components/ui/section";
 import { Select } from "@/components/ui/select";
 import { useFonts } from "@/hooks/use-fonts";
 import { LED_FONT, MAX_OUTLINE } from "@/model/constants";
-import type { Align, Style } from "@/model/types";
+import type { Style } from "@/model/types";
 import { secondaryOf } from "@/utils/color";
+import { AlignRow } from "./align-row";
 import { ColorField } from "./color-field";
 
 const FONTS = [
@@ -36,16 +35,6 @@ const WEIGHTS: Record<string, string> = {
   800: "Extra bold",
   900: "Black",
 };
-const ALIGNS: [Align, IconName, string][] = [
-  ["start", "textLeft", "Align left"],
-  ["center", "textCenter", "Align center"],
-  ["end", "textRight", "Align right"],
-];
-const VALIGNS: [Align, IconName, string][] = [
-  ["start", "alignTop", "Align top"],
-  ["center", "alignMiddle", "Align middle"],
-  ["end", "alignBottom", "Align bottom"],
-];
 
 interface Props {
   text: Style["text"];
@@ -141,30 +130,7 @@ export function TextSection({
           }
         />
       </FieldGrid>
-      <div class="flex justify-between">
-        <div class="flex">
-          {ALIGNS.map(([align, icon, label]) => (
-            <IconButton
-              key={align}
-              icon={icon}
-              label={label}
-              pressed={text.align === align}
-              onClick={() => onChange({ align })}
-            />
-          ))}
-        </div>
-        <div class="flex">
-          {VALIGNS.map(([valign, icon, label]) => (
-            <IconButton
-              key={valign}
-              icon={icon}
-              label={label}
-              pressed={text.valign === valign}
-              onClick={() => onChange({ valign })}
-            />
-          ))}
-        </div>
-      </div>
+      <AlignRow text={text} onChange={onChange} />
       <Checkbox
         label="Vertical trim"
         checked={text.trim}

@@ -41,12 +41,14 @@ const ABOUT: Record<WidgetType, { icon: IconName; text: string }> = {
 interface Props {
   open: boolean;
   title: string;
+  /** A page has one cat at most. */
+  hasPet: boolean;
   onClose: () => void;
   onPick: (type: WidgetType) => void;
 }
 
 /** A dialog to choose a widget: all of them in groups, found by their names or what they are for. */
-export function WidgetDialog({ open, title, onClose, onPick }: Props) {
+export function WidgetDialog({ open, title, hasPet, onClose, onPick }: Props) {
   const [query, setQuery] = useState("");
   useLayoutEffect(() => {
     if (open) setQuery("");
@@ -76,29 +78,33 @@ export function WidgetDialog({ open, title, onClose, onPick }: Props) {
               {g.title}
             </h3>
             <div class="grid gap-2 sm:grid-cols-2">
-              {g.types.map((type) => (
-                <button
-                  key={type}
-                  type="button"
-                  class="flex cursor-pointer items-center gap-3 rounded-lg border border-line bg-line/30 p-2.5 text-start transition-colors hover:bg-line/50 active:bg-line motion-reduce:transition-none focus-ring"
-                  onClick={() => {
-                    onClose();
-                    onPick(type);
-                  }}
-                >
-                  <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-line text-accent">
-                    <Icon name={ABOUT[type].icon} />
-                  </span>
-                  <span>
-                    <span class="block font-semibold">
-                      {WIDGET_NAMES[type]}
+              {g.types.map((type) => {
+                const taken = type === "pet" && hasPet;
+                return (
+                  <button
+                    key={type}
+                    type="button"
+                    disabled={taken}
+                    class="flex cursor-pointer items-center gap-3 rounded-lg border border-line bg-line/30 p-2.5 text-start transition-colors hover:bg-line/50 active:bg-line disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none focus-ring"
+                    onClick={() => {
+                      onClose();
+                      onPick(type);
+                    }}
+                  >
+                    <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-line text-accent">
+                      <Icon name={ABOUT[type].icon} />
                     </span>
-                    <span class="block text-xs/[1.4] text-dim">
-                      {ABOUT[type].text}
+                    <span>
+                      <span class="block font-semibold">
+                        {WIDGET_NAMES[type]}
+                      </span>
+                      <span class="block text-xs/[1.4] text-dim">
+                        {taken ? "Already on this page" : ABOUT[type].text}
+                      </span>
                     </span>
-                  </span>
-                </button>
-              ))}
+                  </button>
+                );
+              })}
             </div>
           </section>
         ))}

@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import { solid } from "@/model/constants";
 import { createCard } from "@/model/templates";
-import type { Card, CardType, Style } from "@/model/types";
+import type { Card, CardType, PetMood, Style } from "@/model/types";
 import { without } from "@/utils";
 import { topPieces } from "@/utils/cut";
 import type { Cat, Ledge, PetMap } from "./model";
 import { petMap, petMind } from "./model";
-import { ACTS, BELOW, FRAMES, H, W } from "./pet-frames";
+import { ACTS, BED_SEAT, BED_W, BEDS, BELOW, FRAMES, H, W } from "./pet-frames";
 
 const PAGE = { x: 0, y: 0, w: 1920, h: 991 };
 type Box = [x: number, y: number, w: number, h: number];
@@ -160,6 +160,22 @@ describe("petMap", () => {
     expect(y(labeled) - y(plain)).toBe(32);
   });
 
+  it("has nothing to walk on beside a bed that is not on the bottom", () => {
+    const at = (valign: "start" | "center" | "end", h: number) => {
+      const c = bedAt([100, 500, 600, h]);
+      c.style = { ...c.style, text: { ...c.style.text, valign } };
+      const { bed } = mapOf([c]);
+      return [bed.raised, bed.ledge.x2 - bed.ledge.x1, bed.ledge.y];
+    };
+    const [, whole] = at("end", 300);
+    expect(at("end", 300)).toEqual([false, whole, 800]);
+    // Below its padding, with room for the cat's head.
+    expect(at("start", 300)).toEqual([true, 0, 500 + 12 + 23 * 3]);
+    expect(at("center", 300)[0]).toBe(true);
+    // No room to be anywhere else.
+    expect(at("start", 60)).toEqual([false, whole, 560]);
+  });
+
   it("has room only where no card is behind", () => {
     const map = mapOf([
       bedAt([0, 700, 240, 120]),
@@ -172,10 +188,16 @@ describe("petMap", () => {
 });
 
 /** Many tabs in a row, each open for 5 to 20 s. Returns what it did in each. */
-function live(cards: Card[], seed: number, tabs = 500, open = [5e3, 20e3]) {
+function live(
+  cards: Card[],
+  seed: number,
+  tabs = 500,
+  open = [5e3, 20e3],
+  mood: PetMood = "normal",
+) {
   const map = mapOf(cards);
   const rng = seeded(seed);
-  const mind = petMind(rng, map);
+  const mind = petMind(rng, map, mood);
   const { bed } = map;
   const me: Cat = {
     x: bed.x,
@@ -258,7 +280,10 @@ function live(cards: Card[], seed: number, tabs = 500, open = [5e3, 20e3]) {
       me.did = rest;
       me.awake = rest === "nap" ? 0 : me.awake + 1;
       now += rest === "sit" ? mind.sitting(me) : 3500;
-      if (--left > 0) continue;
+      if (--left > 0) {
+        me.fresh = false;
+        continue;
+      }
       const move = mind.move(me, now);
       moves.push(move);
       if (move === "fly")
@@ -327,6 +352,40 @@ describe("petMind", () => {
       new Set([1]),
     );
     expect(new Set(rests({ ...inBed, fresh: true }))).toEqual(new Set([1]));
+  });
+
+  it.each([
+    ["cards close together", FULL],
+    ["a card far from the others", APART],
+  ])("moves about more the more playful it is, with %s", (_, cards) => {
+    const did = (["lazy", "normal", "playful"] as const).map((mood) => {
+      const tabs = live(cards, 7, 20, [600e3, 600e3], mood);
+      const count = (list: string[], names: string[]) =>
+        list.filter((n) => names.includes(n)).length;
+      const [rests, moves] = [
+        tabs.flatMap((t) => t.rests),
+        tabs.flatMap((t) => t.moves),
+      ];
+      return {
+        roams: count(moves, ["roam"]),
+        wild: count(moves, ["run", "stalk"]),
+        naps: count(rests, ["nap"]),
+      };
+    });
+    const [lazy, normal, playful] = did;
+    expect(lazy.roams).toBeLessThan(normal.roams * 0.75);
+    expect(lazy.wild).toBeLessThan(normal.wild / 2);
+    expect(playful.wild).toBeGreaterThan(normal.wild * 2);
+    expect(lazy.naps).toBeGreaterThan(normal.naps);
+    expect(playful.naps).toBeLessThan(normal.naps);
+  });
+
+  it("is in no hurry to leave its bed in a new tab when it is lazy", () => {
+    const map = mapOf(FULL);
+    const me = { inBed: true, fresh: true } as Cat;
+    const rests = (mood: PetMood) => petMind(seeded(1), map, mood).rests(me);
+    expect(rests("lazy")).toBeGreaterThan(5);
+    expect([rests("normal"), rests("playful")]).toEqual([1, 1]);
   });
 
   it("flies only where no jumps lead", () => {
@@ -447,4 +506,15 @@ describe("the drawings", () => {
     const shown = new Set<string>(Object.values(ACTS).flatMap(([f]) => f));
     expect([...shown].sort()).toEqual(Object.keys(FRAMES).sort());
   });
+});
+
+it("every bed is as wide and as high as the cat takes it to be", () => {
+  for (const { back, front } of Object.values(BEDS)) {
+    for (const row of [...back, ...front]) expect(row).toMatch(/^[.kuv]+$/);
+    expect(new Set([...back, ...front].map((r) => r.length))).toEqual(
+      new Set([BED_W]),
+    );
+    // No gap between the two.
+    expect(front.length).toBeGreaterThanOrEqual(BED_SEAT);
+  }
 });

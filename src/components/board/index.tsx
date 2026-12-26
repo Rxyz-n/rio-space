@@ -176,7 +176,7 @@ export function Board({
           ))}
           {cards
             .filter((c) => c.type === "pet")
-            .map((c, i) => (
+            .map((c) => (
               <Pet
                 key={c.id}
                 id={c.id}
@@ -188,8 +188,6 @@ export function Board({
                 scroller={scroller}
                 z={cards.length + 1}
                 editing={editing}
-                // One a page: other beds are empty.
-                hasCat={i === 0}
               />
             ))}
           {active && (

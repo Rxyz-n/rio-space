@@ -1,3 +1,5 @@
+import type { BedLook } from "@/model/types";
+
 /** The cat, its bed and its umbrella, drawn as text: one letter a pixel, "." for none. o outline, b body, s shade, a accent, p blush, e eyes; of the umbrella, the bed and the heart: k outline, u main, v light. Colors are set where they are shown, see index.tsx. */
 type Rows = string[];
 /** Drawn on top of what is there: how far from the left, and how many rows between its last one and the ground. */
@@ -722,24 +724,63 @@ export const HEART = [
 ];
 export const ZED = ["kkkk", "..k.", ".k..", "kkkk"];
 
-// The back goes behind the cat, the front over its feet.
-export const BED_BACK = [
-  "....kkkkkkkkkkkkkkkkkkkkkkkkkk....",
-  "..kkuuuuuuuuuuuuuuuuuuuuuuuuuukk..",
-  ".kuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuk.",
-  "kuuuvvvvvvvvvvvvvvvvvvvvvvvvvvuuuk",
-  "kuuvvvvvvvvvvvvvvvvvvvvvvvvvvvvuuk",
-  "kuuvvvvvvvvvvvvvvvvvvvvvvvvvvvvuuk",
-  "kuuvvvvvvvvvvvvvvvvvvvvvvvvvvvvuuk",
-  "kuuvvvvvvvvvvvvvvvvvvvvvvvvvvvvuuk",
-];
-export const BED_FRONT = [
-  ".kk............................kk.",
-  "kuukk........................kkuuk",
-  "kuuuukkkkkkkkkkkkkkkkkkkkkkkkuuuuk",
-  "kuuuuuuuuuuuuuvvuuvvuuuuuuuuuuuuuk",
-  "kuuuuuuuuuuuuuvvvvvvuuuuuuuuuuuuuk",
-  "kuuuuuuuuuuuuuuvvvvuuuuuuuuuuuuuuk",
-  ".kuuuuuuuuuuuuuuvvuuuuuuuuuuuuuuk.",
-  "..kkkkkkkkkkkkkkkkkkkkkkkkkkkkkk..",
-];
+/** Of each, the back goes behind the cat, and the front over its feet. Both are BED_W wide; the cat sits BED_SEAT rows up, where the back begins. */
+export const BED_W = 34;
+export const BED_SEAT = 4;
+export const BEDS: Record<BedLook, { back: Rows; front: Rows }> = {
+  basket: {
+    back: [
+      "....kkkkkkkkkkkkkkkkkkkkkkkkkk....",
+      "..kkuuuuuuuuuuuuuuuuuuuuuuuuuukk..",
+      ".kuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuk.",
+      "kuuuvvvvvvvvvvvvvvvvvvvvvvvvvvuuuk",
+      "kuuvvvvvvvvvvvvvvvvvvvvvvvvvvvvuuk",
+      "kuuvvvvvvvvvvvvvvvvvvvvvvvvvvvvuuk",
+      "kuuvvvvvvvvvvvvvvvvvvvvvvvvvvvvuuk",
+      "kuuvvvvvvvvvvvvvvvvvvvvvvvvvvvvuuk",
+    ],
+    front: [
+      ".kk............................kk.",
+      "kuukk........................kkuuk",
+      "kuuuukkkkkkkkkkkkkkkkkkkkkkkkuuuuk",
+      "kuuuuuuuuuuuuuvvuuvvuuuuuuuuuuuuuk",
+      "kuuuuuuuuuuuuuvvvvvvuuuuuuuuuuuuuk",
+      "kuuuuuuuuuuuuuuvvvvuuuuuuuuuuuuuuk",
+      ".kuuuuuuuuuuuuuuvvuuuuuuuuuuuuuuk.",
+      "..kkkkkkkkkkkkkkkkkkkkkkkkkkkkkk..",
+    ],
+  },
+  box: {
+    back: [
+      ".....kkkkkkkkkkkkkkkkkkkkkkkk.....",
+      "....kvvvvvvvvvvvvvvvvvvvvvvvvk....",
+      "....kvvvvvvvvvvvvvvvvvvvvvvvvk....",
+      "....kvvvvvvvvvvvvvvvvvvvvvvvvk....",
+      "....kvvvvvvvvvvvvvvvvvvvvvvvvk....",
+      "....kvvvvvvvvvvvvvvvvvvvvvvvvk....",
+      "....kvvvvvvvvvvvvvvvvvvvvvvvvk....",
+    ],
+    front: [
+      "....kkkkkkkkkkkkkkkkkkkkkkkkkk....",
+      "..kkkuuuuuuuuuuuuuuuuuuuuuuuukkk..",
+      ".kuukuuuuuuuuuvvvvvvuuuuuuuuukuuk.",
+      "kuukkuuuuuuuuuvvvvvvuuuuuuuuukkuuk",
+      "kkk.kuuuuuuuuuuuuuuuuuuuuuuuuk.kkk",
+      "....kkkkkkkkkkkkkkkkkkkkkkkkkk....",
+    ],
+  },
+  cushion: {
+    back: [
+      "...kkkkkkkkkkkkkkkkkkkkkkkkkkkk...",
+      ".kkuuuuuuuuuuuuuuuuuuuuuuuuuuuukk.",
+      "kuuuvvvvvvvvvvvvvvvvvvvvvvvvvvuuuk",
+      "kuuuuvvvvvvvvvvvvvvvvvvvvvvvvuuuuk",
+    ],
+    front: [
+      "kuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuk",
+      "kuuuuuvvuuuuuuuvvuuuuuuuvvuuuuuuuk",
+      ".kkuuuuuuuuuuuuuuuuuuuuuuuuuuuukk.",
+      "...kkkkkkkkkkkkkkkkkkkkkkkkkkkk...",
+    ],
+  },
+};

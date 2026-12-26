@@ -1,10 +1,10 @@
 import { overlaps } from "@/layout/place";
-import type { Align, Card, Rect } from "@/model/types";
+import type { Align, Card, PetMood, Rect } from "@/model/types";
 import { clamp, without } from "@/utils";
 import { topPieces } from "@/utils/cut";
 import { slantedBand } from "@/utils/slant";
 import { borderRoom, labelRoom } from "@/utils/style";
-import { BED_FRONT } from "./pet-frames";
+import { BED_SEAT, BED_W } from "./pet-frames";
 
 // Where the cat can go and what it does next: no drawing, no clock and no chance of its own, so that a test can run it over and over.
 
@@ -16,8 +16,6 @@ const HIGH_CHANCE = 0.1;
 const HIGH_CHANCE_AGAIN = 0.25;
 const ACROSS = 200;
 const RESTS_BEFORE_NAP = 6;
-/** How often it rests a second time before it moves on, where there is room. */
-const REST_AGAIN = 0.4;
 /** Where the only way on is farther down than it could jump up, it stays this long after it flew there, ms, and then leaves only now and then. */
 const STAY = 75e3;
 const LEAVE_CHANCE = 0.3;
@@ -34,12 +32,12 @@ export interface Ledge {
   y: number;
   roomy: Span[];
 }
-/** view: the part of the page in sight, and ledges: those in it; its bottom is the last one. bed: where the cat sits in it; it stands on a ledge of its own, inside its card, which is not in `ledges` while the cat could not be seen there. */
+/** view: the part of the page in sight, and ledges: those in it; its bottom is the last one. bed: where the cat sits in it; it stands on a ledge of its own, inside its card, which is not in `ledges` while the cat could not be seen there. raised: not on the bottom of the card, so there is nothing to walk on beside it, and that ledge is a single point. */
 export interface PetMap {
   view: Rect;
   ledges: Ledge[];
   floor: Ledge;
-  bed: { ledge: Ledge; x: number; y: number };
+  bed: { ledge: Ledge; x: number; y: number; raised: boolean };
 }
 
 /** Whether the card has a box to stand on: many show only their words. */
@@ -99,14 +97,21 @@ export function petMap(
     pet.x + pet.w - room[1],
   ];
   const [bottom, left] = [pet.y + pet.h - room[2], pet.x + room[3]];
-  const wide = BED_FRONT[0].length * cell;
-  const high = (BED_FRONT.length + 4) * cell;
+  const wide = BED_W * cell;
+  // With the cat in it. A card lower than that has it on its bottom.
+  const high = tall + BED_SEAT * cell;
   const x = left + wide / 2 + (right - left - wide) * ALONG[text.align];
-  const y = top + high + (bottom - top - high) * ALONG[text.valign];
+  const y =
+    bottom - Math.max(0, bottom - top - high) * (1 - ALONG[text.valign]);
+  const raised = y < pet.y + pet.h - borderRoom(borders)[2] - 2 * cell;
   const own = ledge(
     `${pet.id}/bed`,
-    clamp(Math.min(x, pet.x + 8 * cell), view.x, viewRight),
-    clamp(Math.max(x, pet.x + pet.w - 8 * cell), view.x, viewRight),
+    clamp(raised ? x : Math.min(x, pet.x + 8 * cell), view.x, viewRight),
+    clamp(
+      raised ? x : Math.max(x, pet.x + pet.w - 8 * cell),
+      view.x,
+      viewRight,
+    ),
     y,
     boxes.filter((c) => c !== pet),
   );
@@ -129,7 +134,7 @@ export function petMap(
     view,
     ledges: [...(bedInSight ? [own] : []), ...ledges, floor],
     floor,
-    bed: { ledge: own, x, y: y - 4 * cell },
+    bed: { ledge: own, x, y: y - BED_SEAT * cell, raised },
   };
 }
 
@@ -186,7 +191,7 @@ const RESTS = {
 const MOVES = {
   stroll: { odds: 40, when: (at) => !!at.room },
   roam: { odds: 48 },
-  // Flying or jumping high to get home is for the night.
+  // Flying to get home is for the night, and so is jumping high, but for a lazy one.
   bed: { odds: 12, when: (at) => !at.fresh && at.easyHome },
   // To a card that no jumps lead to.
   fly: { odds: 12, again: 300e3, when: (at) => !at.fresh && at.cutOff },
@@ -202,6 +207,47 @@ const MOVES = {
     when: (at) => !at.fresh && !!at.room && at.room[1] - at.room[0] > 350,
   },
 } satisfies Record<string, Way>;
+/** bedRests: how many times it rests in its bed before it leaves; one of these. rests: the same elsewhere, where there is room. slow: how long it sits, times the usual; it naps no shorter than that. moves: where they differ. */
+const MOODS: Record<
+  PetMood,
+  {
+    bedRests: number[];
+    rests: number[];
+    slow: number;
+    moves: Record<keyof typeof MOVES, Way>;
+  }
+> = {
+  lazy: {
+    bedRests: [10, 12, 14],
+    rests: [2, 3, 4],
+    slow: 2,
+    moves: {
+      ...MOVES,
+      roam: { ...MOVES.roam, odds: 24 },
+      bed: { ...MOVES.bed, odds: 48 },
+      run: { ...MOVES.run, odds: 2, again: 900e3 },
+      stalk: { ...MOVES.stalk, odds: 2, again: 240e3 },
+    },
+  },
+  normal: {
+    bedRests: [3, 4, 5],
+    rests: [1, 1, 1, 2, 2],
+    slow: 1,
+    moves: MOVES,
+  },
+  playful: {
+    bedRests: [1, 2],
+    rests: [1],
+    slow: 0.6,
+    moves: {
+      ...MOVES,
+      stroll: { ...MOVES.stroll, odds: 20 },
+      bed: { ...MOVES.bed, odds: 5 },
+      run: { ...MOVES.run, odds: 40, again: 30e3 },
+      stalk: { ...MOVES.stalk, odds: 40, again: 20e3 },
+    },
+  },
+};
 /** What it is in the middle of when a page opens: many are looked at for a few seconds only, and would all start alike. walk: on its way. wake: at the end of a nap. */
 const OPENINGS = {
   walk: { odds: 4 },
@@ -219,7 +265,12 @@ export type Rest = keyof typeof RESTS;
 export type Move = keyof typeof MOVES;
 
 /** `rng`: as Math.random. */
-export function petMind(rng: () => number, { ledges, floor, bed }: PetMap) {
+export function petMind(
+  rng: () => number,
+  { ledges, floor, bed }: PetMap,
+  mood: PetMood = "normal",
+) {
+  const { bedRests, rests, slow, moves } = MOODS[mood];
   const random = (a: number, b: number) => a + rng() * (b - a);
   const pick = <T>(list: T[]): T => list[Math.floor(rng() * list.length)];
 
@@ -279,7 +330,9 @@ export function petMind(rng: () => number, { ledges, floor, bed }: PetMap) {
       easyHome:
         !me.inBed &&
         (me.here === bed.ledge ||
-          ![null, me.cameFrom].includes(nextTo(me.here, bed.ledge, true))),
+          ![null, me.cameFrom].includes(
+            nextTo(me.here, bed.ledge, mood !== "lazy"),
+          )),
       cutOff: cutOff(me).length > 0,
     };
     const can = (Object.entries(ways) as [T, Way][]).filter(
@@ -309,15 +362,18 @@ export function petMind(rng: () => number, { ledges, floor, bed }: PetMap) {
     opening: (me: Cat, now: number) =>
       choose<Opening>(OPENINGS, { ...me, did: me.opened }, now),
     rest: (me: Cat, now: number) => choose<Rest>(RESTS, me, now),
-    move: (me: Cat, now: number) => choose<Move>(MOVES, me, now),
+    move: (me: Cat, now: number) => choose<Move>(moves, me, now),
+    /** Least time between two pounces, ms. */
+    pounceAgain: moves.stalk.again!,
     roomAt,
     hasRoom,
     canNap: (me: Cat) => hasRoom(me) && me.awake >= RESTS_BEFORE_NAP,
     /** How many times it rests before it moves on: more in its bed, or it would only drop by. */
     rests: (me: Cat) => {
-      if (me.fresh) return 1;
-      if (me.inBed) return pick([3, 4, 5]);
-      return hasRoom(me) && rng() < REST_AGAIN ? 2 : 1;
+      // One that is lazy is not up and away as soon as a page opens.
+      if (me.fresh && mood !== "lazy") return 1;
+      if (me.inBed) return pick(bedRests);
+      return hasRoom(me) ? pick(rests) : 1;
     },
     /** Where to sleep while its bed is out of sight: here, or on a card it can jump to, if there is room. */
     shelter(me: Cat): Ledge {
@@ -331,14 +387,18 @@ export function petMind(rng: () => number, { ledges, floor, bed }: PetMap) {
       me.fresh
         ? random(1000, 2500)
         : hasRoom(me)
-          ? random(4000, 8000)
-          : random(2000, 4000),
+          ? random(4000, 8000) * slow
+          : random(2000, 4000) * Math.min(1, slow),
+    /** How long it naps, ms. */
+    napping: () => random(6000, 10e3) * Math.max(1, slow),
     /** The trail once it is on `l`. */
     trail: (me: Cat, l: Ledge) =>
       [l.key, ...me.trail.filter((key) => key !== l.key)].slice(0, TRAIL),
     /** The ledge to jump to; null when it had better stay here for now. */
     roam(me: Cat, now: number): Ledge | null {
-      const ways = ledges.filter((l) => leap(me.here, l, me.x));
+      const ways = ledges.filter(
+        (l) => leap(me.here, l, me.x) && !(l === bed.ledge && bed.raised),
+      );
       // Not down to where no jumps lead home from, nor further down than it could jump up, while there is another way.
       const easy = ways.filter(
         (l) => !isDrop(me.here, l) && (l === bed.ledge || nextTo(l, bed.ledge)),
