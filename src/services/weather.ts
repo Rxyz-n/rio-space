@@ -18,7 +18,7 @@ export interface Forecast {
 }
 
 /** Forecasts by city as typed, shared by all tabs. */
-const loadSaved = () => loadUi<Record<string, Forecast>>("forecast", {});
+const loadSaved = () => loadUi<Record<string, Forecast>>("weather", {});
 
 /** The last forecast downloaded for a city, maybe an old one. */
 export const savedForecast = (city: string): Forecast | undefined =>
@@ -36,12 +36,15 @@ async function getJson(
 /** Null if there is no such city. */
 export async function findPlace(city: string): Promise<Place | null> {
   const [name, area] = splitCity(city);
-  const raw = await getJson("https://geocoding-api.open-meteo.com/v1/search", {
-    name,
-    count: area ? "100" : "1",
-    language: "en",
-  });
-  return pickPlace(raw, area);
+  // A search knows a city by its names in one language only: in English, "Hà Nội" is a village.
+  const searches = ["en", "vi"].map((language) =>
+    getJson("https://geocoding-api.open-meteo.com/v1/search", {
+      name,
+      count: area ? "100" : "1",
+      language,
+    }),
+  );
+  return pickPlace(await Promise.all(searches), area);
 }
 
 /** Downloads the next 24 hours, unless the saved ones are recent. Null if there is no such city. */
@@ -66,7 +69,7 @@ export async function loadForecast(city: string): Promise<Forecast | null> {
     const recent = Object.entries(loadSaved()).filter(
       ([, f]) => at - f.at < 24 * HOUR,
     );
-    saveUi("forecast", { ...Object.fromEntries(recent), [city]: forecast });
+    saveUi("weather", { ...Object.fromEntries(recent), [city]: forecast });
     return forecast;
   } catch (error) {
     // Offline: the saved hours still tell the weather for now.

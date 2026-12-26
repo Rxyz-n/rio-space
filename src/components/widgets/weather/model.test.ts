@@ -31,14 +31,36 @@ describe("city search", () => {
     expect(splitCity(" Paris , Texas ")).toEqual(["Paris", "Texas"]);
   });
 
+  it("knows the other names of Ho Chi Minh City", () => {
+    for (const name of ["Sài Gòn", "Saigon", "TP HCM", "TP.HCM", "hcmc"])
+      expect(splitCity(name)).toEqual(["Ho Chi Minh City", ""]);
+    expect(splitCity("Saigon, Vietnam")[1]).toBe("Vietnam");
+  });
+
+  it("takes a bigger place found in another language, else the first language", () => {
+    const place = (name: string, country: string, population?: number) => ({
+      results: [{ name, country, population, latitude: 1, longitude: 2 }],
+    });
+    const village = place("Hà Nội", "Vietnam");
+    const capital = place("Hà Nội", "Việt Nam", 8_000_000);
+    const pick = (searches: unknown[], area = "") =>
+      pickPlace(searches, area)?.fullName;
+    expect(pick([village, capital])).toBe("Hà Nội, Việt Nam");
+    expect(pick([village, capital], "vietnam")).toBe("Hà Nội, Việt Nam");
+    expect(pick([{}, capital])).toBe("Hà Nội, Việt Nam");
+    expect(pick([place("London", "UK", 9), place("Luân Đôn", "Anh", 9)])).toBe(
+      "London, UK",
+    );
+  });
+
   it("takes the first result, or the first one in the area", () => {
-    expect(pickPlace({ results }, "")?.fullName).toBe(
+    expect(pickPlace([{ results }], "")?.fullName).toBe(
       "Paris, Île-de-France, France",
     );
-    expect(pickPlace({ results }, "texas")?.fullName).toBe(
+    expect(pickPlace([{ results }], "texas")?.fullName).toBe(
       "Paris, Texas, United States",
     );
-    expect(pickPlace({ results }, "us")?.fullName).toBe(
+    expect(pickPlace([{ results }], "us")?.fullName).toBe(
       "Paris, Texas, United States",
     );
   });
@@ -46,15 +68,15 @@ describe("city search", () => {
   it("keeps the time zone, if there is one", () => {
     const [france] = results;
     const timezone = "Europe/Paris";
-    const zone = (item: object) => pickPlace({ results: [item] }, "")?.zone;
+    const zone = (item: object) => pickPlace([{ results: [item] }], "")?.zone;
     expect(zone({ ...france, timezone })).toBe(timezone);
     expect(zone(france)).toBe("");
   });
 
   it("returns null when nothing fits or the data is broken", () => {
-    expect(pickPlace({ results }, "Japan")).toBeNull();
-    expect(pickPlace({}, "")).toBeNull();
-    expect(pickPlace({ results: [null, { name: "X" }] }, "")).toBeNull();
+    expect(pickPlace([{ results }], "Japan")).toBeNull();
+    expect(pickPlace([{}], "")).toBeNull();
+    expect(pickPlace([{ results: [null, { name: "X" }] }], "")).toBeNull();
   });
 });
 

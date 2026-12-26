@@ -1,4 +1,4 @@
-import { list, obj } from "@/utils";
+import { list, obj, plain } from "@/utils";
 import { HOUR } from "@/utils/date";
 
 export type Sky =
@@ -37,15 +37,21 @@ export interface Day {
 
 const DAY = 24 * HOUR;
 
+/** Names the search doesn't know, or knows as another place. */
+const NICKNAMES = ["saigon", "hcmc", "tphcm", "tp.hcm"];
+
 /** Splits "Paris, Texas" into the name to search for and the area that tells it apart. */
 export function splitCity(city: string): [name: string, area: string] {
   const [name, ...area] = city.split(",");
-  return [name.trim(), area.join(",").trim()];
+  return [
+    NICKNAMES.includes(plain(name)) ? "Ho Chi Minh City" : name.trim(),
+    area.join(",").trim(),
+  ];
 }
 
-/** The best search result, the first one in `area` if given. Null if there is none. */
-export function pickPlace(raw: unknown, area: string): Place | null {
-  const wanted = area.toLowerCase();
+/** The first search result, or the first one in `area` if given. Null if there is none. */
+function firstPlace(raw: unknown, area: string) {
+  const wanted = plain(area);
   for (const item of list(obj(raw).results)) {
     const {
       name,
@@ -55,6 +61,7 @@ export function pickPlace(raw: unknown, area: string): Place | null {
       country,
       country_code,
       timezone,
+      population,
     } = obj(item);
     if (
       typeof name !== "string" ||
@@ -65,8 +72,8 @@ export function pickPlace(raw: unknown, area: string): Place | null {
     const areas = [admin1, country, country_code].filter(
       (a) => typeof a === "string",
     );
-    if (wanted && !areas.some((a) => a.toLowerCase() === wanted)) continue;
-    return {
+    if (wanted && !areas.some((a) => plain(a) === wanted)) continue;
+    const place: Place = {
       name,
       fullName: [name, admin1 !== name && admin1, country]
         .filter((part) => typeof part === "string")
@@ -75,8 +82,22 @@ export function pickPlace(raw: unknown, area: string): Place | null {
       lon: longitude,
       zone: typeof timezone === "string" ? timezone : "",
     };
+    return {
+      place,
+      population: typeof population === "number" ? population : 0,
+    };
   }
   return null;
+}
+
+/** The best result of the same search in several languages: the first language's, unless another one finds a bigger place. Null if there is none. */
+export function pickPlace(searches: unknown[], area: string): Place | null {
+  const found = searches
+    .map((raw) => firstPlace(raw, area))
+    .filter((f) => f !== null)
+    // Keeps the order of equals.
+    .sort((a, b) => b.population - a.population);
+  return found[0]?.place ?? null;
 }
 
 const numbers = (v: unknown) =>

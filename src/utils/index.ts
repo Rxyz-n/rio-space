@@ -81,7 +81,7 @@ export const escapeHtml = (text: string) =>
     .replaceAll('"', "&quot;");
 
 /** Without accents, capitals and spaces: "coccoc" finds "Cốc Cốc". */
-const plain = (text: string) =>
+export const plain = (text: string) =>
   text
     .normalize("NFD")
     .replace(/[\p{M}\s]/gu, "")
